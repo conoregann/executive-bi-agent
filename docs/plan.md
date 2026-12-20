@@ -6,6 +6,17 @@ roughly one reviewable pull request.
 
 **Current phase: 1.** Update this line and the checkboxes as work merges.
 
+## Milestones
+
+| Milestone       | Phases | What it proves                                                                             |
+| --------------- | ------ | ------------------------------------------------------------------------------------------ |
+| **Sound core**  | 1–2    | Behavior is protected, model quality has a baseline, and every workflow shares one engine. |
+| **Public demo** | 3–6    | A stranger can ask a question, check the answer, and see measured results.                 |
+| **Version 1**   | 7      | New metrics fit the design without reshaping it.                                           |
+
+If time runs short, cut metrics or interface extras first. Keep tests,
+evaluation, access control, and the hosted demo.
+
 ## The idea to make obvious
 
 **Ask why revenue changed. Get an answer you can check.** Four principles carry
@@ -36,8 +47,8 @@ come across because each feature was added beside the last one:
 | **Two keys for one door**               | Reads need a session, ownership, and a separate token per investigation. That token blocks saved history and shareable links. Ownership is also saved separately, so a failure can leave a record nobody can open. | 2        |
 | **The example is too small**            | Five customers, three months, and two documents cannot show a trend, test speed, or make an investigation interesting.                                                                                             | 3        |
 | **The interface hides the point**       | The headline reads “MRR for 2026-08 changed from EUR 4200.00 to EUR 2500.00; change EUR -1700.00”. Customers are raw IDs, gains and losses are both grey, mobile cuts off the waterfall, and follow-ups come last. | 4        |
-| **The agent is barely visible**         | The question resolver is not in the interface. Adding a model can make results worse: if its plan fails, the investigation is blocked, while running without a model succeeds. Live quality is unmeasured.         | 5        |
-| **Documents outweigh the product**      | Contracts and evaluations run to about 16,000 words and mix current with intended behavior. Only one evaluation is executable.                                                                                     | 2, 5, 7  |
+| **The agent is barely visible**         | The question resolver is not in the interface. Adding a model can make results worse: if its plan fails, the investigation is blocked, while running without a model succeeds. Live quality is unmeasured.         | 1, 5     |
+| **Documents outweigh the product**      | Contracts and evaluations run to about 16,000 words and mix current with intended behavior. Only one evaluation is executable.                                                                                     | 2, 5, 6  |
 | **Weak foundations for a large change** | `pnpm lint` runs nothing, packages rebuild each other, unexpected errors are discarded, and the web app is one 1,746-line file.                                                                                    | 1, 4     |
 
 ## Phase 1: Prepare for change
@@ -52,9 +63,16 @@ Make a large refactor safe before starting it.
 - [ ] **1.3 Make failures visible.** Log request ID, route, status, and duration;
       add liveness and readiness endpoints. Never log credentials, questions,
       or evidence content.
+- [ ] **1.4 Measure a model baseline.** Run the existing cross-source scenarios
+      against two live models. Record accepted and rejected proposals, citation
+      validity, response time, tokens, and cost. Store token use with each model
+      run. This is an early reading on small data, not a quality claim.
+- [ ] **1.5 Write the threat model.** Cover hostile questions and documents,
+      stolen sessions, cross-customer access, model spend, and a public demo.
+      Link each risk to its control, test, or plan item.
 
-**Exit:** CI fails on a lint, type, or behavior regression, and an unexpected
-error can be traced from its request ID.
+**Exit:** CI fails on a lint, type, or behavior regression; an unexpected error
+can be traced from its request ID; and later model results have a baseline.
 
 ## Phase 2: Build one spine
 
@@ -93,7 +111,8 @@ with no new route, store, or access code.
       with a fixed seed. One generator feeds PostgreSQL and the fixtures.
 - [ ] **3.3 Write the stories.** Build in a few known events, such as a pricing
       dispute, an incident that looks related but is not, a recovery, and a month
-      with missing data. Give each supporting and conflicting records.
+      with missing data. Give each supporting and conflicting records. Write down
+      the correct answer before any model sees the story.
 - [ ] **3.4 Carry customer names** from analytics into evidence, beside the
       stable ID.
 - [ ] **3.5 Measure speed** at the new size and optimize only what misses the
@@ -135,38 +154,64 @@ desktop and 390 px.
       selection and say so.
 - [ ] **5.3 Show the boundary.** Display what the model proposed, what the
       application accepted, and why it rejected the rest.
-- [ ] **5.4 Make evaluations executable.** Turn written cases into runnable ones,
-      scored against the phase 3 stories.
-- [ ] **5.5 Evaluate live models.** Measure grounding, refusal, latency, and cost,
-      publish the results, and choose the default model from them.
+- [ ] **5.4 Build the evaluation set.** Write at least 100 questions with their
+      expected interpretation, answer, and sources. Include ambiguous,
+      unsupported, out-of-scope, and hostile cases. Keep a held-out portion that
+      is never used for tuning.
+- [ ] **5.5 Compare models.** Run at least two models, several times each. Report
+      the measures in scope with their variation, plus cost and response time per
+      answer. Record the model version, date, and dataset seed.
+- [ ] **5.6 Compare retrieval.** Test keyword search against embeddings on the
+      same questions. Keep keyword search unless embeddings measurably improve
+      source recall without weakening access rules.
+- [ ] **5.7 Guard quality.** Run the deterministic cases on every pull request.
+      Run live models on demand and before a release, within a spending limit.
 
-**Exit:** at least 100 executable questions, every grounding target in scope met,
-and results published in `evals/`.
+**Exit:** one command reproduces the results table, the default model meets every
+answer-quality target in scope on held-out questions, and known failures are
+published beside the results.
 
-## Phase 6: Prove it extends
+## Phase 6: Put it in front of people
 
-- [ ] **6.1 Add ARR and active customers.**
-- [ ] **6.2 Add MRR churn and gross and net revenue retention.**
+- [ ] **6.1 Start with one command,** including the database, API, web app, and a
+      documented synthetic demo user. Setup takes three commands or fewer.
+- [ ] **6.2 Deploy as one container** serving the API and web app from one origin,
+      with security headers and configuration checked at startup.
+- [ ] **6.3 Protect a public demo.** Use synthetic data and an isolated demo
+      account. Limit requests and daily model spend; when the budget runs out,
+      continue without the model and say so. Reset demo data on a schedule.
+- [ ] **6.4 Operate it.** Report availability, latency, errors, and model spend,
+      and alert on each target in scope. Rehearse backup, restore, and rollback.
+      Break something on purpose and write a short incident report.
+- [ ] **6.5 Tell the story.** Rebuild the README around one investigation: live
+      link, screenshot, architecture diagram, the four principles, key decisions
+      with the options rejected, measured results and method, limitations, CI
+      badge, and licence.
+
+**Exit:** a stranger can complete an investigation from the README without help;
+a new contributor has it running within 10 minutes; a restore keeps working
+citations; and the demo has met its availability target for 30 days.
+
+## Phase 7: Prove it extends
+
+- [ ] **7.1 Add ARR and active customers.**
+- [ ] **7.2 Add MRR churn and gross and net revenue retention.**
 
 Each metric starts with a catalog definition, reconciliation tests, and
 evaluation cases.
 
-**Exit:** each metric reaches the interface through the phase 2 engine without
-changes to routing, storage, or access.
+**Exit:** each metric reaches the interface and the evaluation set through the
+phase 2 engine, without changes to routing, storage, or access.
 
-## Phase 7: Package and present it
+## Risks
 
-- [ ] **7.1 Start with one command,** including the database, API, web app, and a
-      documented synthetic demo user.
-- [ ] **7.2 Deploy as one container** serving the API and web app from one origin,
-      with security headers and configuration checked at startup.
-- [ ] **7.3 Operate it.** Report latency, errors, and model spend. Rehearse
-      backup, restore, and rollback.
-- [ ] **7.4 Tell the story.** Rebuild the README around one investigation, the
-      four principles, a current screenshot, and measured results.
-
-**Exit:** a new contributor has it running within 10 minutes, a restore keeps
-working citations, and the README shows each principle with its proof.
+| Risk                                                | Response                                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| The phase 2 refactor grows without visible progress | Migrate one workflow per pull request. Stop after two if the engine is not removing code.        |
+| The evaluation rewards answers written for the test | Fix expected answers first, keep questions held out, and publish failures.                       |
+| A model adds cost without improving answers         | Compare every result with the no-model path. Leave the model off by default if it does not help. |
+| A public demo is abused or becomes expensive        | Complete 6.3 before publishing a link. Enforce limits on the server.                             |
+| The plan outlasts the time available                | Stop at a milestone. Each one leaves a complete, explainable product.                            |
 
 ## Decisions to confirm
 
@@ -177,6 +222,9 @@ Each is needed before the item it affects.
 | Remove the separate token for each investigation | Yes. Session, ownership, and current grants already identify the user and limit access.             | 2.4    |
 | Keep investigations saved under the old format   | No. They are local and synthetic; reset them once instead of supporting two formats.                | 2.2    |
 | Replace the grey, unbranded interface direction  | Yes. Keep it restrained, with a clear identity and color reserved for gains, losses, and citations. | 4.1    |
+| Choose two models and an evaluation budget       | Use one Gemini and one OpenAI model, since both are supported, with a fixed limit per run.          | 1.4    |
+| Choose a demo host and monthly limit             | Pick one that does not sleep between visits and supports a hard spending limit.                     | 6.2    |
+| Choose a licence                                 | MIT, unless you want to restrict reuse. The repository is public but has no licence today.          | 6.5    |
 
 ## Working agreement
 
