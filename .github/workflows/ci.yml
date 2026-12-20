@@ -22,6 +22,7 @@ jobs:
         run: pnpm --filter @executive-bi/web exec playwright install --with-deps chromium
       - run: pnpm format:check
       - run: pnpm check
+      - run: pnpm build
       - run: docker compose up --detach --wait db
       - run: pnpm db:migrate
       - run: pnpm db:verify
