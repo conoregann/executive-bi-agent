@@ -1,30 +1,30 @@
 # Contributing
 
-Follow [AGENTS.md](AGENTS.md) and the affected directory’s local guide for
-capability scope, autonomy, safeguards, branches, commits, and completion.
-See [README.md](README.md) for prerequisites and [docs](docs/README.md) for
-contracts. Use pnpm; keep unrelated user changes out of your commits and PRs.
+1. Pick the next item in the [plan](docs/plan.md). Propose anything outside it as
+   a [scope](docs/scope.md) change first.
+2. Read [CLAUDE.md](CLAUDE.md) and the guide in the folder you are changing. They
+   hold the project rules for people and coding agents alike.
+3. Branch from `main`, for example `fix/malformed-request-crash`.
+4. Make the change with its tests, contract, and evaluation updates.
+5. Run the checks below and open a pull request.
 
-## Verification commands
+## Checks
 
 ```bash
-pnpm install
-pnpm --filter @executive-bi/metrics check
-pnpm --filter @executive-bi/metrics test
+pnpm format:check
 pnpm check
 pnpm test
-pnpm format:check
-
-git diff --check
 ```
 
-Replace the example filter with the affected package. `format:check` checks
-formatting; `pnpm exec prettier --write <changed-files>` applies it.
-For Markdown-only work, check changed Markdown formatting and local links/paths;
-application checks are unnecessary under the root guide.
+Browser tests need Chromium once:
 
-For local PostgreSQL setup, migration, and verification, follow the
-[database guide](packages/database/README.md). Set `DATABASE_URL` to exercise live
-integration tests; otherwise those tests skip. Current [CI](.github/workflows/ci.yml)
-runs formatting, type checks, database migration/verification, and tests with
-PostgreSQL for pull requests. Report local skips and failures honestly.
+```bash
+pnpm --filter @executive-bi/web exec playwright install chromium
+```
+
+Live database tests run only when `DATABASE_URL` and `ANALYTICS_DATABASE_URL` are
+set. Follow the [database guide](infra/postgres/README.md), and report any skips.
+[CI](.github/workflows/ci.yml) runs these checks with PostgreSQL, database
+verification, and the cross-source benchmark.
+
+For documentation-only changes, check formatting, links, and `git diff --check`.

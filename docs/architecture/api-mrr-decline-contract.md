@@ -116,7 +116,7 @@ records, or turns contextual documents into causal claims.
 
 The running API requires `ANALYTICS_DATABASE_URL` using the dedicated
 `executive_bi_analytics` role, separate from writable `DATABASE_URL` persistence.
-This local synthetic role can select only the two approved analytics views,
+This local synthetic role can select only the approved subscription and operational analytics views,
 defaults to read-only transactions, and has a five-second statement timeout.
 Run `pnpm db:migrate` for an existing volume. Analytics tool failures produce a retained blocked investigation (`422`);
 persistence failures return a sanitized `503`. There is no JSON metric fallback. Retained evidence

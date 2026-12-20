@@ -13,7 +13,7 @@ if (
   !process.env.DATABASE_URL
 ) {
   throw new Error(
-    'Usage: BI_USER_PASSWORD=... DATABASE_URL=... pnpm --filter @executive-bi/api user:add -- <username> <admin|restricted> [customer IDs]',
+    'Usage: BI_USER_PASSWORD=... DATABASE_URL=... pnpm --filter @executive-bi/api user:add <username> <admin|restricted> [customer IDs]',
   );
 }
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });

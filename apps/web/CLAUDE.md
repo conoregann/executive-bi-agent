@@ -1,6 +1,6 @@
 # Web interface direction
 
-This folder owns the React/Vite presentation of the bounded synthetic MRR workflow. Follow the root `AGENTS.md` and the executive web and answer contracts in `docs/architecture/`.
+This folder owns the React/Vite presentation of the bounded synthetic MRR workflow. Follow the root `CLAUDE.md` and the executive web and answer contracts in `docs/architecture/`.
 
 - Keep the interface unbranded. Use plain product language, short labels, and no promotional or generic AI copy.
 - Prioritize the result: reporting period and scope, answer, drivers, breakdown, then supporting context. Put provenance, limitations, and the retained plan within easy reach without giving every detail equal visual weight.

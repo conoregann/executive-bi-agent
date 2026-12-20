@@ -1,14 +1,15 @@
-# Project documentation
+# Documentation
 
-Documentation records durable business language, safety boundaries, and public
-behavior. It is not a required reading sequence or a prerequisite for every
-implementation. Read only the contract that governs the change; update it only
-when that durable behavior changes.
+Start with the first two. Read the others when your change touches them.
 
-- [System specification](../Spec.md) — implementation inventory and planned architecture.
-- [Discovery](discovery/) — fictional company context and question behavior.
-- [Metrics](metrics/) — canonical metric definitions and query boundary.
-- [Architecture](architecture/) — evidence and investigation boundaries.
+| Document                                            | Answers                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| [Scope](scope.md)                                   | What are we building, for whom, and what is excluded?         |
+| [Plan](plan.md)                                     | What is wrong today, and what comes next?                     |
+| [Architecture](architecture/README.md)              | How does the current system work, and which contract applies? |
+| [Metrics](metrics/README.md)                        | How is each metric defined?                                   |
+| [Company context](discovery/company-context.md)     | Who is the fictional company, and which terms do we use?      |
+| [Question contract](discovery/question-contract.md) | Which questions are understood, and when do we ask?           |
+| [Database guide](../infra/postgres/README.md)       | How do I run, upgrade, and troubleshoot PostgreSQL?           |
 
-Evaluation cases in `evals/` are required for user-visible or safety-critical
-behavior, not routine implementation details.
+Acceptance cases for user-visible and safety-critical behavior live in `evals/`.

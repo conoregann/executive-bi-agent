@@ -91,9 +91,9 @@ Country migration is explicitly distinguished from churn and acquisition.
 
 ## Deployment boundary and failures
 
-Local Vite development proxies `/v1/investigations` to the fixed separate Node API
+Local Vite development proxies `/v1/sessions` and `/v1/investigations` to the fixed separate Node API
 at `http://127.0.0.1:3001`. Production hosting must serve the built assets and
-proxy that same prefix to the API; Vite's development server is not a production
+proxy those same prefixes to the API; Vite's development server is not a production
 backend. No upstream destination is accepted from browser input.
 
 Submission and evidence loading states are announced. Invalid form scope,
@@ -102,7 +102,7 @@ outcomes that allow retry. Inputs and citations support keyboard use and narrow
 screens. The interface does not expose a synthetic-data badge; the data and
 evidence records retain their synthetic provenance.
 
-General natural-language resolution, new metrics, additional chart types, SSE streaming, external identity providers and multi-tenant authorization, and NestJS migration remain planned scope.
+Future interface work is defined in the [project plan](../plan.md).
 
 ## Customer drill-down
 
