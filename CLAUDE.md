@@ -16,6 +16,7 @@ pnpm --filter @executive-bi/metrics test  # one package
 pnpm format:check                         # formatting; pnpm format fixes it
 pnpm db:verify                            # after schema or seed changes
 pnpm eval:cross-source                    # deterministic cross-source benchmark
+pnpm eval:performance                     # first-answer speed on in-memory fixtures
 ```
 
 `pnpm lint` currently runs nothing (plan item 1.2). Use pnpm only.

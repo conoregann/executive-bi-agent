@@ -1,4 +1,4 @@
-# Evidence-backed investigation answers
+# Investigation answer contract
 
 ## Boundary
 
@@ -15,7 +15,7 @@ or insufficient required evidence return `422` with `answer_unavailable` and a
 safe error, without an executive answer. Reading an answer does not mutate the
 stored investigation and produces the same result across API instances.
 
-## Answer contract
+## Answer
 
 After investigation identity and resolved month/customer scope, the answer
 contains the six ordered answer fields below, plus an optional `chart`:
@@ -44,7 +44,9 @@ out-of-scope contextual evidence is excluded. No-hit knowledge is a supported
 outcome. Zero comparison baselines retain their warning without inventing a
 percentage; flat or increased MRR uses neutral comparison wording.
 
-## MRR chart
+## Charts
+
+### MRR by plan
 
 The optional `chart` is a bar payload copied from retained MRR-by-plan query
 rows. It carries the reporting month, exact permitted customer IDs,
@@ -63,7 +65,17 @@ unassigned value. Missing, malformed, invalid, or mismatched chart evidence
 omits the chart and adds a limitation while retaining an otherwise valid answer.
 Reads reuse immutable evidence and run no additional tools.
 
-## Country follow-up answers
+### Revenue waterfall
+
+The optional `waterfall` accompanies the existing plan chart. It contains six
+integer-cent rows derived centrally from retained reconciled MRR movement, with a
+required inspectable calculation-evidence reference. It adds no model-generated
+numerical series and is omitted when retained movement cannot produce valid
+geometry. Both charts appear before the recommended next step in the answer.
+
+## Follow-up answers
+
+### Country comparison
 
 The existing authenticated answer route also presents completed
 `mrr_country_follow_up` records as `countryFollowUpAnswerSchema`. It returns
@@ -85,13 +97,7 @@ input references, integrity and parent totals. Missing, malformed, mismatched
 or blocked evidence returns `422 answer_unavailable`; it cannot yield a partial
 executive comparison. Reads run no tools and preserve parent and child records.
 
-## Scope
-
-This feature presents the existing synthetic MRR capability. Natural-language
-question resolution, new metrics, causal inference, generated prose, additional chart types,
-streaming, and production tenant authorization remain separate capabilities.
-
-## Customer drill-down answers
+### Customer drill-down
 
 Completed `mrr_customer_follow_up` records return
 `customerFollowUpAnswerSchema`: parent/child IDs, inherited customer scope,
@@ -108,8 +114,8 @@ or unreconciled offsets/remainder. The copied country provenance is validated as
 well. Only trusted retained values are presented; no tools run. Transfers mean
 country contributions, without churn/acquisition labels or business causes.
 
-The optional `waterfall` accompanies the existing plan chart. It contains six
-integer-cent rows derived centrally from retained reconciled MRR movement, with a
-required inspectable calculation-evidence reference. It adds no model-generated
-numerical series and is omitted when retained movement cannot produce valid
-geometry. Both charts appear before the recommended next step in the answer.
+## Non-goals
+
+This feature presents the existing synthetic MRR capability. Natural-language
+question resolution, new metrics, causal inference, generated prose, additional chart types,
+streaming, and production tenant authorization remain separate capabilities.

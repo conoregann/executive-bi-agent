@@ -12,7 +12,7 @@ roughly one reviewable pull request.
 | --------------- | ------ | ------------------------------------------------------------------------------------------ |
 | **Sound core**  | 1–2    | Behavior is protected, model quality has a baseline, and every workflow shares one engine. |
 | **Public demo** | 3–6    | A stranger can ask a question, check the answer, and see measured results.                 |
-| **Version 1**   | 7      | New metrics fit the design without reshaping it.                                           |
+| **Version 1**   | 7–8    | New metrics fit the design, and final tests prove every quality target.                    |
 
 If time runs short, cut metrics or interface extras first. Keep tests,
 evaluation, access control, and the hosted demo.
@@ -63,16 +63,17 @@ Make a large refactor safe before starting it.
 - [ ] **1.3 Make failures visible.** Log request ID, route, status, and duration;
       add liveness and readiness endpoints. Never log credentials, questions,
       or evidence content.
-- [ ] **1.4 Measure a model baseline.** Run the existing cross-source scenarios
-      against two live models. Record accepted and rejected proposals, citation
-      validity, response time, tokens, and cost. Store token use with each model
-      run. This is an early reading on small data, not a quality claim.
+- [ ] **1.4 Measure the starting point.** Add answer speed against PostgreSQL,
+      load, and memory to [results](results.md). Run the existing cross-source
+      scenarios against two live models and record accepted proposals, citation
+      validity, response time, tokens, and cost. Later phases compare with this.
 - [ ] **1.5 Write the threat model.** Cover hostile questions and documents,
       stolen sessions, cross-customer access, model spend, and a public demo.
       Link each risk to its control, test, or plan item.
 
 **Exit:** CI fails on a lint, type, or behavior regression; an unexpected error
-can be traced from its request ID; and later model results have a baseline.
+can be traced from its request ID; and every later result has
+a baseline.
 
 ## Phase 2: Build one spine
 
@@ -202,6 +203,25 @@ evaluation cases.
 
 **Exit:** each metric reaches the interface and the evaluation set through the
 phase 2 engine, without changes to routing, storage, or access.
+
+## Phase 8: Prove the result
+
+Test the finished product as a whole and publish what it achieved.
+
+- [ ] **8.1 Run the final acceptance tests.** On one release candidate, run every
+      test, the access and accessibility audits, the restore rehearsal, and the
+      held-out evaluation. Record a result for every target in scope.
+- [ ] **8.2 Measure efficiency.** At version 1 data size, record answer speed,
+      database time, throughput, memory, page weight, and cost per answer. Raise
+      the load until something fails, and name what failed first.
+- [ ] **8.3 Compare before and after.** Set the phase 1 starting point beside the
+      final figures. Explain the largest gain, and keep results that got worse.
+- [ ] **8.4 Publish the evidence.** Complete [results](results.md) with methods,
+      environment, commit, and raw output. Add a short write-up of the hardest
+      problems, the options rejected, and what the measurements changed.
+
+**Exit:** every target in scope has a published result; one documented command
+reproduces each figure; and the README shows the main results with their method.
 
 ## Risks
 
