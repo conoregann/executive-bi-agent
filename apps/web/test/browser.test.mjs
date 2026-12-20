@@ -23,6 +23,9 @@ before(async () => {
     server: {
       host: '127.0.0.1',
       port: 0,
+      // A file event, such as a cloud sync, must not reload the page mid-test.
+      hmr: false,
+      watch: null,
       proxy: {
         '/v1/sessions': { target: `http://127.0.0.1:${api.address().port}` },
         '/v1/investigations': {
