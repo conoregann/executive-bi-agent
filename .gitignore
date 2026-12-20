@@ -1,14 +1,19 @@
+# Dependencies (pnpm only)
 node_modules/
-package-lock.json
 .pnpm-store/
 package-lock.json
+
+# Build and test output
 .turbo/
 dist/
-.next/
 coverage/
+*.log
+
+# Local configuration
 .env
 .env.*
 !.env.example
-*.log
+.claude/settings.local.json
+
+# Operating system
 .DS_Store
-package-lock.json

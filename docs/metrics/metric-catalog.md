@@ -2,8 +2,8 @@
 
 ## Implementation status
 
-MRR values, comparisons, customer/aggregate movements, and breakdowns are
-executable through the [trusted service](../architecture/trusted-mrr-service-contract.md).
+MRR values, comparisons, customer/aggregate movements, breakdowns, and customer
+churn rate are executable through the [trusted service](../architecture/trusted-mrr-service-contract.md).
 Other catalog definitions are durable product contracts awaiting implementation,
 not currently callable metrics.
 

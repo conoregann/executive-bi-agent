@@ -48,7 +48,7 @@ Strength is assessed per claim, not per answer. A metric result with incomplete 
 
 The current answer API returns citation IDs and an authenticated evidence-detail
 route with source reference, resolved scope, freshness, and values or excerpt.
-A future UI must show compact citations near the supported statement and open
+The web interface shows compact citations near the supported statement and opens
 that evidence in a detail view. Sensitive record fields must be redacted according to the active permission scope before display.
 
 ## Invalid evidence
