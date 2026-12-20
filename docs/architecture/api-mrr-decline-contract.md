@@ -105,6 +105,11 @@ Missing tokens return `401`; unknown IDs, missing evidence, and invalid tokens
 return indistinguishable `404` responses. Scope mismatch returns `403` only
 after valid token authentication. JSON request bodies are limited to 16 KiB.
 
+A request whose URL, host, method, or headers cannot be parsed returns `400`
+before routing or authentication. Losing an idle database connection does not
+stop the API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API
+stops accepting connections and closes unfinished ones after five seconds.
+
 The boundary preserves the investigation contract: it never calculates metrics
 outside `packages/metrics`, broadens document scope, exposes raw synthetic
 records, or turns contextual documents into causal claims.
