@@ -11,7 +11,7 @@ Measured on 20 December 2026, before the planned overhaul.
 | ------------------------------- | --------------------- | --------------------------------------- |
 | Automated tests                 | 145 passed, 0 skipped | `pnpm test` with both database URLs set |
 | Evidence and model-safety cases | 47 of 47 passed       | `pnpm eval:cross-source`                |
-| First answer, half of requests  | Within 0.9 ms         | `pnpm eval:performance`                 |
+| First answer, half of requests  | Within 1 ms           | `pnpm eval:performance`                 |
 | First answer, 95% of requests   | Within 1.4 ms         | `pnpm eval:performance`                 |
 | Compressed JavaScript           | 96 kB                 | `pnpm build`                            |
 
