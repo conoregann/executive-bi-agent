@@ -25,9 +25,11 @@ Node.js API (apps/api) ──── optional ────► OpenAI or Gemini (p
 1. The API authenticates the user and resolves their permitted customers.
 2. It reserves a fixed plan before any tool runs.
 3. Metric operations read approved analytics views, then calculate and reconcile.
-4. Document search runs only within the customers behind the largest losses.
+4. Document search runs only within the customers behind the largest losses, and
+   returns only documents the user's current access allows.
 5. The record and its evidence are stored together and become immutable.
-6. Answers are rebuilt from stored evidence, without querying analytics again.
+6. Every read rechecks the user's current customer and document access, then
+   rebuilds the answer from stored evidence without querying analytics.
 
 Missing or unreconciled metric evidence ends the investigation as `blocked`.
 
@@ -42,7 +44,7 @@ Missing or unreconciled metric evidence ends the investigation as `blocked`.
 | `packages/metrics`        | MRR, movement, breakdowns, customer churn, and chart geometry.                                              |
 | `packages/investigations` | Plans, follow-ups, scope retention, and answer synthesis.                                                   |
 | `packages/operations`     | CRM and support history, and active-user comparisons.                                                       |
-| `packages/retrieval`      | Document chunking and customer-scoped word-match search.                                                    |
+| `packages/retrieval`      | Document access policies, chunking, and customer-scoped word-match search.                                  |
 | `packages/ai`             | Model provider requests. Output is untrusted until the application validates it.                            |
 | `infra/postgres`          | Local schema, seeds, migration, and verification. See the [database guide](../../infra/postgres/README.md). |
 | `data/synthetic`          | Labeled fixtures: 5 customers, June–August 2026, and 2 documents.                                           |

@@ -18,7 +18,7 @@ known weaknesses and next steps.
 - Follow up by country, customer, or churn rate.
 - Check CRM, support, usage, and document context for possible reasons.
 - Open the query, calculation, record, or document behind each claim.
-- Limit users to the customers they are allowed to see.
+- Limit users to the customers and documents they are allowed to see.
 
 Deterministic code calculates every number. An optional OpenAI or Gemini model
 can propose which sources to check and which hypotheses fit the evidence; the

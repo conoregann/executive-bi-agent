@@ -18,7 +18,7 @@ pnpm db:verify                            # after schema or seed changes
 pnpm eval:cross-source                    # deterministic cross-source benchmark
 ```
 
-`pnpm lint` currently runs nothing (plan item 2.2). Use pnpm only.
+`pnpm lint` currently runs nothing (plan item 1.2). Use pnpm only.
 
 ## Invariants
 
