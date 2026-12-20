@@ -19,7 +19,7 @@ Production adapters may use PostgreSQL; tests use an in-memory repository with
 the same interface. The calculation service must not depend on a database
 driver.
 
-## Initial supported operations
+## Operations
 
 | Operation                    | Required input                                                          | Output                                                                                                    |
 | ---------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -43,22 +43,6 @@ customer row returns prior MRR, current MRR, signed change, and exactly one of
 `new`, `expansion`, `contraction`, or `churn`. The operation carries the same
 filter scope and metric-query evidence as other MRR operations.
 
-### Country comparison
-
-`compareCountryMrr` accepts the same strict month/filter input as `compareMrr`.
-It reuses `breakdownMrr` for the preceding and current months with `country`
-grouping. The union of country rows supplies zero only for a country absent from
-a complete month's breakdown. Missing months never become zeros. Signed deltas
-are current country MRR minus previous country MRR, ordered ascending, then
-country. No customer movement classification is attached to country totals.
-
-Both months' unassigned MRR is included in one explicit `null` country row when
-needed. Previous/current totals and all row deltas must reconcile; calculation
-evidence references both returned country queries. Missing dimension evidence
-has warning integrity. The existing analytics adapters reject malformed blank
-dimensions; controlled repositories that represent missing dimensions exercise
-this metric warning path. No adapter validation is relaxed by this operation.
-
 ## Input validation
 
 - A month is exactly `YYYY-MM-01` and represents the first UTC day of a
@@ -79,7 +63,7 @@ this metric warning path. No adapter validation is relaxed by this operation.
   evidence. A complete month with no rows returns zero; no coverage row is
   `unavailable`, never a zero substitute.
 
-## Calculation semantics
+## Calculation rules
 
 Customer MRR is summed across active subscriptions before movement is classified.
 Each qualifying customer is classified once: zero-to-positive is new,
@@ -103,24 +87,21 @@ named rows must not be presented as a fully reconciled decomposition. A
 chart specification may only reference rows and evidence returned by the
 breakdown operation.
 
-## Evidence
+### Country comparison
 
-Every successful operation emits an immutable-in-result metric-query evidence
-item. Comparisons and movement reconciliation also emit calculation evidence
-that names the input query evidence ID and formula. Evidence IDs are generated
-by the calling boundary so tests can use deterministic IDs and production can
-use opaque identifiers.
-Metric query evidence states `sourceStatus: complete` and source freshness.
-Blocked coverage evidence states the period, status, freshness, and that absence
-of events is unconfirmed. Retained answers expose source status with citations.
+`compareCountryMrr` accepts the same strict month/filter input as `compareMrr`.
+It reuses `breakdownMrr` for the preceding and current months with `country`
+grouping. The union of country rows supplies zero only for a country absent from
+a complete month's breakdown. Missing months never become zeros. Signed deltas
+are current country MRR minus previous country MRR, ordered ascending, then
+country. No customer movement classification is attached to country totals.
 
-## Non-goals
-
-- No free-form SQL or database credentials.
-- No document retrieval or causal conclusions.
-- No silent coercion of malformed dates, filters, or zero denominators.
-
-## Customer contributions to country MRR
+Both months' unassigned MRR is included in one explicit `null` country row when
+needed. Previous/current totals and all row deltas must reconcile; calculation
+evidence references both returned country queries. Missing dimension evidence
+has warning integrity. The existing analytics adapters reject malformed blank
+dimensions; controlled repositories that represent missing dimensions exercise
+this metric warning path. No adapter validation is relaxed by this operation.
 
 ### Customer churn rate
 
@@ -134,6 +115,8 @@ result warns `zero_customer_churn_denominator`. The two query evidence items
 carry the customer cohort IDs and counts at the inherited scope; calculation
 evidence links both queries and the formula. A retained answer must validate
 those links, counts, scope and rate before presenting the result.
+
+### Customer contributions to country MRR
 
 `getCustomerCountryContributions` accepts `month`, an explicit `country` (or
 `null` for unassigned MRR), and optional inherited `filters.customerIds` only.
@@ -155,10 +138,27 @@ truncation never truncates the reconciliation. Two customer-country query
 snapshots and linked calculation evidence support every value. No contextual
 retrieval or causal inference runs.
 
-## Retained revenue waterfall
+### Revenue waterfall
 
 `createRetainedMrrWaterfall` accepts a retained MRR movement and its evidence ID.
 It emits previous MRR, new, expansion, contraction, churn and current MRR with
 integer-cent start/end positions. Missing, unsafe, negative source components or
 non-reconciliation return no chart. Geometry is calculated centrally and does
 not query analytics or execute a model. The answer cites the retained movement.
+
+## Evidence
+
+Every successful operation emits an immutable-in-result metric-query evidence
+item. Comparisons and movement reconciliation also emit calculation evidence
+that names the input query evidence ID and formula. Evidence IDs are generated
+by the calling boundary so tests can use deterministic IDs and production can
+use opaque identifiers.
+Metric query evidence states `sourceStatus: complete` and source freshness.
+Blocked coverage evidence states the period, status, freshness, and that absence
+of events is unconfirmed. Retained answers expose source status with citations.
+
+## Non-goals
+
+- No free-form SQL or database credentials.
+- No document retrieval or causal conclusions.
+- No silent coercion of malformed dates, filters, or zero denominators.

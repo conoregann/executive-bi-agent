@@ -4,14 +4,14 @@
 
 An investigation turns a bounded executive question into a sequence of controlled actions and an evidence-backed answer. It is not a single model completion and it does not grant unrestricted system access.
 
-## General design and executable scope
+## Current and intended behavior
 
 The general lifecycle and normalized plan fields below describe intended
 question-driven orchestration. The current structured MRR API implements the
 five-step plan and `completed`/`blocked` terminal records described below and
 in the [API contract](api-mrr-decline-contract.md).
 
-## State machine
+## Lifecycle
 
 ```text
 received → scoped → planned → gathering_evidence → synthesizing → completed
@@ -22,7 +22,7 @@ received → scoped → planned → gathering_evidence → synthesizing → comp
 
 Only `completed` investigations may be presented as an answer. `blocked` explains which required evidence is unavailable; `failed` exposes a safe diagnostic identifier without leaking system details.
 
-## Plan contract
+## Plan
 
 Before tools run, the orchestrator persists a plan with:
 
@@ -37,7 +37,7 @@ Before tools run, the orchestrator persists a plan with:
 
 Example claims for “Why did MRR fall in August?” are: measure the change, reconcile MRR movements, identify the largest contributing segments/customers, and retrieve dated context for those drivers. “A pricing change caused churn” is not a valid initial claim because it presupposes a conclusion.
 
-## Initial executable investigation
+## MRR-decline investigation
 
 The first runnable investigation is `mrr_decline`. It accepts an explicit
 calendar month and an optional permitted customer scope. It does not parse
@@ -57,7 +57,9 @@ returns no hits. It becomes `blocked` when required metric evidence is
 unavailable or does not reconcile; it must not replace that evidence with a
 document narrative.
 
-## Follow-up context
+## Follow-ups
+
+### Shared rules
 
 The orchestrator retains an immutable investigation record keyed by
 `investigation_id`: the resolved request, approved plan, terminal state,
@@ -76,7 +78,7 @@ its SHA-256 hash is stored. The plan is reserved before tool execution;
 terminal records and evidence are retained in PostgreSQL. See the
 [API contract](api-mrr-decline-contract.md) for routes and responses.
 
-## Executable country follow-up
+### Country comparison
 
 A completed `mrr_decline` parent with usable retained comparison evidence may
 execute `mrr_country_follow_up`. Authentication uses the parent's token before
@@ -99,49 +101,7 @@ the parent token. Country children may become parents only for the bounded custo
 Country movements mean changes in country totals, including country migration;
 they do not classify churn, acquisition or causes.
 
-## Tool design and implementation status
-
-The table describes intended general tools. Current executable MRR operations
-are listed in the [trusted service contract](trusted-mrr-service-contract.md),
-and lexical retrieval in the [knowledge contract](company-knowledge-retrieval-contract.md).
-Scoped CRM/support/usage tools are defined in the [cross-source contract](cross-source-investigation-contract.md); generic metric bindings remain planned.
-
-## Intended general tools
-
-| Tool                        | Purpose                                            | Output requirement                         |
-| --------------------------- | -------------------------------------------------- | ------------------------------------------ |
-| `get_metric`                | Retrieve a catalog metric at a stated scope.       | Metric result contract and query evidence. |
-| `compare_metric`            | Compare equivalent periods or targets.             | Both scopes and calculation evidence.      |
-| `breakdown_metric`          | Group a metric by an allowed dimension.            | Reconciliation or missing-segment warning. |
-| `get_customer_mrr_movement` | Identify customer-level revenue movement.          | Customer IDs, values, and period.          |
-| `get_support_tickets`       | Retrieve permission-scoped account support facts.  | Ticket identifiers and timestamps.         |
-| `get_crm_context`           | Retrieve permission-scoped sales/account facts.    | Record identifiers and timestamps.         |
-| `search_company_knowledge`  | Retrieve relevant document chunks.                 | Chunk evidence with metadata and scores.   |
-| `create_chart_spec`         | Produce a chart-ready specification from evidence. | Data references, no invented series.       |
-
-Tools return typed data and evidence objects. They do not return prose intended for an executive. Exploratory SQL is excluded until its separate safety contract and evaluation suite exist.
-
-## Budgets and stop conditions
-
-The general design budget is at most 8 tool calls, 60 seconds wall time, and
-100 retrieved knowledge chunks before reranking. The executable MRR plan is
-limited to five calls; the general wall-time/reranking budget is not an
-implemented runtime guarantee. The orchestrator stops early when the metric is measured, its movement reconciles, supporting context has been searched, and no unresolved high-severity warning remains.
-
-If required metric evidence is unavailable or fails to reconcile, the executable
-MRR investigation is `blocked`. Non-blocking contextual gaps retain limitations;
-no investigation may make extra speculative calls to find a convenient narrative.
-
-## Synthesis rules
-
-- Quantified claims require metric or record evidence.
-- Contextual claims require a cited document or operational record.
-- Rank drivers by a stated contribution calculation, not language-model confidence.
-- Label a relationship as correlation unless causal evidence is explicitly present.
-- State material data gaps and unresolved contradictions.
-- Recommendations must be bounded, reversible when possible, and assigned to a human decision-maker.
-
-## Executable customer drill-down
+### Customer drill-down
 
 Only a completed `mrr_country_follow_up` can parent `mrr_customer_follow_up`.
 The structured request supplies a new ID and a country present in the retained
@@ -163,3 +123,43 @@ links. A separate bearer token protects its record, answer and citations.
 Retained reads validate both provenance chains and run no analytics tools;
 they remain available after restart without analytics access or the parent
 token. Parent records remain immutable. Customer drill-downs can parent a bounded [cross-source context investigation](cross-source-investigation-contract.md). The supported path is MRR → country → customers → cross-source context; contextual children cannot parent further investigations.
+
+## Budgets and stop conditions
+
+The general design budget is at most 8 tool calls, 60 seconds wall time, and
+100 retrieved knowledge chunks before reranking. The executable MRR plan is
+limited to five calls; the general wall-time/reranking budget is not an
+implemented runtime guarantee. The orchestrator stops early when the metric is measured, its movement reconciles, supporting context has been searched, and no unresolved high-severity warning remains.
+
+If required metric evidence is unavailable or fails to reconcile, the executable
+MRR investigation is `blocked`. Non-blocking contextual gaps retain limitations;
+no investigation may make extra speculative calls to find a convenient narrative.
+
+## Synthesis rules
+
+- Quantified claims require metric or record evidence.
+- Contextual claims require a cited document or operational record.
+- Rank drivers by a stated contribution calculation, not language-model confidence.
+- Label a relationship as correlation unless causal evidence is explicitly present.
+- State material data gaps and unresolved contradictions.
+- Recommendations must be bounded, reversible when possible, and assigned to a human decision-maker.
+
+## Intended general tools
+
+The table describes intended general tools. Current executable MRR operations
+are listed in the [trusted service contract](trusted-mrr-service-contract.md),
+and lexical retrieval in the [knowledge contract](company-knowledge-retrieval-contract.md).
+Scoped CRM/support/usage tools are defined in the [cross-source contract](cross-source-investigation-contract.md); generic metric bindings remain planned.
+
+| Tool                        | Purpose                                            | Output requirement                         |
+| --------------------------- | -------------------------------------------------- | ------------------------------------------ |
+| `get_metric`                | Retrieve a catalog metric at a stated scope.       | Metric result contract and query evidence. |
+| `compare_metric`            | Compare equivalent periods or targets.             | Both scopes and calculation evidence.      |
+| `breakdown_metric`          | Group a metric by an allowed dimension.            | Reconciliation or missing-segment warning. |
+| `get_customer_mrr_movement` | Identify customer-level revenue movement.          | Customer IDs, values, and period.          |
+| `get_support_tickets`       | Retrieve permission-scoped account support facts.  | Ticket identifiers and timestamps.         |
+| `get_crm_context`           | Retrieve permission-scoped sales/account facts.    | Record identifiers and timestamps.         |
+| `search_company_knowledge`  | Retrieve relevant document chunks.                 | Chunk evidence with metadata and scores.   |
+| `create_chart_spec`         | Produce a chart-ready specification from evidence. | Data references, no invented series.       |
+
+Tools return typed data and evidence objects. They do not return prose intended for an executive. Exploratory SQL is excluded until its separate safety contract and evaluation suite exist.

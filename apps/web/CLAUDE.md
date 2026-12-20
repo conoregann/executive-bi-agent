@@ -1,4 +1,4 @@
-# Web interface direction
+# Web Interface Guide
 
 This folder owns the React/Vite presentation of the bounded synthetic MRR workflow. Follow the root `CLAUDE.md` and the executive web and answer contracts in `docs/architecture/`.
 

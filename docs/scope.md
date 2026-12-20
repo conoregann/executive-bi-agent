@@ -37,6 +37,7 @@ Version 1 is the target of the [project plan](plan.md).
 | Evaluation    | 47 deterministic cases with a stand-in model                                    | At least 100 questions, two live models, and published accuracy, cost, and response time               |
 | Retrieval     | Keyword search                                                                  | A measured comparison with embeddings; the better option is kept                                       |
 | Operation     | Local PostgreSQL and two manually started processes                             | One-command start, health checks, structured logs, versioned migrations, and a hosted demo with limits |
+| Results       | Starting figures for tests, speed, and page weight                              | Final acceptance tests and before-and-after efficiency results, each reproducible                      |
 
 ## Outside version 1
 
@@ -82,6 +83,8 @@ but not lowered, after the first full evaluation without a recorded reason.
 | Model value    | The default model finds more correct explanations than the no-model path, at a cost per answer fixed after the baseline.              |
 | Access         | No test can read outside a user's current grants.                                                                                     |
 | Speed          | At version 1 data size, the first answer arrives within 1 second at p95 without a model.                                              |
+| Load           | 50 concurrent users stay within the speed target with no failed requests.                                                             |
+| Page weight    | The first load sends no more than 150 kB of compressed JavaScript.                                                                    |
 | Bounded waits  | A contextual investigation ends within its 30-second deadline, with a useful outcome on failure.                                      |
 | Reliability    | No request can stop the API; a database outage recovers without a restart.                                                            |
 | Availability   | The hosted demo is available 99.5% of the time over 30 days.                                                                          |
@@ -92,4 +95,5 @@ but not lowered, after the first full evaluation without a recorded reason.
 ## Done
 
 Version 1 is complete when every plan phase meets its exit criteria, the quality
-targets above are measured and met, and the documentation describes only what exists.
+targets above are measured and met, the [results](results.md) are published with
+their methods, and the documentation describes only what exists.

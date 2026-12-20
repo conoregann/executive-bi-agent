@@ -4,7 +4,9 @@
 
 Convert an executive’s natural-language question into a bounded, reviewable investigation request. The agent may infer a safe default only when the interpretation is unambiguous; otherwise it asks a focused clarifying question.
 
-## Implementation status
+## Current behavior
+
+### New questions
 
 The current resolver supports a bounded English MRR-decline grammar:
 “Why did MRR fall in August 2026?”, ISO months such as `2026-08`, and
@@ -33,7 +35,7 @@ month/customer form directly and does not expose the optional resolver helper.
 The resolver remains available to API clients. Question text is not persisted
 as investigation evidence or used as authorization.
 
-### Authenticated conversational follow-up
+### Follow-ups
 
 A completed MRR-decline investigation supports “Break that down by
 country” and “Compare Germany with the UK” through the authenticated country-follow-up endpoint, with an optional
@@ -45,9 +47,16 @@ Additional dates, customer/country filters, other metrics, combined dimensions
 and all unmatched wording return `unsupported` without running tools. Requests
 needing a changed scope require a new investigation.
 
-The general fields and rules below remain planned beyond this bounded slice.
+The Germany/UK phrase executes the retained complete country comparison and shows
+both countries within that table; it introduces no country permission filter.
+The UI's country actions select a retained row for the bounded account drill-down.
+Cross-source questions use dedicated actions specified in the
+[cross-source contract](../architecture/cross-source-investigation-contract.md).
+They do not add general conversational resolution or scope inference.
 
-## Required request fields
+## Intended general request
+
+These fields and the defaults below are planned beyond current behavior.
 
 | Field           | Description                          | Example                       |
 | --------------- | ------------------------------------ | ----------------------------- |
@@ -73,7 +82,7 @@ The structured request is internal. The product should show the resolved period,
 | Unknown metric term                               | Ask for clarification or offer known metric names.                         |
 | Request needs inaccessible data                   | Refuse the unavailable portion and explain the available evidence.         |
 
-## Investigation output contract
+## Answer structure
 
 Every investigation response contains these ordered sections:
 
@@ -85,10 +94,3 @@ Every investigation response contains these ordered sections:
 6. **Recommended next step** — bounded follow-up, never an autonomous action.
 
 The answer must not assert causality from a time correlation alone.
-
-The Germany/UK phrase executes the retained complete country comparison and shows
-both countries within that table; it introduces no country permission filter.
-The UI's country actions select a retained row for the bounded account drill-down.
-Cross-source questions use dedicated actions specified in the
-[cross-source contract](../architecture/cross-source-investigation-contract.md).
-They do not add general conversational resolution or scope inference.

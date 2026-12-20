@@ -1,11 +1,12 @@
 # Documentation
 
-Start with the first two. Read the others when your change touches them.
+Start with scope and plan. Read the others when your change touches them.
 
 | Document                                            | Answers                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------- |
 | [Scope](scope.md)                                   | What are we building, for whom, and what is excluded?         |
 | [Plan](plan.md)                                     | What is wrong today, and what comes next?                     |
+| [Results](results.md)                               | What has been measured, and how?                              |
 | [Architecture](architecture/README.md)              | How does the current system work, and which contract applies? |
 | [Metrics](metrics/README.md)                        | How is each metric defined?                                   |
 | [Company context](discovery/company-context.md)     | Who is the fictional company, and which terms do we use?      |

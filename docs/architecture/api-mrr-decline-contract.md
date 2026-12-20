@@ -6,6 +6,10 @@ The development API exposes one integration boundary over the deterministic
 MRR, company-knowledge, and MRR-decline investigation services. It reads the local synthetic PostgreSQL analytics views and labeled knowledge
 fixtures in `data/synthetic`; it is not a production data-source adapter.
 
+The boundary preserves the investigation contract: it never calculates metrics
+outside `packages/metrics`, broadens document scope, exposes raw synthetic
+records, or turns contextual documents into causal claims.
+
 ## Question resolution
 
 `POST /v1/investigations/resolve-question` resolves bounded MRR-decline wording
@@ -14,7 +18,7 @@ without running tools or reserving an investigation. See the
 UTC date rules and unsupported scope. Resolved months feed the endpoint below;
 customer access is resolved from the authenticated user.
 
-## Endpoint
+## Start an investigation
 
 `POST /v1/investigations/mrr-decline` requires `application/json` and accepts:
 
@@ -38,11 +42,7 @@ server. A completed investigation
 returns `201`; an evidence-blocked investigation returns `422`; invalid input
 returns a contract-valid `400`; and a reused investigation ID returns `409`.
 
-The local API requires `DATABASE_URL` pointing to a PostgreSQL database with
-`infra/postgres/init/02-investigations.sql` and `05-access.sql` applied. `pnpm db:migrate` applies
-the additive migration to an existing local volume. The app stores the plan
-before any tools run, then atomically stores the terminal record and full
-evidence items. A reserved but non-terminal ID cannot be reused or read.
+## Read an investigation
 
 All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes also require `Authorization: Bearer <accessToken>`:
 
@@ -58,7 +58,9 @@ All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes 
   returns the completed record only when month and customer scope exactly
   match the stored request. It does not run tools.
 
-### Executable customer churn follow-up
+## Follow-ups
+
+### Customer churn
 
 `POST /v1/investigations/:investigationId/customer-churn-follow-ups` accepts
 exactly `{ "investigationId": "august-churn", "action": "get_customer_churn_rate" }`
@@ -71,7 +73,7 @@ and evidence use the existing authenticated GET routes. A completed answer
 includes churned and starting customer counts, nullable rate, two query IDs,
 and linked calculation evidence; retained reads validate it without analytics.
 
-### Executable country follow-ups
+### Country comparison
 
 `POST /v1/investigations/:investigationId/country-follow-ups` authenticates with
 the completed MRR-decline parent's bearer token and accepts exactly one input
@@ -101,28 +103,7 @@ answer and evidence GET routes accept the child's token. Parent and child tokens
 are not interchangeable. Records use the existing JSON persistence table; no
 migration is required.
 
-Missing tokens return `401`; unknown IDs, missing evidence, and invalid tokens
-return indistinguishable `404` responses. Scope mismatch returns `403` only
-after valid token authentication. JSON request bodies are limited to 16 KiB.
-
-A request whose URL, host, method, or headers cannot be parsed returns `400`
-before routing or authentication. Losing an idle database connection does not
-stop the API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API
-stops accepting connections and closes unfinished ones after five seconds.
-
-The boundary preserves the investigation contract: it never calculates metrics
-outside `packages/metrics`, broadens document scope, exposes raw synthetic
-records, or turns contextual documents into causal claims.
-
-The running API requires `ANALYTICS_DATABASE_URL` using the dedicated
-`executive_bi_analytics` role, separate from writable `DATABASE_URL` persistence.
-This local synthetic role can select only the approved subscription and operational analytics views,
-defaults to read-only transactions, and has a five-second statement timeout.
-Run `pnpm db:migrate` for an existing volume. Analytics tool failures produce a retained blocked investigation (`422`);
-persistence failures return a sanitized `503`. There is no JSON metric fallback. Retained evidence
-remains readable independently of the analytics connection.
-
-## Customer drill-down route
+### Customer drill-down
 
 `POST /v1/investigations/:id/customer-follow-ups` requires the completed country
 comparison's bearer token and a strict JSON body
@@ -143,3 +124,34 @@ queries/calculation, including exact totals and customer scope. Invalid evidence
 returns `422 answer_unavailable`. Reads require only app persistence, including
 after restart. Storage uses the existing JSON record/evidence columns; no SQL
 schema migration is needed, and existing records remain readable.
+
+### Cross-source context
+
+See the [cross-source contract](cross-source-investigation-contract.md).
+
+## Errors and limits
+
+Missing tokens return `401`; unknown IDs, missing evidence, and invalid tokens
+return indistinguishable `404` responses. Scope mismatch returns `403` only
+after valid token authentication. JSON request bodies are limited to 16 KiB.
+
+A request whose URL, host, method, or headers cannot be parsed returns `400`
+before routing or authentication. Losing an idle database connection does not
+stop the API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API
+stops accepting connections and closes unfinished ones after five seconds.
+
+## Runtime and storage
+
+The local API requires `DATABASE_URL` pointing to a PostgreSQL database with
+`infra/postgres/init/02-investigations.sql` and `05-access.sql` applied. `pnpm db:migrate` applies
+the additive migration to an existing local volume. The app stores the plan
+before any tools run, then atomically stores the terminal record and full
+evidence items. A reserved but non-terminal ID cannot be reused or read.
+
+The running API requires `ANALYTICS_DATABASE_URL` using the dedicated
+`executive_bi_analytics` role, separate from writable `DATABASE_URL` persistence.
+This local synthetic role can select only the approved subscription and operational analytics views,
+defaults to read-only transactions, and has a five-second statement timeout.
+Run `pnpm db:migrate` for an existing volume. Analytics tool failures produce a retained blocked investigation (`422`);
+persistence failures return a sanitized `503`. There is no JSON metric fallback. Retained evidence
+remains readable independently of the analytics connection.

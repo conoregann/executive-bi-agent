@@ -1,4 +1,4 @@
-# Executive MRR web interface
+# Executive web contract
 
 ## Scope
 
@@ -15,6 +15,17 @@ submission uses a new investigation identifier.
 The form has one investigation action. The redundant optional question helper
 and country phrase input are not exposed. Follow-ups use named actions against
 the retained parent scope.
+
+## Layout and disclosure
+
+Neutral greys, consistent controls, and thin dividers organize the interface.
+The reporting month, comparison, and customer scope are separate labeled fields.
+Claims keep nearby “Sources” disclosures; chart values, operational records,
+model execution details, source inventory, and the retained plan are expandable.
+Hypotheses and their uncertainty remain visible with coverage warnings.
+Copy controls sit on their own line below full-width document excerpts, copy
+verbatim Markdown, and reset success or failure feedback after two seconds.
+The trusted churn percentage is emphasized beside its cohort counts.
 
 ## Answers and evidence
 
@@ -45,7 +56,7 @@ history. History is not persisted to browser storage or available after reload.
 Only the latest evidence request may update the evidence panel. Reads use
 `no-store`; the API also marks responses `no-store`.
 
-## Visualization and retained investigation trail
+## Charts and investigation trail
 
 Completed answers show a current-month MRR-by-plan bar chart with EUR labels,
 resolved scope, an accessible value table, and an authenticated source citation.
@@ -60,7 +71,9 @@ a retained plan, not execution timing or live progress. It uses the creation
 response's validated record and the answer's cited evidence; opening it runs no
 tools. The trail follows the active answer, including when reopened from session history.
 
-## Customer churn follow-up
+## Follow-ups
+
+### Customer churn
 
 A completed parent offers “Calculate customer churn”. The result presents the
 inherited month and customer scope, “customers churned / starting customers”,
@@ -71,7 +84,7 @@ Completed results emphasize the trusted churn percentage, with the churned and
 starting customer counts directly beside it for context. Evidence citations
 name the period or calculation they open.
 
-## Country comparison follow-up
+### Country comparison
 
 Completed parent answers offer “Break down by country”. This executes
 against the stored parent scope, independently of edits to the new-investigation
@@ -89,22 +102,7 @@ The parent answer and trail remain visible and unchanged. Reload clears child ac
 children only inside their parent session-history entry; server records remain retained.
 Country migration is explicitly distinguished from churn and acquisition.
 
-## Deployment boundary and failures
-
-Local Vite development proxies `/v1/sessions` and `/v1/investigations` to the fixed separate Node API
-at `http://127.0.0.1:3001`. Production hosting must serve the built assets and
-proxy those same prefixes to the API; Vite's development server is not a production
-backend. No upstream destination is accepted from browser input.
-
-Submission and evidence loading states are announced. Invalid form scope,
-blocked evidence, unavailable services, and failed evidence reads have visible
-outcomes that allow retry. Inputs and citations support keyboard use and narrow
-screens. The interface does not expose a synthetic-data badge; the data and
-evidence records retain their synthetic provenance.
-
-Future interface work is defined in the [project plan](../plan.md).
-
-## Customer drill-down
+### Customer drill-down
 
 Each retained country row offers a keyboard-operable “Show accounts” action.
 It uses the country child's token and inherited scope. The result shows the
@@ -120,7 +118,7 @@ Tokens stay in separate page-memory references. A new country comparison clears 
 keeps completed customer results with its history entry; reload clears all access; stored server
 results remain available through their token-protected routes after restart.
 
-## Cross-source workspace
+### Cross-source context
 
 Completed MRR answers show a reconciled revenue-movement waterfall with a
 labeled EUR value axis, movement values, connecting balances, a value table, and
@@ -137,13 +135,17 @@ approved context sources and tentative evidence-linked hypotheses, while the
 application validates proposals and presents deterministic MRR values and the
 retained customer scope.
 
-## Presentation and disclosure
+## Deployment and failures
 
-Neutral greys, consistent controls, and thin dividers organize the interface.
-The reporting month, comparison, and customer scope are separate labeled fields.
-Claims keep nearby “Sources” disclosures; chart values, operational records,
-model execution details, source inventory, and the retained plan are expandable.
-Hypotheses and their uncertainty remain visible with coverage warnings.
-Copy controls sit on their own line below full-width document excerpts, copy
-verbatim Markdown, and reset success or failure feedback after two seconds.
-The trusted churn percentage is emphasized beside its cohort counts.
+Local Vite development proxies `/v1/sessions` and `/v1/investigations` to the fixed separate Node API
+at `http://127.0.0.1:3001`. Production hosting must serve the built assets and
+proxy those same prefixes to the API; Vite's development server is not a production
+backend. No upstream destination is accepted from browser input.
+
+Submission and evidence loading states are announced. Invalid form scope,
+blocked evidence, unavailable services, and failed evidence reads have visible
+outcomes that allow retry. Inputs and citations support keyboard use and narrow
+screens. The interface does not expose a synthetic-data badge; the data and
+evidence records retain their synthetic provenance.
+
+Future interface work is defined in the [project plan](../plan.md).

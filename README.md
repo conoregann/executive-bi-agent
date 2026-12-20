@@ -1,49 +1,67 @@
 # Executive BI Agent
 
-Ask why recurring revenue changed, and get an answer you can check.
+**Ask why revenue changed. Get an answer you can check.**
 
-Executive BI Agent investigates monthly recurring revenue (MRR) for a fictional
-B2B SaaS company. It calculates the change, finds the customers behind it,
-gathers related records, and links every claim to its source. When the evidence
-is incomplete, it says so instead of guessing.
+[![CI](https://github.com/conoregann/executive-bi-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/conoregann/executive-bi-agent/actions/workflows/ci.yml)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-20232A?logo=react)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 
-**Status:** working local prototype on a small synthetic dataset. See the
-[scope](docs/scope.md) for the version 1 target and the [plan](docs/plan.md) for
-known weaknesses and next steps.
+Executive BI Agent explains changes in monthly recurring revenue (MRR). It
+calculates the change, finds the customers behind it, and links every claim to
+its source.
 
-## What works today
+![An answer for August 2026: MRR fell from EUR 4,200 to EUR 2,500, with a chart of new, expansion, contraction, and churned revenue](docs/images/answer.png)
 
-- Explain an MRR change for July or August 2026, for all or selected customers.
-- See a revenue waterfall, the largest losses, and MRR by plan.
-- Follow up by country, customer, or churn rate.
-- Check CRM, support, usage, and document context for possible reasons.
-- Open the query, calculation, record, or document behind each claim.
-- Limit users to the customers and documents they are allowed to see.
+> **Status:** working local prototype. The company and all of its data are
+> synthetic. A redesign, a larger dataset, and a public demo are [planned](docs/plan.md).
 
-Deterministic code calculates every number. An optional OpenAI or Gemini model
-can propose which sources to check and which hypotheses fit the evidence; the
-application validates those proposals.
+## Principles
+
+| Principle                           | What it means                                                      |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| **Code calculates; models propose** | A model can suggest sources and explanations, never a number.      |
+| **Every claim opens its evidence**  | Each figure leads to its calculation, query, or document.          |
+| **It says what it does not know**   | Missing or conflicting evidence is shown, not filled in.           |
+| **Access follows the data**         | Removing a user's access also closes the answers they already had. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  Q[Month and customers] --> A[Check access]
+  A --> C[Calculate and reconcile]
+  C --> S[Search related records]
+  S --> E[Store evidence]
+  E --> R[Cited answer]
+  M[Optional model] -. follow-up proposals .-> V[Validate]
+  V -.-> E
+```
+
+If required figures are missing or do not add up, the investigation stops and
+says why. See the [architecture](docs/architecture/README.md).
+
+## Results
+
+| Measure                         | Today                                       |
+| ------------------------------- | ------------------------------------------- |
+| Automated tests                 | 145 passed                                  |
+| Evidence and model-safety cases | 47 of 47 passed                             |
+| First answer                    | 95% within 1.4 ms, in memory on 5 customers |
+| Live model accuracy and cost    | Not measured yet                            |
+
+[Results](docs/results.md) explains each figure, its limits, and how to reproduce it.
 
 ## Quick start
 
-You need Node.js 22 or later, pnpm 10, and Docker Desktop running.
+Requires Node.js 22 or later, pnpm 10, and Docker.
 
-**1. Install and prepare the database.**
+**1. Prepare the project.** Keep the default database URLs in `.env`.
 
 ```bash
-pnpm install
+pnpm install && pnpm build
 [ -f .env ] || cp .env.example .env
-docker compose up --detach --wait db
-pnpm db:migrate
-pnpm build
-```
-
-Check that `.env` contains `DATABASE_URL` and `ANALYTICS_DATABASE_URL`. With the
-default local settings, these are:
-
-```dotenv
-DATABASE_URL=postgres://executive_bi:executive_bi_local_only@127.0.0.1:5433/executive_bi
-ANALYTICS_DATABASE_URL=postgres://executive_bi_analytics:synthetic_analytics_local_only@127.0.0.1:5433/executive_bi
+docker compose up --detach --wait db && pnpm db:migrate
 ```
 
 **2. Create a user and start the API.**
@@ -54,45 +72,47 @@ BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add 
 pnpm --filter @executive-bi/api start
 ```
 
-For a restricted user, replace `demo admin` with a name, `restricted`, and the
-permitted customer IDs, such as `analyst restricted cust_acme`.
-
 **3. Start the web app in a second terminal.**
 
 ```bash
 pnpm --filter @executive-bi/web dev
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173), sign in, choose
-**August 2026**, and select **Investigate MRR**.
+Open [127.0.0.1:5173](http://127.0.0.1:5173), sign in, and investigate August 2026.
+If something fails, see [troubleshooting](infra/postgres/README.md#troubleshooting).
 
-If something fails, see [database troubleshooting](infra/postgres/README.md#troubleshooting).
+<details>
+<summary><strong>Add a restricted user</strong></summary>
 
-## Optional model
+List the customers the user may see:
 
-Add a key to `.env`, then restart the API. Without one, cross-source
-investigations use a fixed source selection.
+```bash
+BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add analyst restricted cust_acme
+```
 
-| Provider | Variables                                                     |
-| -------- | ------------------------------------------------------------- |
-| Gemini   | `GEMINI_API_KEY`, and optionally `GEMINI_INVESTIGATION_MODEL` |
-| OpenAI   | `OPENAI_API_KEY` and `OPENAI_INVESTIGATION_MODEL`             |
-| Both set | Gemini is used unless `INVESTIGATION_MODEL_PROVIDER=openai`   |
+</details>
 
-A provider failure never switches providers or invents an explanation. The
-[cross-source contract](docs/architecture/cross-source-investigation-contract.md)
-covers validation and failure behavior.
+<details>
+<summary><strong>Connect a model</strong></summary>
 
-## Repository
+Add one provider to `.env`, then reload it and restart the API. Without a model,
+follow-ups use a fixed set of sources.
 
-| Path             | Contents                                                               |
-| ---------------- | ---------------------------------------------------------------------- |
-| `apps/web`       | React and Vite interface                                               |
-| `apps/api`       | Node.js HTTP API                                                       |
-| `packages`       | Metrics, analytics, investigations, operations, retrieval, AI, schemas |
-| `infra/postgres` | Local schema, seeds, and verification                                  |
-| `data/synthetic` | Labeled synthetic fixtures                                             |
-| `evals`          | Acceptance cases and the cross-source benchmark                        |
-| `docs`           | [Scope, plan, architecture, and contracts](docs/README.md)             |
+| Provider | Variables                                                 |
+| -------- | --------------------------------------------------------- |
+| Gemini   | `GEMINI_API_KEY`, optionally `GEMINI_INVESTIGATION_MODEL` |
+| OpenAI   | `OPENAI_API_KEY` and `OPENAI_INVESTIGATION_MODEL`         |
 
-To make a change, read [CONTRIBUTING.md](CONTRIBUTING.md).
+If both are set, Gemini is used unless `INVESTIGATION_MODEL_PROVIDER=openai`.
+
+</details>
+
+## Documentation
+
+| Read                                             | To learn                             |
+| ------------------------------------------------ | ------------------------------------ |
+| [Scope](docs/scope.md)                           | What is being built, and what is not |
+| [Plan](docs/plan.md)                             | Known weaknesses and next steps      |
+| [Architecture](docs/architecture/README.md)      | How the system works today           |
+| [Metric catalog](docs/metrics/metric-catalog.md) | How each metric is defined           |
+| [Contributing](CONTRIBUTING.md)                  | How to make and check a change       |

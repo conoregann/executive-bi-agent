@@ -1,9 +1,13 @@
-# Cross-source revenue investigation
+# Cross-source investigation contract
+
+## Purpose
 
 This synthetic capability extends a completed MRR investigation or customer
 contribution drill-down. Required MRR comparison and reconciliation are validated
 from retained evidence before contextual tools run. No new metric, generated SQL,
 account-health score, or causal conclusion is exposed.
+
+## Request and scope
 
 `POST /v1/investigations/:id/cross-source-follow-ups` requires the parent's bearer
 token and a new `investigationId`. Its strict `question` accepts:
@@ -20,6 +24,8 @@ plan, terminal record and self-contained immutable parent evidence snapshot.
 Authenticated record, answer and evidence reads survive restart without source
 queries or model execution. The parent is unchanged.
 
+## Operational records
+
 Operational records are explicitly synthetic. A reproducible generator covers
 June–August 2026 for the stable subscription customer IDs. Source grain is one
 CRM event, support event or monthly usage summary per record ID. Money remains
@@ -33,6 +39,8 @@ source months are marked `complete`; absent or partial coverage leaves absence
 unconfirmed. Usage requires both monthly customer observations even when source
 coverage is complete. Evidence retains status, freshness, missing coverage and
 confirmed absence separately.
+
+## Model configuration and limits
 
 The optional OpenAI Responses adapter uses structured outputs with `store:false`.
 Set both `OPENAI_API_KEY` and `OPENAI_INVESTIGATION_MODEL` to enable it; otherwise
@@ -52,6 +60,8 @@ selects customers, dates, SQL, numerical values or permissions. Approved plans a
 reserved before source execution. Malformed or failed planning retains a blocked
 child; failed synthesis retains observed evidence with an explicit limitation.
 
+## Synthesis
+
 Synthesis accepts only tentative pricing, support or usage hypotheses backed by
 matching operational facts. Unknown citations, stale evidence and explanations
 without matching facts are rejected per hypothesis. Valid hypotheses remain available when
@@ -65,6 +75,8 @@ observations and documents are displayed from structured source results and cite
 input. Coverage, freshness, conflicts and unconfirmed causality remain visible,
 even when the model omits them. Missing contextual evidence does not replace or
 block valid retained metrics.
+
+## Synthetic counterexamples
 
 The synthetic counterexamples include declining usage without churn, churn with
 no retrieved support history, a stale CRM/usage source, missing account events,
