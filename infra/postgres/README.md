@@ -34,6 +34,7 @@ Files in `init/` run automatically only when the volume is first created.
 | Password authentication failed         | The volume keeps its original password. Changing `.env` does not update it; use the original or alter the role. |
 | A relation does not exist              | Run `pnpm db:migrate`.                                                                                          |
 | An investigation is blocked with `422` | Required analytics were unavailable or did not reconcile. There is no fixture fallback.                         |
+| The API returns `503`                  | Open `/health/ready`, then find the response's `X-Request-Id` in the API output.                                |
 
 To reseed from scratch, stop the service and remove the `postgres_data` volume.
 This permanently deletes local users and investigations.

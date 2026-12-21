@@ -24,6 +24,7 @@ import { TrustedMrrService } from '@executive-bi/metrics';
 import { createCompanyKnowledgeSearch } from '@executive-bi/retrieval';
 import { MrrDeclineApi } from './routes.js';
 import type { AccessStore } from '../../access.js';
+import { reportStepFailure } from '../../log.js';
 import {
   loadSyntheticMrrDeclineDependencies,
   type SyntheticMrrDeclineDependencies,
@@ -77,6 +78,7 @@ function composeMrrDeclineApi(
           searchKnowledge: knowledge.search.bind(knowledge),
         }
       : undefined,
+    reportStepFailure,
   );
   return new MrrDeclineApi(
     investigation,
@@ -117,7 +119,9 @@ export async function createPostgresMrrDeclineApi(
     createPostgresSubscriptionMonthRepository(client),
     await loadSyntheticKnowledgeDocuments(),
     store,
-    createPostgresOperationalRepository(client),
+    createPostgresOperationalRepository(client, (error) =>
+      reportStepFailure('operational_records', error),
+    ),
     configuredModel(),
     access,
   );

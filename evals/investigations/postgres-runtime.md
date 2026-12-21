@@ -9,7 +9,11 @@ The synthetic runtime uses the [API contract](../../docs/architecture/api-mrr-de
 - Analytics credentials cannot read `raw.source_snapshots` or `app.investigations`
   or mutate analytics views. The connection defaults to read-only transactions.
 - Analytics query failure produces a blocked or unavailable outcome with no
-  credential leakage and no JSON metric fallback.
+  credential leakage and no JSON metric fallback. The log ties the failed step to
+  the response's request ID without the error message.
+- Readiness returns `503` while a database is unavailable and `200` after it
+  recovers, without an API restart. Liveness stays `200`.
 
-Executable coverage: `apps/api/test/postgres-live.integration.test.mjs` and
-`apps/api/test/postgres-runtime.test.mjs`. Live coverage requires both database URLs.
+Executable coverage: `apps/api/test/postgres-live.integration.test.mjs`,
+`apps/api/test/postgres-runtime.test.mjs`, `apps/api/test/observability.test.mjs`,
+and `apps/api/test/runtime-live.test.mjs`. Live coverage requires both database URLs.

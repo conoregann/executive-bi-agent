@@ -4,6 +4,7 @@ import { createPostgresMrrDeclineApi } from './index.js';
 import { createMrrDeclineServer } from './http-server.js';
 import { PostgresInvestigationStore } from './persistence/postgres-investigation-store.js';
 import { PostgresAccessStore } from './access.js';
+import { describeError, writeLog } from './log.js';
 
 const port = Number.parseInt(process.env.PORT ?? '3001', 10);
 const connectionString = process.env.DATABASE_URL;
@@ -33,10 +34,12 @@ for (const [name, target] of [
   ['application', pool],
   ['analytics', analyticsPool],
 ] as const) {
-  target.on('error', (error: Error & { code?: string }) =>
-    console.error(
-      `Lost an idle ${name} database connection (${error.code ?? error.name}).`,
-    ),
+  target.on('error', (error) =>
+    writeLog({
+      event: 'connection_lost',
+      dependency: name,
+      error: describeError(error),
+    }),
   );
 }
 await pool.query('SELECT 1 FROM app.investigations LIMIT 1');
@@ -53,6 +56,13 @@ const server = createMrrDeclineServer(
     new PostgresInvestigationStore(pool),
     new PostgresAccessStore(pool),
   ),
+  {
+    log: writeLog,
+    readiness: {
+      application: () => pool.query('SELECT 1 FROM app.investigations LIMIT 1'),
+      analytics: () => analyticsPool.query('SELECT 1'),
+    },
+  },
 );
 server.listen(port);
 let stopping = false;

@@ -33,7 +33,7 @@ export function createOpenAIModel(options: {
           },
         }),
       });
-      if (!response.ok) throw new Error('Model provider unavailable');
+      if (!response.ok) throw providerError(response.status);
       const body = (await response.json()) as {
         status?: string;
         output?: {
@@ -56,6 +56,12 @@ export function createOpenAIModel(options: {
       return JSON.parse(text) as unknown;
     },
   };
+}
+/** Carries the HTTP status as a code, so logs can tell limits from outages. */
+function providerError(status: number): Error {
+  return Object.assign(new Error('Model provider unavailable'), {
+    code: `http_${status}`,
+  });
 }
 /** Inject a function in tests; no provider credentials or network are needed. */
 export function createTestModel(
@@ -138,7 +144,7 @@ export function createGeminiModel(options: {
           }),
         },
       );
-      if (!response.ok) throw new Error('Model provider unavailable');
+      if (!response.ok) throw providerError(response.status);
       const body = (await response.json()) as {
         promptFeedback?: { blockReason?: string };
         candidates?: {

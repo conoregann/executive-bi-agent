@@ -24,7 +24,7 @@ import type {
 import { synthesizeMrrDeclineAnswer } from './answer.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer-answer.js';
 import { createHash, randomBytes } from 'node:crypto';
-import type { KnowledgeViewer } from './index.js';
+import type { KnowledgeViewer, StepFailureReporter } from './index.js';
 
 export interface CrossSourceDependencies {
   repository: OperationalRepository;
@@ -87,6 +87,7 @@ export async function runCrossSource(
   store: InvestigationStore,
   dependencies?: CrossSourceDependencies,
   viewer?: KnowledgeViewer,
+  onStepFailure?: StepFailureReporter,
 ) {
   const request = crossSourceRequestSchema.safeParse(input);
   if (!request.success)
@@ -128,7 +129,8 @@ export async function runCrossSource(
         throw new Error('Unsupported source');
       sources = proposal.tools;
       planner = 'model';
-    } catch {
+    } catch (error) {
+      onStepFailure?.('model_plan', error);
       sources = [];
       planner = 'unavailable';
       warnings.push('model_plan_unavailable');
@@ -242,7 +244,8 @@ export async function runCrossSource(
             : {}),
         },
       });
-    } catch {
+    } catch (error) {
+      onStepFailure?.(`read_${source}`, error);
       warnings.push(`${source}_unavailable`);
     }
   }
@@ -286,7 +289,8 @@ export async function runCrossSource(
         })),
       );
       if (!hits.length) warnings.push('document_context_missing');
-    } catch {
+    } catch (error) {
+      onStepFailure?.('search_company_knowledge', error);
       warnings.push('document_context_unavailable');
     }
   }
@@ -327,7 +331,8 @@ export async function runCrossSource(
           'Model synthesis is partial; only validated hypotheses are shown.',
         );
       modelStatus = 'completed';
-    } catch {
+    } catch (error) {
+      onStepFailure?.('model_synthesis', error);
       warnings.push('model_synthesis_unavailable');
     }
   }

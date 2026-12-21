@@ -26,18 +26,18 @@ demo. It is not a service for real customers.
 
 Version 1 is the target of the [project plan](plan.md).
 
-| Area          | Available now                                                                   | Added for version 1                                                                                    |
-| ------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Metrics       | MRR, MRR movement and breakdowns, customer churn rate                           | ARR, active customers, MRR churn rate, gross and net revenue retention                                 |
-| Questions     | A month and customer form; a narrow question grammar, available only in the API | Natural-language questions about the supported metrics in the interface, with the interpretation shown |
-| Investigation | Country, customer, churn, and cross-source follow-ups                           | The same paths, with suggested follow-ups ranked by relevance                                          |
-| Data          | 5 customers, June–August 2026, 2 documents                                      | About 200 customers from January 2025, with realistic history and deliberate edge cases                |
-| Access        | Admin and restricted users with customer grants                                 | Sign-in throttling, server-side sign-out, session cleanup                                              |
-| Interface     | One answer page, session-only history                                           | Redesigned answer, persistent history, shareable links for authorized users                            |
-| Evaluation    | 47 deterministic cases with a stand-in model                                    | At least 100 questions, two live models, and published accuracy, cost, and response time               |
-| Retrieval     | Keyword search                                                                  | A measured comparison with embeddings; the better option is kept                                       |
-| Operation     | Local PostgreSQL and two manually started processes                             | One-command start, health checks, structured logs, versioned migrations, and a hosted demo with limits |
-| Results       | Starting figures for tests, speed, and page weight                              | Final acceptance tests and before-and-after efficiency results, each reproducible                      |
+| Area          | Available now                                                                               | Added for version 1                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Metrics       | MRR, MRR movement and breakdowns, customer churn rate                                       | ARR, active customers, MRR churn rate, gross and net revenue retention                                 |
+| Questions     | A month and customer form; a narrow question grammar, available only in the API             | Natural-language questions about the supported metrics in the interface, with the interpretation shown |
+| Investigation | Country, customer, churn, and cross-source follow-ups                                       | The same paths, with suggested follow-ups ranked by relevance                                          |
+| Data          | 5 customers, June–August 2026, 2 documents                                                  | About 200 customers from January 2025, with realistic history and deliberate edge cases                |
+| Access        | Admin and restricted users with customer grants                                             | Sign-in throttling, server-side sign-out, session cleanup                                              |
+| Interface     | One answer page, session-only history                                                       | Redesigned answer, persistent history, shareable links for authorized users                            |
+| Evaluation    | 47 deterministic cases with a stand-in model                                                | At least 100 questions, two live models, and published accuracy, cost, and response time               |
+| Retrieval     | Keyword search                                                                              | A measured comparison with embeddings; the better option is kept                                       |
+| Operation     | Local PostgreSQL and two manually started processes, with health checks and structured logs | One-command start, versioned migrations, and a hosted demo with limits                                 |
+| Results       | Starting figures for tests, speed, and page weight                                          | Final acceptance tests and before-and-after efficiency results, each reproducible                      |
 
 ## Outside version 1
 
