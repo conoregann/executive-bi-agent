@@ -9,7 +9,7 @@ import {
   type CustomerFollowUpAnswer,
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
-import { synthesizeCountryFollowUpAnswer } from './country-answer.js';
+import { synthesizeCountryFollowUpAnswer } from './country.js';
 
 /** Reads only retained evidence and rejects changed values or provenance. */
 export function synthesizeCustomerFollowUpAnswer(

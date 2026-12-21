@@ -20,6 +20,11 @@ export type ToolResult<T> = {
 
 type FollowUpRecord = Extract<StoredRecord, { parentInvestigationId: string }>;
 
+export type InvestigationSource = {
+  record: StoredRecord;
+  evidence: readonly InvestigationEvidence[];
+};
+
 /** What one follow-up adds to the engine. It holds no state. */
 export interface FollowUpDefinition<
   Input extends { investigationId: string },
@@ -38,14 +43,25 @@ export interface FollowUpDefinition<
       | { success: true; data: Input }
       | { success: false; error: { message: string } };
   };
+  /** Explains why a well-formed request is outside this follow-up. */
+  unsupported?(input: Input): string | undefined;
   record: { parse(record: unknown): Result };
   steps: Result['plan']['steps'];
   maximumToolCalls: Result['plan']['maximumToolCalls'];
+  /** The tool that serves the steps, named when a failure is reported. */
+  tool: string;
   run(
     tools: MrrDeclineTools,
     parent: StoredRecord,
     input: Input,
   ): Promise<ToolResult<unknown>>;
+  /** Parent evidence to store with the child, and the roles it fills. */
+  fromParent?(parent: InvestigationSource):
+    | {
+        evidence: readonly InvestigationEvidence[];
+        roles: Readonly<Record<string, string>>;
+      }
+    | undefined;
   /** Rebuilds the answer. A result it rejects is stored as blocked. */
   answer(
     record: Result,
@@ -71,10 +87,7 @@ export class InvestigationEngine {
     Result extends FollowUpRecord,
   >(
     definition: FollowUpDefinition<Input, Result>,
-    parent: {
-      record: StoredRecord;
-      evidence: readonly InvestigationEvidence[];
-    },
+    parent: InvestigationSource,
     input: unknown,
   ) {
     if (
@@ -88,6 +101,9 @@ export class InvestigationEngine {
         status: 'invalid_request' as const,
         error: request.error.message,
       };
+    const unsupported = definition.unsupported?.(request.data);
+    if (unsupported)
+      return { status: 'unsupported' as const, error: unsupported };
     const { investigationId } = request.data;
     const base = {
       investigationId,
@@ -110,17 +126,18 @@ export class InvestigationEngine {
     )
       return { status: 'conflict' as const };
 
-    const result = await this.runStep(definition.steps.join(), () =>
+    const copied = definition.fromParent?.(parent);
+    const result = await this.runStep(definition.tool, () =>
       definition.run(this.tools, parent.record, request.data),
     );
-    const evidence = [...result.evidence];
+    const evidence = [...(copied?.evidence ?? []), ...result.evidence];
     const evidenceIds = evidence.map((item) => item.evidenceId);
-    const evidenceRoles = comparisonRoles(evidence);
+    const ownRoles = comparisonRoles(result.evidence);
     const completed = definition.record.parse({
       ...base,
       status: 'completed',
       evidenceIds,
-      ...(evidenceRoles ? { evidenceRoles } : {}),
+      ...(ownRoles ? { evidenceRoles: { ...ownRoles, ...copied?.roles } } : {}),
       warnings: result.warnings,
     });
     const record =

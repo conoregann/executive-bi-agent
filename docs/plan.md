@@ -89,7 +89,7 @@ the overhaul; later phases depend on it.
       finalize, and block. A workflow becomes a definition: permitted parent,
       input, steps, and answer. Move one workflow per pull request:
   - [x] Churn
-  - [ ] Country
+  - [x] Country
   - [ ] Customer
   - [ ] MRR
   - [ ] Cross-source

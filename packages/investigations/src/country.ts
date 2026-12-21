@@ -1,5 +1,6 @@
 import {
   countryFollowUpRecordSchema,
+  countryFollowUpRequestSchema,
   countryFollowUpAnswerSchema,
   countryMrrComparisonSchema,
   investigationEvidenceSchema,
@@ -7,6 +8,70 @@ import {
   type CountryFollowUpAnswer,
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
+import { synthesizeMrrDeclineAnswer } from './answer.js';
+import type { FollowUpDefinition } from './engine.js';
+
+const supportedQuestion =
+  /^(?:break that down by country|compare germany with (?:the )?(?:uk|united kingdom))[.!?]?$/iu;
+
+/** Splits the change in an MRR answer by country, for the same customers. */
+export const countryFollowUp: FollowUpDefinition<
+  { investigationId: string; question?: string | undefined },
+  CountryFollowUpRecord
+> = {
+  kind: 'mrr_country_follow_up',
+  acceptsParent: (record, evidence) =>
+    record.kind === 'mrr_decline' &&
+    synthesizeMrrDeclineAnswer(record, evidence).status === 'ok',
+  request: countryFollowUpRequestSchema,
+  unsupported: ({ question }) =>
+    question === undefined || supportedQuestion.test(question)
+      ? undefined
+      : 'Only “Break that down by country” or “Compare Germany with the UK” is supported. Use a new investigation for other periods, metrics or filters.',
+  record: countryFollowUpRecordSchema,
+  steps: [
+    'breakdown_mrr_by_country_previous',
+    'breakdown_mrr_by_country_current',
+  ],
+  maximumToolCalls: 2,
+  tool: 'compare_country_mrr',
+  run: async (tools, parent) =>
+    tools.compareCountryMrr
+      ? tools.compareCountryMrr({
+          month: parent.month,
+          ...(parent.permittedCustomerIds.length
+            ? { filters: { customerIds: parent.permittedCustomerIds } }
+            : {}),
+        })
+      : {
+          status: 'data_unavailable',
+          evidence: [],
+          warnings: ['country_comparison_unavailable'],
+        },
+  // The country totals must equal the totals the parent already answered with.
+  fromParent: ({ record, evidence }) =>
+    record.kind === 'mrr_decline' && record.evidenceRoles
+      ? {
+          evidence: evidence
+            .filter(
+              (item) =>
+                item.type === 'metric_query' &&
+                item.scope.metric === 'mrr' &&
+                item.scope.groupBy === undefined,
+            )
+            .map((item) => ({
+              ...structuredClone(item),
+              evidenceId: `parent_${item.evidenceId}`,
+            })),
+          roles: {
+            parentPrevious: `parent_${record.evidenceRoles.previousMrr}`,
+            parentCurrent: `parent_${record.evidenceRoles.currentMrr}`,
+          },
+        }
+      : undefined,
+  answer: synthesizeCountryFollowUpAnswer,
+  blockedWarning: 'country_comparison_unavailable_or_not_reconciled',
+};
 
 /** Validates retained provenance and copies trusted values; no tools run on reads. */
 export function synthesizeCountryFollowUpAnswer(

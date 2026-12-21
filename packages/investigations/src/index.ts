@@ -30,17 +30,13 @@ import {
   customerFollowUpRecordSchema,
   type CustomerFollowUpRecord,
   type CustomerFollowUpPlan,
-  countryFollowUpRequestSchema,
-  countryFollowUpRecordSchema,
-  countryMrrComparisonSchema,
   type CountryFollowUpRecord,
   type CountryFollowUpPlan,
 } from '@executive-bi/schemas';
-import { synthesizeMrrDeclineAnswer } from './answer.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer-answer.js';
 export { synthesizeCustomerFollowUpAnswer } from './customer-answer.js';
-import { synthesizeCountryFollowUpAnswer } from './country-answer.js';
-export { synthesizeCountryFollowUpAnswer } from './country-answer.js';
+import { countryFollowUp, synthesizeCountryFollowUpAnswer } from './country.js';
+export { synthesizeCountryFollowUpAnswer } from './country.js';
 export {
   synthesizeMrrDeclineAnswer,
   type InvestigationAnswerResult,
@@ -432,118 +428,7 @@ export class MrrDeclineInvestigationService {
   async startCountryFollowUp(parentId: string, token: string, input: unknown) {
     const parent = await this.getInvestigation(parentId, token);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
-    if (
-      parent.record.kind !== 'mrr_decline' ||
-      parent.record.status !== 'completed'
-    )
-      return { status: 'invalid_parent' as const };
-    const parsed = countryFollowUpRequestSchema.safeParse(input);
-    if (!parsed.success)
-      return {
-        status: 'invalid_request' as const,
-        error: parsed.error.message,
-      };
-    if (
-      parsed.data.question !== undefined &&
-      !/^(?:break that down by country|compare germany with (?:the )?(?:uk|united kingdom))[.!?]?$/iu.test(
-        parsed.data.question,
-      )
-    )
-      return {
-        status: 'unsupported' as const,
-        error:
-          'Only “Break that down by country” or “Compare Germany with the UK” is supported. Use a new investigation for other periods, metrics or filters.',
-      };
-    const parentAnswer = synthesizeMrrDeclineAnswer(
-      parent.record,
-      parent.evidence,
-    );
-    if (parentAnswer.status !== 'ok')
-      return { status: 'invalid_parent' as const };
-    const plan: CountryFollowUpPlan = {
-      investigationId: parsed.data.investigationId,
-      steps: [
-        'breakdown_mrr_by_country_previous',
-        'breakdown_mrr_by_country_current',
-      ],
-      maximumToolCalls: 2,
-    };
-    Object.freeze(plan.steps);
-    Object.freeze(plan);
-    const accessToken = randomBytes(32).toString('base64url');
-    if (!(await this.store.reserve(plan, hashToken(accessToken))))
-      return { status: 'conflict' as const };
-    // Snapshot the parent's total queries with local IDs. Neither parent's evidence nor token is modified.
-    const parentEvidence = parent.evidence
-      .filter(
-        (item) =>
-          item.type === 'metric_query' &&
-          item.scope.metric === 'mrr' &&
-          item.scope.groupBy === undefined,
-      )
-      .map((item) => ({
-        ...structuredClone(item),
-        evidenceId: `parent_${item.evidenceId}`,
-      }));
-    const result = await this.engine.runStep('compare_country_mrr', () =>
-      this.tools.compareCountryMrr
-        ? this.tools.compareCountryMrr({
-            month: parent.record.month,
-            ...(parent.record.permittedCustomerIds.length
-              ? { filters: { customerIds: parent.record.permittedCustomerIds } }
-              : {}),
-          })
-        : Promise.resolve({
-            status: 'data_unavailable',
-            evidence: [],
-            warnings: ['country_comparison_unavailable'],
-          }),
-    );
-    const evidence = [...parentEvidence, ...result.evidence];
-    const comparisonEvidence = comparisonRoles(result.evidence);
-    const parentRoles = parent.record.evidenceRoles;
-    const record: CountryFollowUpRecord = {
-      investigationId: plan.investigationId,
-      parentInvestigationId: parentId,
-      kind: 'mrr_country_follow_up',
-      month: parent.record.month,
-      permittedCustomerIds: [...parent.record.permittedCustomerIds],
-      plan,
-      status: 'completed',
-      evidenceIds: evidence.map((item) => item.evidenceId),
-      ...(comparisonEvidence && parentRoles
-        ? {
-            evidenceRoles: {
-              ...comparisonEvidence,
-              parentPrevious: `parent_${parentRoles.previousMrr}`,
-              parentCurrent: `parent_${parentRoles.currentMrr}`,
-            },
-          }
-        : {}),
-      warnings: [...result.warnings],
-    };
-    if (
-      !isUsable(result) ||
-      !countryMrrComparisonSchema.safeParse(result.value).success ||
-      synthesizeCountryFollowUpAnswer(record, evidence).status !== 'ok'
-    ) {
-      record.status = 'blocked';
-      delete record.evidenceRoles;
-      record.warnings.push('country_comparison_unavailable_or_not_reconciled');
-    }
-    countryFollowUpRecordSchema.parse(record);
-    Object.freeze(record.permittedCustomerIds);
-    Object.freeze(record.evidenceIds);
-    Object.freeze(record.evidenceRoles);
-    Object.freeze(record.warnings);
-    Object.freeze(record);
-    await this.store.finalize(record.investigationId, record, evidence);
-    return {
-      status: record.status,
-      record,
-      accessToken,
-      warnings: record.warnings,
-    };
+    return this.engine.followUp(countryFollowUp, parent, input);
   }
 
   async startCustomerFollowUp(parentId: string, token: string, input: unknown) {

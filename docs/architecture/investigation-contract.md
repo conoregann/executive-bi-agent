@@ -80,13 +80,15 @@ terminal records and evidence are retained in PostgreSQL. See the
 
 ### Shared engine
 
-The churn follow-up runs on the shared investigation engine. Its definition
-supplies only the permitted parent, request, step, and answer. The engine:
+The churn and country follow-ups run on the shared investigation engine. Each
+definition supplies only its permitted parent, request, tool, answer, and any
+parent evidence to copy. The engine:
 
-1. rejects an unusable parent or an invalid request before reserving anything;
+1. rejects an unusable parent, then an invalid or unsupported request, before
+   reserving anything;
 2. reserves the plan, so a used investigation ID conflicts before any tool runs;
-3. runs the step, and treats a failing tool as unavailable data;
-4. rebuilds the answer from the returned evidence, and blocks the record if that
+3. runs the tool, and treats a failure as unavailable data;
+4. rebuilds the answer from the evidence, and blocks the record if that
    fails;
 5. stores one immutable `completed` or `blocked` record with its evidence.
 
