@@ -1,0 +1,140 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "parent",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "parent",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "parent",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "knowledge_1"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        },
+        "accessToken": "<token 1>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/cross-source-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "cross",
+        "question": "Investigate revenue losses across sources"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "cross",
+          "parentInvestigationId": "parent",
+          "kind": "mrr_cross_source",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "customerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ],
+          "plan": {
+            "investigationId": "cross",
+            "steps": [],
+            "maximumToolCalls": 4,
+            "deadlineMs": 30000,
+            "planner": "unavailable"
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "cross_parent"
+          ],
+          "warnings": [
+            "model_plan_unavailable",
+            "crm_not_requested",
+            "support_not_requested",
+            "usage_not_requested",
+            "Operational records and documents show reported context and correlations, not established causes."
+          ],
+          "question": "Investigate revenue losses across sources",
+          "hypotheses": [],
+          "modelStatus": "unavailable",
+          "elapsedMs": 0
+        },
+        "accessToken": "<token 2>",
+        "warnings": [
+          "model_plan_unavailable",
+          "crm_not_requested",
+          "support_not_requested",
+          "usage_not_requested",
+          "Operational records and documents show reported context and correlations, not established causes."
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/cross/answer",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Retained cross-source evidence is unavailable."
+      }
+    }
+  }
+]

@@ -1,0 +1,571 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "no-data",
+        "month": "2026-05-01"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "no-data",
+          "kind": "mrr_decline",
+          "month": "2026-05-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "no-data",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        },
+        "accessToken": "<token 1>",
+        "warnings": [
+          "source_unavailable",
+          "mrr_comparison_unavailable"
+        ],
+        "error": "Subscription-month source for 2026-05-01 is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-data",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "no-data",
+          "kind": "mrr_decline",
+          "month": "2026-05-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "no-data",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-data/answer",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Required reconciled metric evidence is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-data/evidence/metric_1",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month_coverage",
+          "sourceRef": "coverage:2026-05-01",
+          "observedAt": "2026-05-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-05-01",
+            "filters": {},
+            "metric": "source_coverage",
+            "sourceStatus": "unavailable"
+          },
+          "content": {
+            "month": "2026-05-01",
+            "sourceStatus": "unavailable",
+            "absenceConfirmed": false
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "warning"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "no-comparison",
+        "month": "2026-06-01"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "no-comparison",
+          "kind": "mrr_decline",
+          "month": "2026-06-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "no-comparison",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_3"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        },
+        "accessToken": "<token 2>",
+        "warnings": [
+          "source_unavailable",
+          "mrr_comparison_unavailable"
+        ],
+        "error": "Subscription-month source for 2026-05-01 is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-comparison",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "no-comparison",
+          "kind": "mrr_decline",
+          "month": "2026-06-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "no-comparison",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_3"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-comparison/answer",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Required reconciled metric evidence is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/no-comparison/evidence/metric_3",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_3",
+          "type": "metric_query",
+          "source": "analytics.subscription_month_coverage",
+          "sourceRef": "coverage:2026-05-01",
+          "observedAt": "2026-05-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-05-01",
+            "filters": {},
+            "metric": "source_coverage",
+            "sourceStatus": "unavailable"
+          },
+          "content": {
+            "month": "2026-05-01",
+            "sourceStatus": "unavailable",
+            "absenceConfirmed": false
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "warning"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "partial-month",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "partial-month",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "partial-month",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_incomplete",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        },
+        "accessToken": "<token 3>",
+        "warnings": [
+          "source_incomplete",
+          "mrr_comparison_unavailable"
+        ],
+        "error": "Subscription-month source for 2026-08-01 is incomplete."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/partial-month",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "partial-month",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "partial-month",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_incomplete",
+            "mrr_comparison_unavailable"
+          ],
+          "driverCustomerIds": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/partial-month/answer",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Required reconciled metric evidence is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/partial-month/evidence/metric_1",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month_coverage",
+          "sourceRef": "coverage:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "source_coverage",
+            "sourceStatus": "incomplete"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "sourceStatus": "incomplete",
+            "absenceConfirmed": false
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "warning"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/no-data/country-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "countries",
+        "action": "breakdown_mrr_by_country"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/no-data/customer-churn-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "churn",
+        "action": "get_customer_churn_rate"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/no-data/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "customers",
+        "country": "DE"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/no-data/cross-source-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "cross",
+        "question": "Investigate revenue losses across sources"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/no-data/follow-up-context",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "month": "2026-05-01",
+        "permittedCustomerIds": [
+          "cust_acme"
+        ]
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  }
+]

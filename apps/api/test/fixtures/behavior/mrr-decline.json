@@ -1,0 +1,2067 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "all-customers",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "all-customers",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "all-customers",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "knowledge_1"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        },
+        "accessToken": "<token 1>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "all-customers",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "all-customers",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "knowledge_1"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/answer",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "investigationId": "all-customers",
+          "scope": {
+            "month": "2026-08-01",
+            "comparison": "previous_period",
+            "permittedCustomerIds": []
+          },
+          "answer": {
+            "classification": "calculated_delta",
+            "text": "MRR for 2026-08 changed from EUR 4200.00 to EUR 2500.00; change EUR -1700.00 against 2026-07.",
+            "evidenceIds": [
+              "metric_1",
+              "metric_2",
+              "calculation_3",
+              "calculation_6"
+            ]
+          },
+          "drivers": [
+            {
+              "classification": "observed_fact",
+              "text": "cust_acme: MRR change EUR -2400.00.",
+              "evidenceIds": [
+                "metric_7"
+              ]
+            },
+            {
+              "classification": "observed_fact",
+              "text": "cust_riviera: MRR change EUR -100.00.",
+              "evidenceIds": [
+                "metric_7"
+              ]
+            }
+          ],
+          "context": [
+            {
+              "classification": "context",
+              "text": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+              "evidenceIds": [
+                "knowledge_1"
+              ]
+            }
+          ],
+          "limitations": [
+            "Customer drivers show at most five ranked movements; they are not a complete decomposition.",
+            "Document excerpts are contextual evidence; a causal link to MRR movement is unconfirmed."
+          ],
+          "evidence": [
+            {
+              "evidenceId": "metric_1",
+              "sourceRef": "mrr:2026-08-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_2",
+              "sourceRef": "mrr:2026-07-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "calculation_3",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "calculation_6",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "metric_7",
+              "sourceRef": "mrr_movement:2026-08-01:customers",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_8",
+              "sourceRef": "mrr:2026-08-01:by:plan",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "knowledge_1",
+              "sourceRef": "august-sales-review:chunk:1",
+              "type": "document_chunk",
+              "freshness": "2026-09-01T08:00:00Z"
+            }
+          ],
+          "chart": {
+            "chartType": "bar",
+            "month": "2026-08-01",
+            "permittedCustomerIds": [],
+            "sourceEvidenceId": "metric_8",
+            "reconciles": true,
+            "unassignedMrrEurCents": 0,
+            "data": [
+              {
+                "dimensionValue": "growth",
+                "mrrEurCents": 140000
+              },
+              {
+                "dimensionValue": "starter",
+                "mrrEurCents": 60000
+              },
+              {
+                "dimensionValue": "enterprise",
+                "mrrEurCents": 50000
+              }
+            ]
+          },
+          "waterfall": {
+            "sourceEvidenceId": "calculation_6",
+            "data": [
+              {
+                "label": "Previous MRR",
+                "startEurCents": 0,
+                "endEurCents": 420000,
+                "valueEurCents": 420000
+              },
+              {
+                "label": "New",
+                "startEurCents": 420000,
+                "endEurCents": 480000,
+                "valueEurCents": 60000
+              },
+              {
+                "label": "Expansion",
+                "startEurCents": 480000,
+                "endEurCents": 500000,
+                "valueEurCents": 20000
+              },
+              {
+                "label": "Contraction",
+                "startEurCents": 500000,
+                "endEurCents": 490000,
+                "valueEurCents": -10000
+              },
+              {
+                "label": "Churn",
+                "startEurCents": 490000,
+                "endEurCents": 250000,
+                "valueEurCents": -240000
+              },
+              {
+                "label": "Current MRR",
+                "startEurCents": 0,
+                "endEurCents": 250000,
+                "valueEurCents": 250000
+              }
+            ]
+          },
+          "recommendedNextStep": {
+            "owner": "Revenue operations",
+            "text": "Review the cited account movements and confirm cancellation or contraction reasons with account owners.",
+            "customerIds": [
+              "cust_acme",
+              "cust_riviera"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_1",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_2",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_2",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/calculation_3",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_3",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "mrr_change = current_mrr - previous_mrr; percent_change = change / previous_mrr",
+            "inputEvidenceIds": [
+              "metric_1",
+              "metric_2"
+            ],
+            "absoluteChangeEurCents": -170000,
+            "percentChange": -0.40476190476190477
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_4",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_4",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_5",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_5",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/calculation_6",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_6",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "current = prior + new + expansion - contraction - churned",
+            "inputEvidenceIds": [
+              "metric_4",
+              "metric_5"
+            ],
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "priorMrrEurCents": 420000,
+            "currentMrrEurCents": 250000,
+            "newMrrEurCents": 60000,
+            "expansionMrrEurCents": 20000,
+            "contractionMrrEurCents": 10000,
+            "churnedMrrEurCents": 240000,
+            "reconciles": true
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_7",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_7",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr_movement:2026-08-01:customers",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "limit": 5,
+            "metric": "customer_mrr_movement",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000,
+                "movement": "churn"
+              },
+              {
+                "customerId": "cust_riviera",
+                "previousMrrEurCents": 40000,
+                "currentMrrEurCents": 30000,
+                "mrrChangeEurCents": -10000,
+                "movement": "contraction"
+              },
+              {
+                "customerId": "cust_berlin",
+                "previousMrrEurCents": 90000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": 20000,
+                "movement": "expansion"
+              },
+              {
+                "customerId": "cust_nordic",
+                "previousMrrEurCents": 0,
+                "currentMrrEurCents": 60000,
+                "mrrChangeEurCents": 60000,
+                "movement": "new"
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/metric_8",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_8",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01:by:plan",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "groupBy": "plan",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "groupBy": "plan",
+            "totalMrrEurCents": 250000,
+            "groupedMrrEurCents": 250000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "growth",
+                "mrrEurCents": 140000
+              },
+              {
+                "dimensionValue": "starter",
+                "mrrEurCents": 60000
+              },
+              {
+                "dimensionValue": "enterprise",
+                "mrrEurCents": 50000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/all-customers/evidence/knowledge_1",
+      "headers": {
+        "authorization": "Bearer <token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "knowledge_1",
+          "type": "document_chunk",
+          "source": "synthetic_knowledge",
+          "sourceRef": "august-sales-review:chunk:1",
+          "observedAt": "2026-08-31T17:00:00Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "customerIds": [
+              "cust_acme",
+              "cust_riviera"
+            ],
+            "retrievalVersion": "1.1.0",
+            "documentId": "august-sales-review",
+            "documentAccess": {
+              "audience": "customers",
+              "customerIds": [
+                "cust_acme"
+              ]
+            }
+          },
+          "content": {
+            "excerpt": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+            "title": "August sales review"
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/all-customers/follow-up-context",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "month": "2026-08-01",
+        "permittedCustomerIds": [
+          "cust_acme"
+        ]
+      }
+    },
+    "response": {
+      "status": 403,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "scope_mismatch",
+        "error": "Follow-up scope must match the original investigation."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "one-customer",
+        "month": "2026-08-01",
+        "permittedCustomerIds": [
+          "cust_acme"
+        ]
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "one-customer",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [
+            "cust_acme"
+          ],
+          "plan": {
+            "investigationId": "one-customer",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11",
+            "metric_12",
+            "metric_13",
+            "calculation_14",
+            "metric_15",
+            "metric_16",
+            "knowledge_2"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme"
+          ]
+        },
+        "accessToken": "<token 2>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "one-customer",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [
+            "cust_acme"
+          ],
+          "plan": {
+            "investigationId": "one-customer",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11",
+            "metric_12",
+            "metric_13",
+            "calculation_14",
+            "metric_15",
+            "metric_16",
+            "knowledge_2"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/answer",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "investigationId": "one-customer",
+          "scope": {
+            "month": "2026-08-01",
+            "comparison": "previous_period",
+            "permittedCustomerIds": [
+              "cust_acme"
+            ]
+          },
+          "answer": {
+            "classification": "calculated_delta",
+            "text": "MRR for 2026-08 changed from EUR 2400.00 to EUR 0.00; change EUR -2400.00 against 2026-07.",
+            "evidenceIds": [
+              "metric_9",
+              "metric_10",
+              "calculation_11",
+              "calculation_14"
+            ]
+          },
+          "drivers": [
+            {
+              "classification": "observed_fact",
+              "text": "cust_acme: MRR change EUR -2400.00.",
+              "evidenceIds": [
+                "metric_15"
+              ]
+            }
+          ],
+          "context": [
+            {
+              "classification": "context",
+              "text": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+              "evidenceIds": [
+                "knowledge_2"
+              ]
+            }
+          ],
+          "limitations": [
+            "Customer drivers show at most five ranked movements; they are not a complete decomposition.",
+            "Document excerpts are contextual evidence; a causal link to MRR movement is unconfirmed."
+          ],
+          "evidence": [
+            {
+              "evidenceId": "metric_9",
+              "sourceRef": "mrr:2026-08-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_10",
+              "sourceRef": "mrr:2026-07-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "calculation_11",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "calculation_14",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "metric_15",
+              "sourceRef": "mrr_movement:2026-08-01:customers",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_16",
+              "sourceRef": "mrr:2026-08-01:by:plan",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "knowledge_2",
+              "sourceRef": "august-sales-review:chunk:1",
+              "type": "document_chunk",
+              "freshness": "2026-09-01T08:00:00Z"
+            }
+          ],
+          "chart": {
+            "chartType": "bar",
+            "month": "2026-08-01",
+            "permittedCustomerIds": [
+              "cust_acme"
+            ],
+            "sourceEvidenceId": "metric_16",
+            "reconciles": true,
+            "unassignedMrrEurCents": 0,
+            "data": []
+          },
+          "waterfall": {
+            "sourceEvidenceId": "calculation_14",
+            "data": [
+              {
+                "label": "Previous MRR",
+                "startEurCents": 0,
+                "endEurCents": 240000,
+                "valueEurCents": 240000
+              },
+              {
+                "label": "New",
+                "startEurCents": 240000,
+                "endEurCents": 240000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Expansion",
+                "startEurCents": 240000,
+                "endEurCents": 240000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Contraction",
+                "startEurCents": 240000,
+                "endEurCents": 240000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Churn",
+                "startEurCents": 240000,
+                "endEurCents": 0,
+                "valueEurCents": -240000
+              },
+              {
+                "label": "Current MRR",
+                "startEurCents": 0,
+                "endEurCents": 0,
+                "valueEurCents": 0
+              }
+            ]
+          },
+          "recommendedNextStep": {
+            "owner": "Revenue operations",
+            "text": "Review the cited account movements and confirm cancellation or contraction reasons with account owners.",
+            "customerIds": [
+              "cust_acme"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_9",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_9",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 0
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_10",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_10",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 240000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/calculation_11",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_11",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "mrr_change = current_mrr - previous_mrr; percent_change = change / previous_mrr",
+            "inputEvidenceIds": [
+              "metric_9",
+              "metric_10"
+            ],
+            "absoluteChangeEurCents": -240000,
+            "percentChange": -1
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_12",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_12",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 240000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_13",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_13",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 0
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/calculation_14",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_14",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "current = prior + new + expansion - contraction - churned",
+            "inputEvidenceIds": [
+              "metric_12",
+              "metric_13"
+            ],
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "priorMrrEurCents": 240000,
+            "currentMrrEurCents": 0,
+            "newMrrEurCents": 0,
+            "expansionMrrEurCents": 0,
+            "contractionMrrEurCents": 0,
+            "churnedMrrEurCents": 240000,
+            "reconciles": true
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_15",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_15",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr_movement:2026-08-01:customers",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "limit": 5,
+            "metric": "customer_mrr_movement",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000,
+                "movement": "churn"
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/metric_16",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_16",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01:by:plan",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "groupBy": "plan",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "groupBy": "plan",
+            "totalMrrEurCents": 0,
+            "groupedMrrEurCents": 0,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": []
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/one-customer/evidence/knowledge_2",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "knowledge_2",
+          "type": "document_chunk",
+          "source": "synthetic_knowledge",
+          "sourceRef": "august-sales-review:chunk:1",
+          "observedAt": "2026-08-31T17:00:00Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "customerIds": [
+              "cust_acme"
+            ],
+            "retrievalVersion": "1.1.0",
+            "documentId": "august-sales-review",
+            "documentAccess": {
+              "audience": "customers",
+              "customerIds": [
+                "cust_acme"
+              ]
+            }
+          },
+          "content": {
+            "excerpt": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+            "title": "August sales review"
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/one-customer/follow-up-context",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "month": "2026-08-01",
+        "permittedCustomerIds": [
+          "cust_acme"
+        ]
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "one-customer",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [
+            "cust_acme"
+          ],
+          "plan": {
+            "investigationId": "one-customer",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11",
+            "metric_12",
+            "metric_13",
+            "calculation_14",
+            "metric_15",
+            "metric_16",
+            "knowledge_2"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "previous-month",
+        "month": "2026-07-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "previous-month",
+          "kind": "mrr_decline",
+          "month": "2026-07-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "previous-month",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_17",
+            "metric_18",
+            "calculation_19",
+            "metric_20",
+            "metric_21",
+            "calculation_22",
+            "metric_23",
+            "metric_24"
+          ],
+          "warnings": [
+            "no_matching_knowledge"
+          ],
+          "driverCustomerIds": [
+            "cust_nordic"
+          ]
+        },
+        "accessToken": "<token 3>",
+        "warnings": [
+          "no_matching_knowledge"
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "previous-month",
+          "kind": "mrr_decline",
+          "month": "2026-07-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "previous-month",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_17",
+            "metric_18",
+            "calculation_19",
+            "metric_20",
+            "metric_21",
+            "calculation_22",
+            "metric_23",
+            "metric_24"
+          ],
+          "warnings": [
+            "no_matching_knowledge"
+          ],
+          "driverCustomerIds": [
+            "cust_nordic"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/answer",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "investigationId": "previous-month",
+          "scope": {
+            "month": "2026-07-01",
+            "comparison": "previous_period",
+            "permittedCustomerIds": []
+          },
+          "answer": {
+            "classification": "calculated_delta",
+            "text": "MRR for 2026-07 changed from EUR 4800.00 to EUR 4200.00; change EUR -600.00 against 2026-06.",
+            "evidenceIds": [
+              "metric_17",
+              "metric_18",
+              "calculation_19",
+              "calculation_22"
+            ]
+          },
+          "drivers": [
+            {
+              "classification": "observed_fact",
+              "text": "cust_nordic: MRR change EUR -600.00.",
+              "evidenceIds": [
+                "metric_23"
+              ]
+            }
+          ],
+          "context": [],
+          "limitations": [
+            "no_matching_knowledge",
+            "Customer drivers show at most five ranked movements; they are not a complete decomposition.",
+            "No usable company knowledge was retrieved for these drivers."
+          ],
+          "evidence": [
+            {
+              "evidenceId": "metric_17",
+              "sourceRef": "mrr:2026-07-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_18",
+              "sourceRef": "mrr:2026-06-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "calculation_19",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "calculation_22",
+              "sourceRef": "mrr_calculation",
+              "type": "calculation",
+              "freshness": "2026-09-01T08:00:00Z"
+            },
+            {
+              "evidenceId": "metric_23",
+              "sourceRef": "mrr_movement:2026-07-01:customers",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
+              "evidenceId": "metric_24",
+              "sourceRef": "mrr:2026-07-01:by:plan",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            }
+          ],
+          "chart": {
+            "chartType": "bar",
+            "month": "2026-07-01",
+            "permittedCustomerIds": [],
+            "sourceEvidenceId": "metric_24",
+            "reconciles": true,
+            "unassignedMrrEurCents": 0,
+            "data": [
+              {
+                "dimensionValue": "enterprise",
+                "mrrEurCents": 290000
+              },
+              {
+                "dimensionValue": "growth",
+                "mrrEurCents": 130000
+              }
+            ]
+          },
+          "waterfall": {
+            "sourceEvidenceId": "calculation_22",
+            "data": [
+              {
+                "label": "Previous MRR",
+                "startEurCents": 0,
+                "endEurCents": 480000,
+                "valueEurCents": 480000
+              },
+              {
+                "label": "New",
+                "startEurCents": 480000,
+                "endEurCents": 480000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Expansion",
+                "startEurCents": 480000,
+                "endEurCents": 480000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Contraction",
+                "startEurCents": 480000,
+                "endEurCents": 480000,
+                "valueEurCents": 0
+              },
+              {
+                "label": "Churn",
+                "startEurCents": 480000,
+                "endEurCents": 420000,
+                "valueEurCents": -60000
+              },
+              {
+                "label": "Current MRR",
+                "startEurCents": 0,
+                "endEurCents": 420000,
+                "valueEurCents": 420000
+              }
+            ]
+          },
+          "recommendedNextStep": {
+            "owner": "Revenue operations",
+            "text": "Review the cited account movements and confirm cancellation or contraction reasons with account owners.",
+            "customerIds": [
+              "cust_nordic"
+            ]
+          }
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_17",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_17",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_18",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_18",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-06-01",
+          "observedAt": "2026-06-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-06-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-06-01",
+            "mrrEurCents": 480000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/calculation_19",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_19",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "mrr_change = current_mrr - previous_mrr; percent_change = change / previous_mrr",
+            "inputEvidenceIds": [
+              "metric_17",
+              "metric_18"
+            ],
+            "absoluteChangeEurCents": -60000,
+            "percentChange": -0.125
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_20",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_20",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-06-01",
+          "observedAt": "2026-06-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-06-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-06-01",
+            "mrrEurCents": 480000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_21",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_21",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/calculation_22",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_22",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "current = prior + new + expansion - contraction - churned",
+            "inputEvidenceIds": [
+              "metric_20",
+              "metric_21"
+            ],
+            "currentMonth": "2026-07-01",
+            "previousMonth": "2026-06-01",
+            "priorMrrEurCents": 480000,
+            "currentMrrEurCents": 420000,
+            "newMrrEurCents": 0,
+            "expansionMrrEurCents": 0,
+            "contractionMrrEurCents": 0,
+            "churnedMrrEurCents": 60000,
+            "reconciles": true
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_23",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_23",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr_movement:2026-07-01:customers",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "limit": 5,
+            "metric": "customer_mrr_movement",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "currentMonth": "2026-07-01",
+            "previousMonth": "2026-06-01",
+            "rows": [
+              {
+                "customerId": "cust_nordic",
+                "previousMrrEurCents": 60000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -60000,
+                "movement": "churn"
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/previous-month/evidence/metric_24",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_24",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01:by:plan",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "groupBy": "plan",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "groupBy": "plan",
+            "totalMrrEurCents": 420000,
+            "groupedMrrEurCents": 420000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "enterprise",
+                "mrrEurCents": 290000
+              },
+              {
+                "dimensionValue": "growth",
+                "mrrEurCents": 130000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  }
+]

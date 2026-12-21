@@ -1,0 +1,576 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "parent",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "parent",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "parent",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "knowledge_1"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        },
+        "accessToken": "<token 1>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/customer-churn-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "churn",
+        "action": "get_customer_churn_rate"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "churn",
+          "parentInvestigationId": "parent",
+          "kind": "customer_churn_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "churn",
+            "steps": [
+              "get_customer_churn_rate"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11"
+          ],
+          "warnings": []
+        },
+        "accessToken": "<token 2>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/churn",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "churn",
+          "parentInvestigationId": "parent",
+          "kind": "customer_churn_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "churn",
+            "steps": [
+              "get_customer_churn_rate"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11"
+          ],
+          "warnings": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/churn/answer",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "investigationId": "churn",
+          "parentInvestigationId": "parent",
+          "permittedCustomerIds": [],
+          "value": {
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "churnedCustomers": 1,
+            "startingCustomers": 4,
+            "rate": 0.25
+          },
+          "sourceEvidenceIds": [
+            "metric_9",
+            "metric_10",
+            "calculation_11"
+          ],
+          "evidence": [
+            {
+              "evidenceId": "metric_9",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "customer_churn_cohort:2026-07-01",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "metric": "customer_churn_cohort",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "activeCustomerIds": [
+                  "cust_acme",
+                  "cust_berlin",
+                  "cust_london",
+                  "cust_riviera"
+                ],
+                "activeCustomers": 4
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_10",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "customer_churn_cohort:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "customer_churn_cohort",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "activeCustomerIds": [
+                  "cust_berlin",
+                  "cust_london",
+                  "cust_nordic",
+                  "cust_riviera"
+                ],
+                "activeCustomers": 4
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "calculation_11",
+              "type": "calculation",
+              "source": "trusted_mrr_service",
+              "sourceRef": "mrr_calculation",
+              "observedAt": "2026-09-02T09:00:00.000Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "formula": "customer_churn_rate = churned_customers / starting_customers",
+                "inputEvidenceIds": [
+                  "metric_9",
+                  "metric_10"
+                ],
+                "currentMonth": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "churnedCustomers": 1,
+                "startingCustomers": 4,
+                "rate": 0.25
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            }
+          ],
+          "warnings": []
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/churn/evidence/metric_9",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_9",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "customer_churn_cohort:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "customer_churn_cohort",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "activeCustomerIds": [
+              "cust_acme",
+              "cust_berlin",
+              "cust_london",
+              "cust_riviera"
+            ],
+            "activeCustomers": 4
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/churn/evidence/metric_10",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_10",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "customer_churn_cohort:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "customer_churn_cohort",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "activeCustomerIds": [
+              "cust_berlin",
+              "cust_london",
+              "cust_nordic",
+              "cust_riviera"
+            ],
+            "activeCustomers": 4
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/churn/evidence/calculation_11",
+      "headers": {
+        "authorization": "Bearer <token 2>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_11",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "customer_churn_rate = churned_customers / starting_customers",
+            "inputEvidenceIds": [
+              "metric_9",
+              "metric_10"
+            ],
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "churnedCustomers": 1,
+            "startingCustomers": 4,
+            "rate": 0.25
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/customer-churn-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "churn",
+        "action": "get_customer_churn_rate"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "conflict"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/churn/customer-churn-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "investigationId": "wrong-parent",
+        "action": "get_customer_churn_rate"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/customer-churn-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "blocked-churn",
+        "action": "get_customer_churn_rate"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "blocked-churn",
+          "parentInvestigationId": "parent",
+          "kind": "customer_churn_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "blocked-churn",
+            "steps": [
+              "get_customer_churn_rate"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "customer_churn_evidence_unavailable_or_invalid"
+          ]
+        },
+        "accessToken": "<token 3>",
+        "warnings": [
+          "source_unavailable",
+          "customer_churn_evidence_unavailable_or_invalid"
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-churn",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "blocked-churn",
+          "parentInvestigationId": "parent",
+          "kind": "customer_churn_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "blocked-churn",
+            "steps": [
+              "get_customer_churn_rate"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "customer_churn_evidence_unavailable_or_invalid"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-churn/answer",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Required customer churn evidence is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-churn/evidence/metric_1",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month_coverage",
+          "sourceRef": "coverage:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "source_coverage",
+            "sourceStatus": "unavailable"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "sourceStatus": "unavailable",
+            "absenceConfirmed": false
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "warning"
+        }
+      }
+    }
+  }
+]

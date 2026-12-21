@@ -55,9 +55,9 @@ come across because each feature was added beside the last one:
 
 Make a large refactor safe before starting it.
 
-- [ ] **1.1 Pin current behavior.** Record complete API responses and answers for
+- [x] **1.1 Pin current behavior.** Record complete API responses and answers for
       every workflow, including blocked and restricted cases, as regression
-      fixtures.
+      [fixtures](../apps/api/test/fixtures/behavior).
 - [ ] **1.2 Make the checks real.** Add type-aware ESLint, let Turbo order package
       builds, and pin the Node version.
 - [ ] **1.3 Make failures visible.** Log request ID, route, status, and duration;

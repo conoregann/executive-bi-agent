@@ -16,6 +16,14 @@ pnpm check
 pnpm test
 ```
 
+Behavior fixtures in `apps/api/test/fixtures/behavior` hold complete API
+responses for every workflow. A failure means the API changed. If the change is
+intended, regenerate them, then review the fixture diff with the code:
+
+```bash
+pnpm --filter @executive-bi/api test:update-behavior
+```
+
 Browser tests need Chromium once:
 
 ```bash
