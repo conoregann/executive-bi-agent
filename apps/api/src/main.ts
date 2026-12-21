@@ -64,7 +64,8 @@ const server = createMrrDeclineServer(
     },
   },
 );
-server.listen(port);
+// Only this computer may connect until hosting adds HTTPS and request limits.
+server.listen(port, '127.0.0.1');
 let stopping = false;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
