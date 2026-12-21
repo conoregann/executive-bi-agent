@@ -18,6 +18,7 @@ pnpm format:check                         # formatting; pnpm format fixes it
 pnpm db:verify                            # after schema or seed changes
 pnpm eval:cross-source                    # deterministic cross-source benchmark
 pnpm eval:performance                     # first-answer speed on in-memory fixtures
+pnpm eval:postgres                        # speed, load, and memory; needs both database URLs
 ```
 
 Use pnpm only, with the Node version in `.nvmrc`. Turbo builds dependencies first,
