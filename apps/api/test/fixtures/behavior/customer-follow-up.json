@@ -1,0 +1,1872 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/mrr-decline",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "parent",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "parent",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "parent",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 5
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "knowledge_1"
+          ],
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        },
+        "accessToken": "<token 1>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/country-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "countries",
+        "action": "breakdown_mrr_by_country"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "countries",
+          "parentInvestigationId": "parent",
+          "kind": "mrr_country_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "countries",
+            "steps": [
+              "breakdown_mrr_by_country_previous",
+              "breakdown_mrr_by_country_current"
+            ],
+            "maximumToolCalls": 2
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "parent_metric_1",
+            "parent_metric_2",
+            "parent_metric_4",
+            "parent_metric_5",
+            "metric_9",
+            "metric_10",
+            "calculation_11"
+          ],
+          "warnings": []
+        },
+        "accessToken": "<token 2>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/countries/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "investigationId": "customers",
+        "country": "DE"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "customers",
+          "parentInvestigationId": "countries",
+          "kind": "mrr_customer_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "customers",
+            "steps": [
+              "get_customer_country_contributions"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "country_parent_metric_1",
+            "country_parent_metric_2",
+            "country_parent_metric_4",
+            "country_parent_metric_5",
+            "country_metric_9",
+            "country_metric_10",
+            "country_calculation_11",
+            "country_snapshot",
+            "metric_12",
+            "metric_13",
+            "calculation_14"
+          ],
+          "warnings": [],
+          "country": "DE"
+        },
+        "accessToken": "<token 3>",
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "customers",
+          "parentInvestigationId": "countries",
+          "kind": "mrr_customer_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "customers",
+            "steps": [
+              "get_customer_country_contributions"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "country_parent_metric_1",
+            "country_parent_metric_2",
+            "country_parent_metric_4",
+            "country_parent_metric_5",
+            "country_metric_9",
+            "country_metric_10",
+            "country_calculation_11",
+            "country_snapshot",
+            "metric_12",
+            "metric_13",
+            "calculation_14"
+          ],
+          "warnings": [],
+          "country": "DE"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/answer",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "investigationId": "customers",
+          "parentInvestigationId": "countries",
+          "permittedCustomerIds": [],
+          "contributions": {
+            "country": "DE",
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "previousMrrEurCents": 330000,
+            "currentMrrEurCents": 110000,
+            "mrrChangeEurCents": -220000,
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000
+              },
+              {
+                "customerId": "cust_berlin",
+                "previousMrrEurCents": 90000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": 20000
+              }
+            ],
+            "largestLosses": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000
+              }
+            ],
+            "positiveOffsetsEurCents": 20000,
+            "remainingNetMovementEurCents": 0
+          },
+          "evidence": [
+            {
+              "evidenceId": "country_parent_metric_1",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "mrrEurCents": 250000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_parent_metric_2",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "mrrEurCents": 420000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_parent_metric_4",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "mrrEurCents": 420000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_parent_metric_5",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "mrrEurCents": 250000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_metric_9",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01:by:country",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "groupBy": "country",
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "groupBy": "country",
+                "totalMrrEurCents": 420000,
+                "groupedMrrEurCents": 420000,
+                "unassignedMrrEurCents": 0,
+                "reconciles": true,
+                "rows": [
+                  {
+                    "dimensionValue": "DE",
+                    "mrrEurCents": 330000
+                  },
+                  {
+                    "dimensionValue": "GB",
+                    "mrrEurCents": 50000
+                  },
+                  {
+                    "dimensionValue": "FR",
+                    "mrrEurCents": 40000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_metric_10",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01:by:country",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "groupBy": "country",
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "groupBy": "country",
+                "totalMrrEurCents": 250000,
+                "groupedMrrEurCents": 250000,
+                "unassignedMrrEurCents": 0,
+                "reconciles": true,
+                "rows": [
+                  {
+                    "dimensionValue": "DE",
+                    "mrrEurCents": 110000
+                  },
+                  {
+                    "dimensionValue": "SE",
+                    "mrrEurCents": 60000
+                  },
+                  {
+                    "dimensionValue": "GB",
+                    "mrrEurCents": 50000
+                  },
+                  {
+                    "dimensionValue": "FR",
+                    "mrrEurCents": 30000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_calculation_11",
+              "type": "calculation",
+              "source": "trusted_mrr_service",
+              "sourceRef": "mrr_calculation",
+              "observedAt": "2026-09-02T09:00:00.000Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
+                "inputEvidenceIds": [
+                  "country_metric_9",
+                  "country_metric_10"
+                ],
+                "currentMonth": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "previousMrrEurCents": 420000,
+                "currentMrrEurCents": 250000,
+                "mrrChangeEurCents": -170000,
+                "missingDimensions": false,
+                "rows": [
+                  {
+                    "country": "DE",
+                    "previousMrrEurCents": 330000,
+                    "currentMrrEurCents": 110000,
+                    "mrrChangeEurCents": -220000
+                  },
+                  {
+                    "country": "FR",
+                    "previousMrrEurCents": 40000,
+                    "currentMrrEurCents": 30000,
+                    "mrrChangeEurCents": -10000
+                  },
+                  {
+                    "country": "GB",
+                    "previousMrrEurCents": 50000,
+                    "currentMrrEurCents": 50000,
+                    "mrrChangeEurCents": 0
+                  },
+                  {
+                    "country": "SE",
+                    "previousMrrEurCents": 0,
+                    "currentMrrEurCents": 60000,
+                    "mrrChangeEurCents": 60000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "country_snapshot",
+              "type": "calculation",
+              "source": "investigation_snapshot",
+              "sourceRef": "countries",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "parentInvestigationId": "countries"
+              },
+              "content": {
+                "record": {
+                  "investigationId": "countries",
+                  "parentInvestigationId": "parent",
+                  "kind": "mrr_country_follow_up",
+                  "month": "2026-08-01",
+                  "permittedCustomerIds": [],
+                  "plan": {
+                    "investigationId": "countries",
+                    "steps": [
+                      "breakdown_mrr_by_country_previous",
+                      "breakdown_mrr_by_country_current"
+                    ],
+                    "maximumToolCalls": 2
+                  },
+                  "status": "completed",
+                  "evidenceIds": [
+                    "country_parent_metric_1",
+                    "country_parent_metric_2",
+                    "country_parent_metric_4",
+                    "country_parent_metric_5",
+                    "country_metric_9",
+                    "country_metric_10",
+                    "country_calculation_11"
+                  ],
+                  "warnings": []
+                },
+                "formula": "immutable country comparison snapshot",
+                "inputEvidenceIds": [
+                  "country_parent_metric_1",
+                  "country_parent_metric_2",
+                  "country_parent_metric_4",
+                  "country_parent_metric_5",
+                  "country_metric_9",
+                  "country_metric_10",
+                  "country_calculation_11"
+                ]
+              },
+              "freshness": "2026-09-02T09:00:00.000Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_12",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01:country_customers",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "country": "DE",
+                "metric": "customer_country_mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "country": "DE",
+                "rows": [
+                  {
+                    "customerId": "cust_acme",
+                    "mrrEurCents": 240000
+                  },
+                  {
+                    "customerId": "cust_berlin",
+                    "mrrEurCents": 90000
+                  }
+                ],
+                "mrrEurCents": 330000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_13",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01:country_customers",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "country": "DE",
+                "metric": "customer_country_mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "country": "DE",
+                "rows": [
+                  {
+                    "customerId": "cust_acme",
+                    "mrrEurCents": 0
+                  },
+                  {
+                    "customerId": "cust_berlin",
+                    "mrrEurCents": 110000
+                  }
+                ],
+                "mrrEurCents": 110000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "calculation_14",
+              "type": "calculation",
+              "source": "trusted_mrr_service",
+              "sourceRef": "mrr_calculation",
+              "observedAt": "2026-09-02T09:00:00.000Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "formula": "customer_country_change = current - previous; net = largest_losses + positive_offsets + remainder",
+                "inputEvidenceIds": [
+                  "metric_12",
+                  "metric_13"
+                ],
+                "country": "DE",
+                "currentMonth": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "previousMrrEurCents": 330000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": -220000,
+                "rows": [
+                  {
+                    "customerId": "cust_acme",
+                    "previousMrrEurCents": 240000,
+                    "currentMrrEurCents": 0,
+                    "mrrChangeEurCents": -240000
+                  },
+                  {
+                    "customerId": "cust_berlin",
+                    "previousMrrEurCents": 90000,
+                    "currentMrrEurCents": 110000,
+                    "mrrChangeEurCents": 20000
+                  }
+                ],
+                "largestLosses": [
+                  {
+                    "customerId": "cust_acme",
+                    "previousMrrEurCents": 240000,
+                    "currentMrrEurCents": 0,
+                    "mrrChangeEurCents": -240000
+                  }
+                ],
+                "positiveOffsetsEurCents": 20000,
+                "remainingNetMovementEurCents": 0
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            }
+          ],
+          "sourceEvidenceIds": [
+            "metric_12",
+            "metric_13",
+            "calculation_14"
+          ],
+          "limitations": [
+            "Customer contributions measure changes in country MRR, including country transfers. They do not classify churn or acquisition or explain business causes.",
+            "The five largest negative contributions are shown. Positive offsets include all gains; remaining net movement includes all other losses. Full customer values remain inspectable in the evidence."
+          ]
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_parent_metric_1",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_parent_metric_2",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_2",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_parent_metric_4",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_4",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_parent_metric_5",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_5",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_metric_9",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_metric_9",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01:by:country",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "groupBy": "country",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "groupBy": "country",
+            "totalMrrEurCents": 420000,
+            "groupedMrrEurCents": 420000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "DE",
+                "mrrEurCents": 330000
+              },
+              {
+                "dimensionValue": "GB",
+                "mrrEurCents": 50000
+              },
+              {
+                "dimensionValue": "FR",
+                "mrrEurCents": 40000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_metric_10",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_metric_10",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01:by:country",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "groupBy": "country",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "groupBy": "country",
+            "totalMrrEurCents": 250000,
+            "groupedMrrEurCents": 250000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "DE",
+                "mrrEurCents": 110000
+              },
+              {
+                "dimensionValue": "SE",
+                "mrrEurCents": 60000
+              },
+              {
+                "dimensionValue": "GB",
+                "mrrEurCents": 50000
+              },
+              {
+                "dimensionValue": "FR",
+                "mrrEurCents": 30000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_calculation_11",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_calculation_11",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
+            "inputEvidenceIds": [
+              "country_metric_9",
+              "country_metric_10"
+            ],
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "previousMrrEurCents": 420000,
+            "currentMrrEurCents": 250000,
+            "mrrChangeEurCents": -170000,
+            "missingDimensions": false,
+            "rows": [
+              {
+                "country": "DE",
+                "previousMrrEurCents": 330000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": -220000
+              },
+              {
+                "country": "FR",
+                "previousMrrEurCents": 40000,
+                "currentMrrEurCents": 30000,
+                "mrrChangeEurCents": -10000
+              },
+              {
+                "country": "GB",
+                "previousMrrEurCents": 50000,
+                "currentMrrEurCents": 50000,
+                "mrrChangeEurCents": 0
+              },
+              {
+                "country": "SE",
+                "previousMrrEurCents": 0,
+                "currentMrrEurCents": 60000,
+                "mrrChangeEurCents": 60000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/country_snapshot",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_snapshot",
+          "type": "calculation",
+          "source": "investigation_snapshot",
+          "sourceRef": "countries",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "parentInvestigationId": "countries"
+          },
+          "content": {
+            "record": {
+              "investigationId": "countries",
+              "parentInvestigationId": "parent",
+              "kind": "mrr_country_follow_up",
+              "month": "2026-08-01",
+              "permittedCustomerIds": [],
+              "plan": {
+                "investigationId": "countries",
+                "steps": [
+                  "breakdown_mrr_by_country_previous",
+                  "breakdown_mrr_by_country_current"
+                ],
+                "maximumToolCalls": 2
+              },
+              "status": "completed",
+              "evidenceIds": [
+                "country_parent_metric_1",
+                "country_parent_metric_2",
+                "country_parent_metric_4",
+                "country_parent_metric_5",
+                "country_metric_9",
+                "country_metric_10",
+                "country_calculation_11"
+              ],
+              "warnings": []
+            },
+            "formula": "immutable country comparison snapshot",
+            "inputEvidenceIds": [
+              "country_parent_metric_1",
+              "country_parent_metric_2",
+              "country_parent_metric_4",
+              "country_parent_metric_5",
+              "country_metric_9",
+              "country_metric_10",
+              "country_calculation_11"
+            ]
+          },
+          "freshness": "2026-09-02T09:00:00.000Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/metric_12",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_12",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01:country_customers",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "country": "DE",
+            "metric": "customer_country_mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "country": "DE",
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "mrrEurCents": 240000
+              },
+              {
+                "customerId": "cust_berlin",
+                "mrrEurCents": 90000
+              }
+            ],
+            "mrrEurCents": 330000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/metric_13",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_13",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01:country_customers",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "country": "DE",
+            "metric": "customer_country_mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "country": "DE",
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "mrrEurCents": 0
+              },
+              {
+                "customerId": "cust_berlin",
+                "mrrEurCents": 110000
+              }
+            ],
+            "mrrEurCents": 110000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/customers/evidence/calculation_14",
+      "headers": {
+        "authorization": "Bearer <token 3>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "calculation_14",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "customer_country_change = current - previous; net = largest_losses + positive_offsets + remainder",
+            "inputEvidenceIds": [
+              "metric_12",
+              "metric_13"
+            ],
+            "country": "DE",
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "previousMrrEurCents": 330000,
+            "currentMrrEurCents": 110000,
+            "mrrChangeEurCents": -220000,
+            "rows": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000
+              },
+              {
+                "customerId": "cust_berlin",
+                "previousMrrEurCents": 90000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": 20000
+              }
+            ],
+            "largestLosses": [
+              {
+                "customerId": "cust_acme",
+                "previousMrrEurCents": 240000,
+                "currentMrrEurCents": 0,
+                "mrrChangeEurCents": -240000
+              }
+            ],
+            "positiveOffsetsEurCents": 20000,
+            "remainingNetMovementEurCents": 0
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/countries/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "investigationId": "customers",
+        "country": "DE"
+      }
+    },
+    "response": {
+      "status": 409,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "conflict"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/countries/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "investigationId": "unknown-country",
+        "country": "ZZ"
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "Country must exist in the retained comparison."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 1>"
+      },
+      "body": {
+        "investigationId": "wrong-parent",
+        "country": "DE"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_parent"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/countries/customer-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>"
+      },
+      "body": {
+        "investigationId": "blocked-customers",
+        "country": "DE"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "blocked",
+        "record": {
+          "investigationId": "blocked-customers",
+          "parentInvestigationId": "countries",
+          "kind": "mrr_customer_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "blocked-customers",
+            "steps": [
+              "get_customer_country_contributions"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "country_parent_metric_1",
+            "country_parent_metric_2",
+            "country_parent_metric_4",
+            "country_parent_metric_5",
+            "country_metric_9",
+            "country_metric_10",
+            "country_calculation_11",
+            "country_snapshot",
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "customer_contributions_unavailable_or_not_reconciled"
+          ],
+          "country": "DE"
+        },
+        "accessToken": "<token 4>",
+        "warnings": [
+          "source_unavailable",
+          "customer_contributions_unavailable_or_not_reconciled"
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "record": {
+          "investigationId": "blocked-customers",
+          "parentInvestigationId": "countries",
+          "kind": "mrr_customer_follow_up",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "blocked-customers",
+            "steps": [
+              "get_customer_country_contributions"
+            ],
+            "maximumToolCalls": 1
+          },
+          "status": "blocked",
+          "evidenceIds": [
+            "country_parent_metric_1",
+            "country_parent_metric_2",
+            "country_parent_metric_4",
+            "country_parent_metric_5",
+            "country_metric_9",
+            "country_metric_10",
+            "country_calculation_11",
+            "country_snapshot",
+            "metric_1"
+          ],
+          "warnings": [
+            "source_unavailable",
+            "customer_contributions_unavailable_or_not_reconciled"
+          ],
+          "country": "DE"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/answer",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 422,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "answer_unavailable",
+        "error": "Required reconciled customer evidence is unavailable."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_parent_metric_1",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_parent_metric_2",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_2",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_parent_metric_4",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_4",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "mrrEurCents": 420000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_parent_metric_5",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_parent_metric_5",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "mrrEurCents": 250000
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_metric_9",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_metric_9",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-07-01:by:country",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "groupBy": "country",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "groupBy": "country",
+            "totalMrrEurCents": 420000,
+            "groupedMrrEurCents": 420000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "DE",
+                "mrrEurCents": 330000
+              },
+              {
+                "dimensionValue": "GB",
+                "mrrEurCents": 50000
+              },
+              {
+                "dimensionValue": "FR",
+                "mrrEurCents": 40000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_metric_10",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_metric_10",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr:2026-08-01:by:country",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {},
+            "groupBy": "country",
+            "metric": "mrr",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "groupBy": "country",
+            "totalMrrEurCents": 250000,
+            "groupedMrrEurCents": 250000,
+            "unassignedMrrEurCents": 0,
+            "reconciles": true,
+            "rows": [
+              {
+                "dimensionValue": "DE",
+                "mrrEurCents": 110000
+              },
+              {
+                "dimensionValue": "SE",
+                "mrrEurCents": 60000
+              },
+              {
+                "dimensionValue": "GB",
+                "mrrEurCents": 50000
+              },
+              {
+                "dimensionValue": "FR",
+                "mrrEurCents": 30000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_calculation_11",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_calculation_11",
+          "type": "calculation",
+          "source": "trusted_mrr_service",
+          "sourceRef": "mrr_calculation",
+          "observedAt": "2026-09-02T09:00:00.000Z",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
+            "inputEvidenceIds": [
+              "country_metric_9",
+              "country_metric_10"
+            ],
+            "currentMonth": "2026-08-01",
+            "previousMonth": "2026-07-01",
+            "previousMrrEurCents": 420000,
+            "currentMrrEurCents": 250000,
+            "mrrChangeEurCents": -170000,
+            "missingDimensions": false,
+            "rows": [
+              {
+                "country": "DE",
+                "previousMrrEurCents": 330000,
+                "currentMrrEurCents": 110000,
+                "mrrChangeEurCents": -220000
+              },
+              {
+                "country": "FR",
+                "previousMrrEurCents": 40000,
+                "currentMrrEurCents": 30000,
+                "mrrChangeEurCents": -10000
+              },
+              {
+                "country": "GB",
+                "previousMrrEurCents": 50000,
+                "currentMrrEurCents": 50000,
+                "mrrChangeEurCents": 0
+              },
+              {
+                "country": "SE",
+                "previousMrrEurCents": 0,
+                "currentMrrEurCents": 60000,
+                "mrrChangeEurCents": 60000
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/country_snapshot",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "country_snapshot",
+          "type": "calculation",
+          "source": "investigation_snapshot",
+          "sourceRef": "countries",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "parentInvestigationId": "countries"
+          },
+          "content": {
+            "record": {
+              "investigationId": "countries",
+              "parentInvestigationId": "parent",
+              "kind": "mrr_country_follow_up",
+              "month": "2026-08-01",
+              "permittedCustomerIds": [],
+              "plan": {
+                "investigationId": "countries",
+                "steps": [
+                  "breakdown_mrr_by_country_previous",
+                  "breakdown_mrr_by_country_current"
+                ],
+                "maximumToolCalls": 2
+              },
+              "status": "completed",
+              "evidenceIds": [
+                "country_parent_metric_1",
+                "country_parent_metric_2",
+                "country_parent_metric_4",
+                "country_parent_metric_5",
+                "country_metric_9",
+                "country_metric_10",
+                "country_calculation_11"
+              ],
+              "warnings": []
+            },
+            "formula": "immutable country comparison snapshot",
+            "inputEvidenceIds": [
+              "country_parent_metric_1",
+              "country_parent_metric_2",
+              "country_parent_metric_4",
+              "country_parent_metric_5",
+              "country_metric_9",
+              "country_metric_10",
+              "country_calculation_11"
+            ]
+          },
+          "freshness": "2026-09-02T09:00:00.000Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/blocked-customers/evidence/metric_1",
+      "headers": {
+        "authorization": "Bearer <token 4>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_1",
+          "type": "metric_query",
+          "source": "analytics.subscription_month_coverage",
+          "sourceRef": "coverage:2026-07-01",
+          "observedAt": "2026-07-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-07-01",
+            "filters": {},
+            "metric": "source_coverage",
+            "sourceStatus": "unavailable"
+          },
+          "content": {
+            "month": "2026-07-01",
+            "sourceStatus": "unavailable",
+            "absenceConfirmed": false
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "warning"
+        }
+      }
+    }
+  }
+]
