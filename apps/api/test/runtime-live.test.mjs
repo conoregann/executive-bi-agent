@@ -35,11 +35,13 @@ test(
           PORT: String(port),
           PGAPPNAME: applicationName,
         },
-        stdio: ['ignore', 'ignore', 'pipe'],
+        stdio: ['ignore', 'pipe', 'pipe'],
       },
     );
     let stderr = '';
     api.stderr.on('data', (chunk) => (stderr += chunk));
+    let stdout = '';
+    api.stdout.on('data', (chunk) => (stdout += chunk));
     const exited = once(api, 'exit');
     const admin = new Pool({ connectionString: databaseUrl });
     t.after(async () => {
@@ -74,6 +76,8 @@ test(
     await delay(500);
     assert.equal(api.exitCode, null, `API stopped: ${stderr}`);
     assert.equal(await login(), 401);
+    const ready = await fetch(`http://127.0.0.1:${port}/health/ready`);
+    assert.equal(ready.status, 200, stdout);
 
     // A request that never finishes must not hold the process open.
     const stalled = connect(port, '127.0.0.1');
@@ -86,5 +90,22 @@ test(
     api.kill('SIGTERM');
     const result = await Promise.race([exited, delay(8_000, undefined)]);
     assert.deepEqual(result, [0, null], `API did not stop: ${stderr}`);
+
+    const entries = stdout
+      .trim()
+      .split('\n')
+      .map((line) => JSON.parse(line));
+    assert.deepEqual(
+      entries
+        .filter((entry) => entry.event === 'connection_lost')
+        .map((entry) => [entry.dependency, entry.error.code])
+        .sort(),
+      [
+        ['analytics', '57P01'],
+        ['application', '57P01'],
+      ],
+    );
+    assert.ok(entries.some((entry) => entry.route === '/v1/sessions'));
+    assert.ok(!stdout.includes('synthetic_nobody'));
   },
 );

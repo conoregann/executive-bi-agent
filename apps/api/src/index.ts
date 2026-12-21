@@ -1,4 +1,4 @@
-export { createMrrDeclineServer } from './http-server.js';
+export { createMrrDeclineServer, type ServerOptions } from './http-server.js';
 export { MrrDeclineApi } from './features/mrr/routes.js';
 export {
   createMrrDeclineApi,

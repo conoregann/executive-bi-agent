@@ -46,6 +46,7 @@ export function createOperationalRepository(
 }
 export function createPostgresOperationalRepository(
   client: OperationalQueryClient,
+  onFailure?: (error: unknown) => void,
 ): OperationalRepository {
   return createRepository(async (source, customers, previous, month) => {
     const [result, coverage] = await Promise.all([
@@ -62,7 +63,7 @@ export function createPostgresOperationalRepository(
       rows: result.rows.map((row) => (row as { payload: unknown }).payload),
       coverage: coverage.rows,
     };
-  });
+  }, onFailure);
 }
 function createRepository(
   read: (
@@ -71,6 +72,7 @@ function createRepository(
     previous: string,
     month: string,
   ) => Promise<{ rows: unknown[]; coverage: unknown[] }>,
+  onFailure?: (error: unknown) => void,
 ): OperationalRepository {
   return {
     async read(input) {
@@ -169,7 +171,8 @@ function createRepository(
             ),
           ),
         };
-      } catch {
+      } catch (error) {
+        onFailure?.(error);
         return {
           status: 'data_unavailable',
           rows: [],

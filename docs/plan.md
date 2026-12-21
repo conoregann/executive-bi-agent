@@ -60,7 +60,7 @@ Make a large refactor safe before starting it.
       [fixtures](../apps/api/test/fixtures/behavior).
 - [x] **1.2 Make the checks real.** Add type-aware ESLint, let Turbo order package
       builds, and pin the Node version.
-- [ ] **1.3 Make failures visible.** Log request ID, route, status, and duration;
+- [x] **1.3 Make failures visible.** Log request ID, route, status, and duration;
       add liveness and readiness endpoints. Never log credentials, questions,
       or evidence content.
 - [ ] **1.4 Measure the starting point.** Add answer speed against PostgreSQL,

@@ -140,6 +140,32 @@ before routing or authentication. Losing an idle database connection does not
 stop the API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API
 stops accepting connections and closes unfinished ones after five seconds.
 
+## Health and logs
+
+Health routes need no credentials and reveal no detail:
+
+| Route               | Meaning                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`  | The process answers. Always `200` with `{ "status": "ok" }`.                                                      |
+| `GET /health/ready` | Both databases answer within three seconds. Otherwise `503` with `{ "status": "unavailable" }`; the log says why. |
+
+Every response carries a server-generated `X-Request-Id`; a client-supplied one is
+ignored. The API writes one JSON object per line to standard output:
+
+| Event                    | Written when                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `request`                | A response finished. Includes method, route, status, and duration. Successful health checks are omitted. |
+| `request_aborted`        | The client left before the response finished.                                                            |
+| `request_failed`         | An unexpected error became a `503`.                                                                      |
+| `step_failed`            | A metric, source, search, or model error became a warning or a blocked record. Includes the step.        |
+| `dependency_unavailable` | A readiness check failed. Includes the database.                                                         |
+| `connection_lost`        | An idle database connection dropped. It belongs to no request, so it has no request ID.                  |
+
+All other events include the request ID. Routes are logged as templates such as
+`/v1/investigations/:id/answer`. Errors keep their name, code, and stack locations;
+the message is dropped because it can quote questions, evidence, or credentials.
+Bodies, headers, query strings, and record IDs are never logged.
+
 ## Runtime and storage
 
 The local API requires `DATABASE_URL` pointing to a PostgreSQL database with

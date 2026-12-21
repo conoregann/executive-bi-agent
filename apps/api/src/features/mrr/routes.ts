@@ -38,6 +38,24 @@ import {
   type UserAccess,
 } from '../../access.js';
 const MRR_DECLINE_PATH = '/v1/investigations/mrr-decline';
+const QUESTION_PATH = '/v1/investigations/resolve-question';
+const SESSIONS_PATH = '/v1/sessions';
+const STORED_PATH =
+  /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/follow-up-context|\/country-follow-ups|\/customer-follow-ups|\/customer-churn-follow-ups|\/cross-source-follow-ups|\/answer)?$/u;
+
+/** Names a path without its IDs, which callers choose. */
+export function routeTemplate(pathname: string): string | undefined {
+  if ([SESSIONS_PATH, MRR_DECLINE_PATH, QUESTION_PATH].includes(pathname))
+    return pathname;
+  const match = STORED_PATH.exec(pathname);
+  if (!match) return undefined;
+  const [, id, evidenceId] = match;
+  return `/v1/investigations/:id${
+    evidenceId === undefined
+      ? pathname.slice(`/v1/investigations/${id}`.length)
+      : '/evidence/:evidenceId'
+  }`;
+}
 
 export class MrrDeclineApi {
   constructor(
@@ -48,14 +66,11 @@ export class MrrDeclineApi {
 
   async fetch(request: Request): Promise<Response> {
     const pathname = new URL(request.url).pathname;
-    if (pathname === '/v1/sessions' && request.method === 'POST')
+    if (pathname === SESSIONS_PATH && request.method === 'POST')
       return this.login(request);
     const user = this.access ? await this.authenticate(request) : undefined;
     if (this.access && !user) return unauthorized();
-    if (
-      pathname === '/v1/investigations/resolve-question' &&
-      request.method === 'POST'
-    ) {
+    if (pathname === QUESTION_PATH && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
       const body = await parseJson(request);
@@ -64,10 +79,7 @@ export class MrrDeclineApi {
       if (!parsed.success) return invalidResponse(parsed.error.message);
       return Response.json(resolveQuestion(parsed.data.question));
     }
-    const detail =
-      /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/follow-up-context|\/country-follow-ups|\/customer-follow-ups|\/customer-churn-follow-ups|\/cross-source-follow-ups|\/answer)?$/u.exec(
-        pathname,
-      );
+    const detail = STORED_PATH.exec(pathname);
     if (detail && pathname !== MRR_DECLINE_PATH)
       return this.fetchStored(request, detail[1]!, detail[2], user);
     if (request.method !== 'POST' || pathname !== MRR_DECLINE_PATH) {

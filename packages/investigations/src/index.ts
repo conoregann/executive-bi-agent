@@ -39,6 +39,9 @@ export type KnowledgeViewer = {
   customerIds: readonly string[];
 };
 
+/** Receives errors that become warnings or a blocked record. */
+export type StepFailureReporter = (step: string, error: unknown) => void;
+
 export const INVESTIGATION_DEFINITION_VERSION = '1.1.0';
 
 export type InvestigationEvidence = {
@@ -225,6 +228,7 @@ export class MrrDeclineInvestigationService {
     private readonly tools: MrrDeclineTools,
     private readonly store: InvestigationStore = new InMemoryInvestigationStore(),
     private readonly crossSource?: CrossSourceDependencies,
+    private readonly onStepFailure?: StepFailureReporter,
   ) {}
 
   async start(
@@ -251,7 +255,7 @@ export class MrrDeclineInvestigationService {
         ? {}
         : { filters: { customerIds: request.value.permittedCustomerIds } }),
     };
-    const comparison = await safeMetric(() =>
+    const comparison = await this.safeMetric('compare_mrr', () =>
       this.tools.compareMrr(metricInput),
     );
     if (!isUsable(comparison)) {
@@ -264,7 +268,7 @@ export class MrrDeclineInvestigationService {
       );
     }
 
-    const movement = await safeMetric(() =>
+    const movement = await this.safeMetric('get_mrr_movement', () =>
       this.tools.getMrrMovement(metricInput),
     );
     if (!isUsable(movement) || !movement.value.reconciles) {
@@ -279,11 +283,13 @@ export class MrrDeclineInvestigationService {
       );
     }
 
-    const customerMovements = await safeMetric(() =>
-      this.tools.getCustomerMrrMovement({
-        ...metricInput,
-        limit: 5,
-      }),
+    const customerMovements = await this.safeMetric(
+      'get_customer_mrr_movement',
+      () =>
+        this.tools.getCustomerMrrMovement({
+          ...metricInput,
+          limit: 5,
+        }),
     );
     if (!isUsable(customerMovements)) {
       return this.block(
@@ -300,7 +306,7 @@ export class MrrDeclineInvestigationService {
       .filter((row) => row.mrrChangeEurCents < 0)
       .map((row) => row.customerId);
 
-    const breakdown = await safeMetric(() =>
+    const breakdown = await this.safeMetric('breakdown_mrr_by_plan', () =>
       this.tools.breakdownMrr({
         ...metricInput,
         groupBy: 'plan',
@@ -324,7 +330,7 @@ export class MrrDeclineInvestigationService {
 
     let knowledge: KnowledgeSearch | undefined;
     if (driverCustomerIds.length > 0) {
-      knowledge = await safeKnowledge(() =>
+      knowledge = await this.safeKnowledge(() =>
         this.tools.searchCompanyKnowledge(
           {
             query: 'cancelled pricing payment support',
@@ -440,7 +446,7 @@ export class MrrDeclineInvestigationService {
     const accessToken = randomBytes(32).toString('base64url');
     if (!(await this.store.reserve(plan, hashToken(accessToken))))
       return { status: 'conflict' as const };
-    const result = await safeMetric(() =>
+    const result = await this.safeMetric('get_customer_churn_rate', () =>
       this.tools.getCustomerChurnRate
         ? this.tools.getCustomerChurnRate({
             month: parent.record.month,
@@ -544,7 +550,7 @@ export class MrrDeclineInvestigationService {
         ...structuredClone(item),
         evidenceId: `parent_${item.evidenceId}`,
       }));
-    const result = await safeMetric(() =>
+    const result = await this.safeMetric('compare_country_mrr', () =>
       this.tools.compareCountryMrr
         ? this.tools.compareCountryMrr({
             month: parent.record.month,
@@ -668,7 +674,7 @@ export class MrrDeclineInvestigationService {
     };
     const result =
       parentAnswer.status === 'ok'
-        ? await safeMetric(() =>
+        ? await this.safeMetric('get_customer_country_contributions', () =>
             this.tools.getCustomerCountryContributions
               ? this.tools.getCustomerCountryContributions({
                   month: parent.record.month,
@@ -746,7 +752,39 @@ export class MrrDeclineInvestigationService {
         role: 'restricted',
         customerIds: parent.record.permittedCustomerIds,
       },
+      this.onStepFailure,
     );
+  }
+
+  private async safeMetric<T>(
+    step: string,
+    call: () => Promise<ToolResult<T>>,
+  ): Promise<ToolResult<T>> {
+    try {
+      return await call();
+    } catch (error) {
+      this.onStepFailure?.(step, error);
+      return {
+        status: 'data_unavailable',
+        evidence: [],
+        warnings: ['tool_execution_failed'],
+      };
+    }
+  }
+
+  private async safeKnowledge(
+    call: () => Promise<KnowledgeSearch>,
+  ): Promise<KnowledgeSearch> {
+    try {
+      return await call();
+    } catch (error) {
+      this.onStepFailure?.('search_company_knowledge', error);
+      return {
+        status: 'invalid_request',
+        hits: [],
+        warnings: ['knowledge_search_unavailable'],
+      };
+    }
   }
 
   private async block(
@@ -870,34 +908,6 @@ function isUsable<T>(
     result.value !== undefined &&
     result.evidence.every((evidence) => evidence.integrity !== 'invalid')
   );
-}
-
-async function safeMetric<T>(
-  call: () => Promise<ToolResult<T>>,
-): Promise<ToolResult<T>> {
-  try {
-    return await call();
-  } catch {
-    return {
-      status: 'data_unavailable',
-      evidence: [],
-      warnings: ['tool_execution_failed'],
-    };
-  }
-}
-
-async function safeKnowledge(
-  call: () => Promise<KnowledgeSearch>,
-): Promise<KnowledgeSearch> {
-  try {
-    return await call();
-  } catch {
-    return {
-      status: 'invalid_request',
-      hits: [],
-      warnings: ['knowledge_search_unavailable'],
-    };
-  }
 }
 
 function unique(values: readonly string[]): readonly string[] {
