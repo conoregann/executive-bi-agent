@@ -264,7 +264,7 @@ function validateRow(row: unknown): asserts row is SubscriptionMonthRecord {
     }
   }
   if (!isCalendarMonth(row.month)) {
-    throw new Error(`Invalid subscription-month value: ${row.month}.`);
+    throw new Error(`Invalid subscription-month value: ${String(row.month)}.`);
   }
   if (
     typeof row.mrrEurCents !== 'number' ||

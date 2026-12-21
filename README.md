@@ -54,7 +54,8 @@ says why. See the [architecture](docs/architecture/README.md).
 
 ## Quick start
 
-Requires Node.js 22 or later, pnpm 10, and Docker.
+Requires Node.js 22.14 or later in the 22 series ([.nvmrc](.nvmrc) pins the tested
+version), pnpm 10, and Docker.
 
 **1. Prepare the project.** Keep the default database URLs in `.env`.
 

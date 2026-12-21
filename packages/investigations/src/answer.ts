@@ -80,12 +80,14 @@ export function synthesizeMrrDeclineAnswer(
     !Array.isArray(customers.content.rows)
   )
     return unavailable;
-  const rows = customers.content.rows;
+  const rows = customers.content.rows as unknown[];
   if (
     !rows.every(
       (row): row is { customerId: string; mrrChangeEurCents: number } =>
         typeof row === 'object' &&
         row !== null &&
+        'customerId' in row &&
+        'mrrChangeEurCents' in row &&
         typeof row.customerId === 'string' &&
         cents(row.mrrChangeEurCents) &&
         (record.permittedCustomerIds.length === 0 ||
@@ -310,8 +312,8 @@ function referencesMetricScope(
     new Set(inputs).size !== 2
   )
     return false;
-  const current = byId.get(inputs[1]);
-  const previous = byId.get(inputs[0]);
+  const current = byId.get(inputs[1] as string);
+  const previous = byId.get(inputs[0] as string);
   return (
     current !== undefined &&
     previous !== undefined &&

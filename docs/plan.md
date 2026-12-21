@@ -58,7 +58,7 @@ Make a large refactor safe before starting it.
 - [x] **1.1 Pin current behavior.** Record complete API responses and answers for
       every workflow, including blocked and restricted cases, as regression
       [fixtures](../apps/api/test/fixtures/behavior).
-- [ ] **1.2 Make the checks real.** Add type-aware ESLint, let Turbo order package
+- [x] **1.2 Make the checks real.** Add type-aware ESLint, let Turbo order package
       builds, and pin the Node version.
 - [ ] **1.3 Make failures visible.** Log request ID, route, status, and duration;
       add liveness and readiness endpoints. Never log credentials, questions,

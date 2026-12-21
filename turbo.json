@@ -1,12 +1,12 @@
 {
   "$schema": "https://turborepo.com/schema.json",
+  "globalDependencies": ["tsconfig.base.json"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "check": { "dependsOn": ["^check"] },
-    "dev": { "cache": false, "persistent": true },
-    "lint": { "dependsOn": ["^lint"] },
+    "check": { "dependsOn": ["^build"] },
+    "dev": { "dependsOn": ["^build"], "cache": false, "persistent": true },
     "test": {
-      "dependsOn": ["^test"],
+      "dependsOn": ["build"],
       "cache": false,
       "env": ["DATABASE_URL", "ANALYTICS_DATABASE_URL"]
     }

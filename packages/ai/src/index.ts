@@ -53,7 +53,7 @@ export function createOpenAIModel(options: {
         .map((item) => item.text ?? '')
         .join('');
       if (!text || text.length > 20000) throw new Error('Invalid model output');
-      return JSON.parse(text);
+      return JSON.parse(text) as unknown;
     },
   };
 }
@@ -157,7 +157,7 @@ export function createGeminiModel(options: {
         .map((part) => part.text ?? '')
         .join('');
       if (!text || text.length > 20000) throw new Error('Invalid model output');
-      return JSON.parse(text);
+      return JSON.parse(text) as unknown;
     },
   };
 }

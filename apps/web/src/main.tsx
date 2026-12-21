@@ -13,6 +13,7 @@ import type {
   CustomerFollowUpAnswer,
   ChurnFollowUpAnswer,
   MrrDeclineApiResponse,
+  OperationalRecord,
 } from '@executive-bi/schemas';
 import {
   investigateCrossSource,
@@ -30,6 +31,13 @@ import {
 } from './client.ts';
 import './style.css';
 import { MarkdownContent } from './markdown.tsx';
+
+type UsageComparison = {
+  customerId: string;
+  previousActiveUsers: number | null;
+  currentActiveUsers: number | null;
+  activeUserChange: number | null;
+};
 
 type Claim =
   | InvestigationAnswer['answer']
@@ -737,7 +745,7 @@ function App() {
                   aria-label={`MRR movement from ${eur(answer.waterfall.data[0]?.startEurCents ?? 0)} to ${eur(answer.waterfall.data.at(-1)?.endEurCents ?? 0)}`}
                 >
                   {(() => {
-                    const rows = answer.waterfall!.data;
+                    const rows = answer.waterfall.data;
                     const maxValue = Math.max(
                       1,
                       ...rows.flatMap((row) => [
@@ -1065,7 +1073,7 @@ function App() {
                       .filter((item) => item.type === 'metric_query')
                       .map(
                         (item) =>
-                          `${String(item.scope.month).slice(0, 7)} ${String(item.scope.sourceStatus ?? 'unknown')}`,
+                          `${String(item.scope.month).slice(0, 7)} ${(item.scope.sourceStatus as string | undefined) ?? 'unknown'}`,
                       )
                       .join(' · ')}
                   </p>
@@ -1515,21 +1523,27 @@ function App() {
                           </thead>
                           <tbody>
                             {Array.isArray(item.content.rows) &&
-                              item.content.rows.map((row) => (
-                                <tr key={row.recordId}>
-                                  <td>{row.customerId}</td>
-                                  <td>{row.month}</td>
-                                  <td>{row.category}</td>
-                                  <td>{row.activeUsers ?? 'Not applicable'}</td>
-                                  <td>{row.note}</td>
-                                </tr>
-                              ))}
+                              (item.content.rows as OperationalRecord[]).map(
+                                (row) => (
+                                  <tr key={row.recordId}>
+                                    <td>{row.customerId}</td>
+                                    <td>{row.month}</td>
+                                    <td>{row.category}</td>
+                                    <td>
+                                      {row.activeUsers ?? 'Not applicable'}
+                                    </td>
+                                    <td>{row.note}</td>
+                                  </tr>
+                                ),
+                              )}
                           </tbody>
                         </table>
                       </div>
                       {Array.isArray(item.content.usageComparisons) && (
                         <ul>
-                          {item.content.usageComparisons.map((row) => (
+                          {(
+                            item.content.usageComparisons as UsageComparison[]
+                          ).map((row) => (
                             <li key={row.customerId}>
                               {row.customerId}: active users{' '}
                               {row.previousActiveUsers ?? 'Missing'} →{' '}
@@ -1556,10 +1570,14 @@ function App() {
                       <h3>Document context</h3>
                       <div className="cross-document-excerpt">
                         <MarkdownContent
-                          text={String(item.content.excerpt ?? '')}
+                          text={
+                            (item.content.excerpt as string | undefined) ?? ''
+                          }
                         />
                         <CopyMarkdownButton
-                          text={String(item.content.excerpt ?? '')}
+                          text={
+                            (item.content.excerpt as string | undefined) ?? ''
+                          }
                         />
                       </div>
                       <button

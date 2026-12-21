@@ -12,6 +12,7 @@
 
 ```bash
 pnpm format:check
+pnpm lint
 pnpm check
 pnpm test
 ```
@@ -21,6 +22,7 @@ responses for every workflow. A failure means the API changed. If the change is
 intended, regenerate them, then review the fixture diff with the code:
 
 ```bash
+pnpm build
 pnpm --filter @executive-bi/api test:update-behavior
 ```
 

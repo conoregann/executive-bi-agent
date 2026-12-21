@@ -252,7 +252,9 @@ function parseSearchRequest(
     value: {
       queryTokens,
       customerIds:
-        input.customerIds === undefined ? [] : [...input.customerIds],
+        input.customerIds === undefined
+          ? []
+          : [...(input.customerIds as string[])],
       limit: input.limit === undefined ? DEFAULT_LIMIT : input.limit,
     },
   };
@@ -308,7 +310,9 @@ function validateDocument(document: KnowledgeDocument): void {
     document.access.audience === 'customers' ? document.access.customerIds : [];
   if (
     document.access.audience === 'customers' &&
-    document.customerIds?.some((customerId) => !accessIds.includes(customerId))
+    document.customerIds?.some(
+      (customerId: string) => !accessIds.includes(customerId),
+    )
   ) {
     throw new Error('Document access must cover every tagged customer.');
   }
