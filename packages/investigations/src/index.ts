@@ -833,7 +833,7 @@ function parseRequest(
       permittedCustomerIds:
         input.permittedCustomerIds === undefined
           ? []
-          : [...input.permittedCustomerIds],
+          : [...(input.permittedCustomerIds as string[])],
     },
   };
 }
@@ -841,13 +841,13 @@ function parseRequest(
 function createPlan(investigationId: string): InvestigationPlan {
   return Object.freeze({
     investigationId,
-    steps: Object.freeze([
+    steps: Object.freeze<InvestigationPlan['steps']>([
       'compare_mrr',
       'get_mrr_movement',
       'get_customer_mrr_movement',
       'breakdown_mrr_by_plan',
       'search_company_knowledge',
-    ]) as InvestigationPlan['steps'],
+    ]),
     maximumToolCalls: 5,
   });
 }

@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "pnpm run check && vite build",
-    "check": "pnpm --filter @executive-bi/schemas build && tsc --noEmit",
-    "test": "pnpm run check && pnpm --filter @executive-bi/api check && pnpm --filter @executive-bi/api build && node --experimental-strip-types --test test/*.test.mjs"
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.mjs"
   },
   "dependencies": {
     "@executive-bi/schemas": "workspace:*",

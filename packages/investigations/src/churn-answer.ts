@@ -82,7 +82,7 @@ export function synthesizeChurnFollowUpAnswer(
           keys[0] === 'customerIds' &&
           Array.isArray(ids) &&
           ids.length === record.permittedCustomerIds.length &&
-          ids.every((id) => record.permittedCustomerIds.includes(id)))
+          ids.every((id) => record.permittedCustomerIds.includes(id as string)))
     );
   };
   if (

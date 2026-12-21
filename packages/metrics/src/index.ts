@@ -608,7 +608,7 @@ export class TrustedMrrService {
     if (!parsed.ok) return invalidRequest(parsed.error);
     if (Object.keys(parsed.value.filters).some((key) => key !== 'customerIds'))
       return invalidRequest('Only inherited customer scope is supported.');
-    const country = input.country as string | null;
+    const country = input.country;
     const previousMonth = priorMonth(parsed.value.month);
     const previous = await this.loadMonth({
       month: previousMonth,
@@ -983,7 +983,7 @@ function parseFilters(
       error: 'filters.customerIds must be a non-empty list of customer IDs.',
     };
   }
-  return { ok: true, value: input as MetricFilters };
+  return { ok: true, value: input };
 }
 
 function hasDimensionFilters(filters: MetricFilters): boolean {

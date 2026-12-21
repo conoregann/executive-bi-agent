@@ -478,7 +478,7 @@ export function readCrossSourceAnswer(
       item.type !== 'metric_query' ||
       item.integrity === 'invalid' ||
       !record.plan.steps.includes(item.scope.source as OperationalSource) ||
-      item.evidenceId !== `ops_${item.scope.source}` ||
+      item.evidenceId !== `ops_${String(item.scope.source)}` ||
       item.scope.month !== record.month ||
       item.scope.previousMonth !== previousMonth ||
       JSON.stringify(item.scope.customerIds) !==
@@ -542,7 +542,8 @@ export function readCrossSourceAnswer(
         record.customerIds,
         record.month,
       );
-      const actual = item.content.usageComparisons;
+      const actual = item.content.usageComparisons as
+        Record<string, unknown>[] | undefined;
       if (
         !Array.isArray(actual) ||
         actual.length !== expected.length ||

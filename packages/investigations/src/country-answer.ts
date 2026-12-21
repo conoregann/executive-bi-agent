@@ -81,7 +81,7 @@ export function synthesizeCountryFollowUpAnswer(
       Array.isArray(ids) &&
       ids.length === record.permittedCustomerIds.length &&
       new Set(ids).size === ids.length &&
-      ids.every((id) => record.permittedCustomerIds.includes(id))
+      ids.every((id) => record.permittedCustomerIds.includes(id as string))
     );
   };
   for (const [month, total, field] of [
@@ -153,7 +153,7 @@ export function synthesizeCountryFollowUpAnswer(
       return unavailable;
     if (
       !rows.every((row) =>
-        comparison!.rows.some(
+        comparison.rows.some(
           (result) =>
             result.country === row.dimensionValue &&
             result[field] === row.mrrEurCents,
@@ -190,7 +190,7 @@ export function synthesizeCountryFollowUpAnswer(
     comparison,
     evidence: [...evidence],
     sourceEvidenceIds: [
-      ...selected.content.inputEvidenceIds,
+      ...(selected.content.inputEvidenceIds as unknown[]),
       selected.evidenceId,
     ],
     limitations: [

@@ -40,7 +40,9 @@ for (const [name, target] of [
   );
 }
 await pool.query('SELECT 1 FROM app.investigations LIMIT 1');
-const identity = await analyticsPool.query('SELECT current_user AS role');
+const identity = await analyticsPool.query<{ role: string }>(
+  'SELECT current_user AS role',
+);
 if (identity.rows[0]?.role !== 'executive_bi_analytics')
   throw new Error(
     'Analytics connection must use the dedicated executive_bi_analytics role.',

@@ -112,7 +112,7 @@ export function synthesizeCustomerFollowUpAnswer(
     [0, value.previousMonth, 'previousMrrEurCents'],
     [1, value.currentMonth, 'currentMrrEurCents'],
   ] as const) {
-    const query = byId.get(inputEvidenceIds[index]);
+    const query = byId.get(inputEvidenceIds[index] as string);
     if (
       !query ||
       !customerCountryQueryEvidenceSchema.safeParse(query).success ||
@@ -158,7 +158,10 @@ export function synthesizeCustomerFollowUpAnswer(
     permittedCustomerIds: [...record.permittedCustomerIds],
     contributions: value,
     evidence: [...evidence],
-    sourceEvidenceIds: [...inputEvidenceIds, calculation.evidenceId],
+    sourceEvidenceIds: [
+      ...(inputEvidenceIds as unknown[]),
+      calculation.evidenceId,
+    ],
     limitations: [
       'Customer contributions measure changes in country MRR, including country transfers. They do not classify churn or acquisition or explain business causes.',
       'The five largest negative contributions are shown. Positive offsets include all gains; remaining net movement includes all other losses. Full customer values remain inspectable in the evidence.',

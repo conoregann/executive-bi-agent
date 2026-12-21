@@ -11,15 +11,17 @@ These rules apply everywhere. A nested `CLAUDE.md` adds local requirements.
 
 ```bash
 pnpm check                                # type checks
+pnpm lint                                 # type-aware ESLint; warnings fail
 pnpm test                                 # all tests; database tests skip without both database URLs
-pnpm --filter @executive-bi/metrics test  # one package
+pnpm test --filter=@executive-bi/metrics  # one package, after building what it needs
 pnpm format:check                         # formatting; pnpm format fixes it
 pnpm db:verify                            # after schema or seed changes
 pnpm eval:cross-source                    # deterministic cross-source benchmark
 pnpm eval:performance                     # first-answer speed on in-memory fixtures
 ```
 
-`pnpm lint` currently runs nothing (plan item 1.2). Use pnpm only.
+Use pnpm only, with the Node version in `.nvmrc`. Turbo builds dependencies first,
+so run package checks through the root scripts.
 
 ## Invariants
 
@@ -75,12 +77,12 @@ These override speed and convenience. Never bypass them.
 
 Run focused tests while working, then match the final checks to the change:
 
-| Change                      | Required before completion                                                      |
-| --------------------------- | ------------------------------------------------------------------------------- |
-| Runtime code                | Affected package tests, then `pnpm check`, `pnpm test`, and `pnpm format:check` |
-| Contract, metric, or access | The above, plus tests for affected consumers and permission isolation           |
-| Schema or seed              | The above, plus `pnpm db:verify` and live database tests                        |
-| Documentation only          | Prettier, local links and paths, and `git diff --check`                         |
+| Change                      | Required before completion                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------- |
+| Runtime code                | Affected package tests, then `pnpm lint`, `pnpm check`, `pnpm test`, and `pnpm format:check` |
+| Contract, metric, or access | The above, plus tests for affected consumers and permission isolation                        |
+| Schema or seed              | The above, plus `pnpm db:verify` and live database tests                                     |
+| Documentation only          | Prettier, local links and paths, and `git diff --check`                                      |
 
 Review the diff for scope, contradictions, and unsupported claims. Report the
 checks you ran, their results, and anything skipped. Never claim an unrun check

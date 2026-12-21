@@ -17,6 +17,6 @@ uncaught exceptions. Keep evidence immutable in the returned result.
 Verify with:
 
 ```bash
-pnpm --filter @executive-bi/<package> check
-pnpm --filter @executive-bi/<package> test
+pnpm check --filter=@executive-bi/<package>
+pnpm test --filter=@executive-bi/<package>
 ```

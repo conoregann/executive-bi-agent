@@ -50,17 +50,24 @@ export async function verifyPassword(
 export class PostgresAccessStore implements AccessStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
   async credentials(username: string) {
-    const result = await this.pool.query(
-      'SELECT user_id, password_hash FROM app.users WHERE username = $1',
-      [username],
-    );
+    const result = await this.pool.query<{
+      user_id: string;
+      password_hash: string;
+    }>('SELECT user_id, password_hash FROM app.users WHERE username = $1', [
+      username,
+    ]);
     const row = result.rows[0];
     return row
       ? { userId: String(row.user_id), passwordHash: String(row.password_hash) }
       : undefined;
   }
   async user(userId: string): Promise<UserAccess | undefined> {
-    const result = await this.pool.query(
+    const result = await this.pool.query<{
+      user_id: string;
+      role: UserAccess['role'];
+      active: boolean;
+      customer_ids: string[];
+    }>(
       `SELECT u.user_id, u.role, u.active, COALESCE(array_agg(s.customer_id ORDER BY s.customer_id) FILTER (WHERE s.customer_id IS NOT NULL), '{}') AS customer_ids
       FROM app.users u LEFT JOIN app.user_customer_scopes s ON s.user_id = u.user_id
       WHERE u.user_id = $1 GROUP BY u.user_id`,
@@ -83,14 +90,14 @@ export class PostgresAccessStore implements AccessStore {
     );
   }
   async sessionUser(hash: string): Promise<string | undefined> {
-    const result = await this.pool.query(
+    const result = await this.pool.query<{ user_id: string }>(
       'SELECT user_id FROM app.sessions WHERE token_hash = $1 AND expires_at > now()',
       [hash],
     );
     return result.rows[0]?.user_id;
   }
   async owner(investigationId: string): Promise<string | undefined> {
-    const result = await this.pool.query(
+    const result = await this.pool.query<{ user_id: string }>(
       'SELECT user_id FROM app.investigation_owners WHERE investigation_id = $1',
       [investigationId],
     );
