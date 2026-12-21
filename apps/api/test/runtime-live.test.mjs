@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { connect, createServer } from 'node:net';
+import { networkInterfaces } from 'node:os';
 import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -67,6 +68,18 @@ test(
         await delay(100);
       }
     }
+
+    const external = Object.values(networkInterfaces())
+      .flat()
+      .find((address) => address.family === 'IPv4' && !address.internal);
+    if (external)
+      await assert.rejects(
+        fetch(`http://${external.address}:${port}/health/live`, {
+          signal: AbortSignal.timeout(2_000),
+        }),
+        'the API must listen only on this computer',
+      );
+    else t.diagnostic('No external network address; exposure not checked.');
 
     const terminated = await admin.query(
       'SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = $1',

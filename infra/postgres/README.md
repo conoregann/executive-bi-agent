@@ -11,7 +11,9 @@ The local app uses PostgreSQL 16 in Docker. All data is synthetic.
 
 The API requires both and refuses to start if the analytics connection uses
 another role. `POSTGRES_PORT` configures Docker only, so a changed port must also
-be changed in both URLs.
+be changed in both URLs. PostgreSQL accepts connections only from this computer.
+After changing its port settings or pulling an update to them, run `pnpm db:up` to
+recreate the container; its data is kept.
 
 ## Commands
 
