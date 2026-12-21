@@ -39,7 +39,7 @@ Missing or unreconciled metric evidence ends the investigation as `blocked`.
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `apps/web`                | React interface. Formats trusted values; calculates no metrics.                                             |
 | `apps/api`                | HTTP routes, sign-in, access checks, persistence, and wiring.                                               |
-| `packages/schemas`        | Zod contracts for API requests, records, evidence, and answers.                                             |
+| `packages/schemas`        | Zod contracts, the one evidence shape, and shared value checks.                                             |
 | `packages/analytics`      | Validated reads of subscription months from PostgreSQL or memory.                                           |
 | `packages/metrics`        | MRR, movement, breakdowns, customer churn, and chart geometry.                                              |
 | `packages/investigations` | Plans, follow-ups, scope retention, and answer synthesis.                                                   |

@@ -81,7 +81,7 @@ a baseline.
 One evidence model, one investigation engine, one way in. This is the center of
 the overhaul; later phases depend on it.
 
-- [ ] **2.1a Define evidence once.** Keep one shape in `schemas` and use it
+- [x] **2.1a Define evidence once.** Keep one shape in `schemas` and use it
       everywhere. Share the month and validation helpers that packages repeat.
 - [ ] **2.1b Store what supports each claim** when an investigation runs, instead
       of finding it by search when an answer is read.

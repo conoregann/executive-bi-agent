@@ -1,3 +1,11 @@
+import {
+  hasOnlyKeys,
+  isCalendarMonth,
+  isRecord,
+  previousMonthOf,
+  type InvestigationEvidence,
+} from '@executive-bi/schemas';
+
 export const METRIC_DEFINITION_VERSION = '1.0.0';
 
 const FILTER_FIELDS = [
@@ -42,23 +50,10 @@ export interface MetricFilters {
   customerIds?: readonly string[];
 }
 
-export interface Evidence {
-  evidenceId: string;
-  type: 'metric_query' | 'calculation';
-  source: string;
-  sourceRef: string;
-  observedAt: string;
-  retrievedAt: string;
-  scope: Record<string, unknown>;
-  content: Record<string, unknown>;
-  freshness: string;
-  integrity: 'valid' | 'warning' | 'invalid';
-}
-
 export interface MetricResult<T> {
   status: 'ok' | 'invalid_request' | 'data_unavailable';
   value?: T;
-  evidence: readonly Evidence[];
+  evidence: readonly InvestigationEvidence[];
   warnings: readonly string[];
   error?: string;
 }
@@ -214,7 +209,7 @@ export class TrustedMrrService {
     const parsed = parseRequest(input);
     if (!parsed.ok) return invalidRequest(parsed.error);
 
-    const previousMonth = priorMonth(parsed.value.month);
+    const previousMonth = previousMonthOf(parsed.value.month);
     const [current, previous] = await Promise.all([
       this.loadMonth(parsed.value),
       this.loadMonth({ month: previousMonth, filters: parsed.value.filters }),
@@ -283,7 +278,7 @@ export class TrustedMrrService {
         'Customer churn supports only customerIds filters; segment transfers are not churn.',
       );
     const currentMonth = parsed.value.month;
-    const previousMonth = priorMonth(currentMonth);
+    const previousMonth = previousMonthOf(currentMonth);
     const [previous, current] = await Promise.all([
       this.loadMonth({ month: previousMonth, filters: parsed.value.filters }),
       this.loadMonth(parsed.value),
@@ -320,7 +315,7 @@ export class TrustedMrrService {
       month: string,
       activeCustomerIds: string[],
       sourceFreshness: string,
-    ): Evidence => ({
+    ): InvestigationEvidence => ({
       evidenceId: this.nextEvidenceId('metric'),
       type: 'metric_query',
       source: 'analytics.subscription_month',
@@ -367,7 +362,7 @@ export class TrustedMrrService {
         'MRR movement supports only customerIds filters; segment transfers are not lifecycle movement.',
       );
 
-    const previousMonth = priorMonth(parsed.value.month);
+    const previousMonth = previousMonthOf(parsed.value.month);
     const [current, previous] = await Promise.all([
       this.loadMonth(parsed.value),
       this.loadMonth({ month: previousMonth, filters: parsed.value.filters }),
@@ -421,7 +416,7 @@ export class TrustedMrrService {
         'Customer MRR movement supports only customerIds filters; segment transfers are not lifecycle movement.',
       );
 
-    const previousMonth = priorMonth(parsed.value.month);
+    const previousMonth = previousMonthOf(parsed.value.month);
     const [current, previous] = await Promise.all([
       this.loadMonth(parsed.value),
       this.loadMonth({ month: previousMonth, filters: parsed.value.filters }),
@@ -441,7 +436,7 @@ export class TrustedMrrService {
       current.freshness < previous.freshness
         ? current.freshness
         : previous.freshness;
-    const evidence: Evidence = {
+    const evidence: InvestigationEvidence = {
       evidenceId: this.nextEvidenceId('metric'),
       type: 'metric_query',
       source: 'analytics.subscription_month',
@@ -472,10 +467,10 @@ export class TrustedMrrService {
 
     const freshness = data.freshness;
     const breakdown = calculateBreakdown(data.rows, parsed.value);
-    const integrity: Evidence['integrity'] = breakdown.reconciles
+    const integrity: InvestigationEvidence['integrity'] = breakdown.reconciles
       ? 'valid'
       : 'warning';
-    const evidence: Evidence = {
+    const evidence: InvestigationEvidence = {
       evidenceId: this.nextEvidenceId('metric'),
       type: 'metric_query',
       source: 'analytics.subscription_month',
@@ -509,7 +504,7 @@ export class TrustedMrrService {
     if (!parsed.ok) return invalidRequest(parsed.error);
     const previous = await this.breakdownMrr({
       ...parsed.value,
-      month: priorMonth(parsed.value.month),
+      month: previousMonthOf(parsed.value.month),
       groupBy: 'country',
     });
     if (previous.status !== 'ok' || !previous.value)
@@ -609,7 +604,7 @@ export class TrustedMrrService {
     if (Object.keys(parsed.value.filters).some((key) => key !== 'customerIds'))
       return invalidRequest('Only inherited customer scope is supported.');
     const country = input.country;
-    const previousMonth = priorMonth(parsed.value.month);
+    const previousMonth = previousMonthOf(parsed.value.month);
     const previous = await this.loadMonth({
       month: previousMonth,
       filters: parsed.value.filters,
@@ -683,7 +678,7 @@ export class TrustedMrrService {
         ? current.freshness
         : previous.freshness;
     const queries = [previousMonth, parsed.value.month].map(
-      (month, index): Evidence => ({
+      (month, index): InvestigationEvidence => ({
         ...this.metricEvidence(
           {
             month,
@@ -826,7 +821,7 @@ export class TrustedMrrService {
     value: MrrValue,
     filters: MetricFilters,
     freshness: string,
-  ): Evidence {
+  ): InvestigationEvidence {
     return {
       evidenceId: this.nextEvidenceId('metric'),
       type: 'metric_query',
@@ -852,8 +847,8 @@ export class TrustedMrrService {
     inputEvidenceIds: readonly string[],
     content: object,
     freshness: string,
-    integrity: Evidence['integrity'],
-  ): Evidence {
+    integrity: InvestigationEvidence['integrity'],
+  ): InvestigationEvidence {
     return {
       evidenceId: this.nextEvidenceId('calculation'),
       type: 'calculation',
@@ -1149,28 +1144,6 @@ function matchesFilters(
     (!filters.companySize || row.companySize === filters.companySize) &&
     (!filters.customerIds || filters.customerIds.includes(row.customerId))
   );
-}
-
-function priorMonth(month: string): string {
-  const [yearText, monthText] = month.split('-');
-  const year = Number(yearText);
-  const monthNumber = Number(monthText);
-  return `${monthNumber === 1 ? year - 1 : year}-${String(monthNumber === 1 ? 12 : monthNumber - 1).padStart(2, '0')}-01`;
-}
-
-function isCalendarMonth(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])-01$/.test(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  keys: readonly string[],
-): boolean {
-  return Object.keys(value).every((key) => keys.includes(key));
 }
 
 function invalidRequest<T>(error: string): MetricResult<T> {

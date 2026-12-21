@@ -5,8 +5,8 @@ import {
   investigationEvidenceSchema,
   type CountryFollowUpRecord,
   type CountryFollowUpAnswer,
+  type InvestigationEvidence,
 } from '@executive-bi/schemas';
-import type { InvestigationEvidence } from './index.js';
 
 /** Validates retained provenance and copies trusted values; no tools run on reads. */
 export function synthesizeCountryFollowUpAnswer(

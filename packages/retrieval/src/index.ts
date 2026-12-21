@@ -1,3 +1,10 @@
+import {
+  hasOnlyKeys,
+  isIsoTimestamp,
+  isRecord,
+  type InvestigationEvidence,
+} from '@executive-bi/schemas';
+
 export const KNOWLEDGE_RETRIEVAL_VERSION = '1.1.0';
 
 const MAX_DOCUMENT_CONTENT_LENGTH = 10_000;
@@ -26,13 +33,8 @@ export interface KnowledgeViewer {
   customerIds: readonly string[];
 }
 
-export interface KnowledgeChunkEvidence {
-  evidenceId: string;
+export interface KnowledgeChunkEvidence extends InvestigationEvidence {
   type: 'document_chunk';
-  source: string;
-  sourceRef: string;
-  observedAt: string;
-  retrievedAt: string;
   scope: {
     customerIds: readonly string[];
     retrievalVersion: typeof KNOWLEDGE_RETRIEVAL_VERSION;
@@ -40,7 +42,6 @@ export interface KnowledgeChunkEvidence {
     documentAccess: DocumentAccess;
   };
   content: { excerpt: string; title: string };
-  freshness: string;
   integrity: 'valid';
 }
 
@@ -420,19 +421,4 @@ function tokenize(value: string): readonly string[] {
 
 function normalize(value: string): string {
   return value.toLocaleLowerCase('en-US');
-}
-
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  allowed: readonly string[],
-): boolean {
-  return Object.keys(value).every((key) => allowed.includes(key));
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function isIsoTimestamp(value: string): boolean {
-  return !Number.isNaN(Date.parse(value)) && value.includes('T');
 }

@@ -1,7 +1,6 @@
 import type { Pool } from 'pg';
 
 import type {
-  InvestigationEvidence,
   StoredPlan,
   StoredRecord,
   InvestigationStore,
@@ -10,6 +9,7 @@ import type {
 import {
   investigationEvidenceSchema,
   storedInvestigationRecordSchema,
+  type InvestigationEvidence,
 } from '@executive-bi/schemas';
 
 /** The app's write boundary never queries analytics tables or accepts SQL text. */

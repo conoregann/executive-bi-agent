@@ -7,8 +7,11 @@ import {
   operationalSnapshotSchema,
   mrrDeclineRecordSchema,
   customerFollowUpRecordSchema,
+  nextMonthOf,
+  previousMonthOf,
   type CrossSourceRecord,
   type CrossSourcePlan,
+  type InvestigationEvidence,
   type OperationalSource,
 } from '@executive-bi/schemas';
 import {
@@ -16,11 +19,7 @@ import {
   type OperationalRepository,
 } from '@executive-bi/operations';
 import type { InvestigationModel } from '@executive-bi/ai';
-import type {
-  InvestigationEvidence,
-  InvestigationStore,
-  StoredRecord,
-} from './index.js';
+import type { InvestigationStore, StoredRecord } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './answer.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer-answer.js';
 import { createHash, randomBytes } from 'node:crypto';
@@ -192,9 +191,7 @@ export async function runCrossSource(
         coverage: [],
         rows: result.rows,
       }).rows;
-      const previous = new Date(`${parent.month}T00:00:00Z`);
-      previous.setUTCMonth(previous.getUTCMonth() - 1);
-      const previousMonth = previous.toISOString().slice(0, 10);
+      const previousMonth = previousMonthOf(parent.month);
       if (
         rows.some(
           (row) =>
@@ -267,17 +264,15 @@ export async function runCrossSource(
         deadline,
       );
       if (result.status !== 'ok') throw new Error('Knowledge unavailable');
-      const previous = new Date(`${parent.month}T00:00:00Z`);
-      previous.setUTCMonth(previous.getUTCMonth() - 1);
-      const next = new Date(`${parent.month}T00:00:00Z`);
-      next.setUTCMonth(next.getUTCMonth() + 1);
+      const from = `${previousMonthOf(parent.month)}T00:00:00.000Z`;
+      const until = `${nextMonthOf(parent.month)}T00:00:00.000Z`;
       const hits = result.hits.filter(
         (hit) =>
           hit.documentId &&
           hit.evidence.type === 'document_chunk' &&
           hit.evidence.integrity === 'valid' &&
-          hit.evidence.observedAt >= previous.toISOString() &&
-          hit.evidence.observedAt < next.toISOString() &&
+          hit.evidence.observedAt >= from &&
+          hit.evidence.observedAt < until &&
           JSON.stringify(hit.evidence.scope.customerIds) ===
             JSON.stringify(ids),
       );
@@ -469,9 +464,7 @@ export function readCrossSourceAnswer(
   const operational = evidence.filter(
     (item) => item.source === 'synthetic_operational_records',
   );
-  const previous = new Date(`${record.month}T00:00:00Z`);
-  previous.setUTCMonth(previous.getUTCMonth() - 1);
-  const previousMonth = previous.toISOString().slice(0, 10);
+  const previousMonth = previousMonthOf(record.month);
   for (const item of operational) {
     const rows = operationalSnapshotSchema.safeParse({
       label: 'synthetic',

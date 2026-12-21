@@ -4,9 +4,11 @@ import {
   mrrPlanChartSchema,
   investigationEvidenceSchema,
   mrrDeclineRecordSchema,
+  previousMonthOf,
   type InvestigationAnswer,
+  type InvestigationEvidence,
 } from '@executive-bi/schemas';
-import type { InvestigationEvidence, InvestigationRecord } from './index.js';
+import type { InvestigationRecord } from './index.js';
 
 export type InvestigationAnswerResult =
   | { status: 'ok'; answer: InvestigationAnswer }
@@ -39,9 +41,7 @@ export function synthesizeMrrDeclineAnswer(
   )
     return unavailable;
 
-  const monthDate = new Date(`${record.month}T00:00:00Z`);
-  monthDate.setUTCMonth(monthDate.getUTCMonth() - 1);
-  const previousMonth = monthDate.toISOString().slice(0, 10);
+  const previousMonth = previousMonthOf(record.month);
   const current = items.find((item) => metricAt(item, record, record.month));
   const previous = items.find((item) => metricAt(item, record, previousMonth));
   if (!current || !previous) return unavailable;

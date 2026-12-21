@@ -5,8 +5,8 @@ import {
   investigationEvidenceSchema,
   type ChurnFollowUpRecord,
   type ChurnFollowUpAnswer,
+  type InvestigationEvidence,
 } from '@executive-bi/schemas';
-import type { InvestigationEvidence } from './index.js';
 
 export function synthesizeChurnFollowUpAnswer(
   record: ChurnFollowUpRecord,
