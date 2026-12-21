@@ -22,9 +22,11 @@ export function synthesizeCustomerFollowUpAnswer(
     status: 'answer_unavailable' as const,
     error: 'Required reconciled customer evidence is unavailable.',
   };
+  const roles = record.evidenceRoles;
   if (
     !customerFollowUpRecordSchema.safeParse(record).success ||
     record.status !== 'completed' ||
+    !roles ||
     record.plan.investigationId !== record.investigationId ||
     new Set(record.permittedCustomerIds).size !==
       record.permittedCustomerIds.length ||
@@ -39,24 +41,22 @@ export function synthesizeCustomerFollowUpAnswer(
     !record.evidenceIds.every((id) => byId.has(id))
   )
     return unavailable;
-  const snapshot = evidence.find(
-    (item) =>
-      item.source === 'investigation_snapshot' &&
-      item.type === 'calculation' &&
-      item.integrity === 'valid',
-  );
+  const snapshot = byId.get(roles.parent);
   const parent = countryFollowUpRecordSchema.safeParse(
     snapshot?.content.record,
   );
   if (
     !parent.success ||
-    snapshot?.sourceRef !== record.parentInvestigationId ||
+    snapshot?.source !== 'investigation_snapshot' ||
+    snapshot.type !== 'calculation' ||
+    snapshot.integrity !== 'valid' ||
+    snapshot.sourceRef !== record.parentInvestigationId ||
     snapshot.scope.parentInvestigationId !== record.parentInvestigationId ||
     evidence.length !== parent.data.evidenceIds.length + 4 ||
     parent.data.investigationId !== record.parentInvestigationId ||
     parent.data.month !== record.month ||
     !sameIds(parent.data.permittedCustomerIds, record.permittedCustomerIds) ||
-    !Array.isArray(snapshot?.content.inputEvidenceIds) ||
+    !Array.isArray(snapshot.content.inputEvidenceIds) ||
     !sameIds(snapshot.content.inputEvidenceIds, parent.data.evidenceIds)
   )
     return unavailable;
@@ -71,15 +71,15 @@ export function synthesizeCustomerFollowUpAnswer(
     (row) => row.country === record.country,
   );
   if (!retainedCountry) return unavailable;
-  const calculations = evidence.filter(
-    (item) =>
-      item.source === 'trusted_mrr_service' &&
-      item.type === 'calculation' &&
-      item.integrity === 'valid' &&
-      !parent.data.evidenceIds.includes(item.evidenceId),
-  );
-  if (calculations.length !== 1) return unavailable;
-  const calculation = calculations[0]!;
+  const calculation = byId.get(roles.calculation);
+  if (
+    !calculation ||
+    calculation.source !== 'trusted_mrr_service' ||
+    calculation.type !== 'calculation' ||
+    calculation.integrity !== 'valid' ||
+    parent.data.evidenceIds.includes(calculation.evidenceId)
+  )
+    return unavailable;
   const { formula, inputEvidenceIds, ...payload } = calculation.content;
   const parsed = customerCountryContributionsSchema.safeParse(payload);
   if (
@@ -87,7 +87,8 @@ export function synthesizeCustomerFollowUpAnswer(
     typeof formula !== 'string' ||
     !Array.isArray(inputEvidenceIds) ||
     inputEvidenceIds.length !== 2 ||
-    new Set(inputEvidenceIds).size !== 2
+    inputEvidenceIds[0] !== roles.previous ||
+    inputEvidenceIds[1] !== roles.current
   )
     return unavailable;
   const value = parsed.data;
@@ -108,11 +109,11 @@ export function synthesizeCustomerFollowUpAnswer(
       ))
   )
     return unavailable;
-  for (const [index, month, field] of [
-    [0, value.previousMonth, 'previousMrrEurCents'],
-    [1, value.currentMonth, 'currentMrrEurCents'],
+  for (const [queryId, month, field] of [
+    [roles.previous, value.previousMonth, 'previousMrrEurCents'],
+    [roles.current, value.currentMonth, 'currentMrrEurCents'],
   ] as const) {
-    const query = byId.get(inputEvidenceIds[index] as string);
+    const query = byId.get(queryId);
     if (
       !query ||
       !customerCountryQueryEvidenceSchema.safeParse(query).success ||
@@ -158,10 +159,7 @@ export function synthesizeCustomerFollowUpAnswer(
     permittedCustomerIds: [...record.permittedCustomerIds],
     contributions: value,
     evidence: [...evidence],
-    sourceEvidenceIds: [
-      ...(inputEvidenceIds as unknown[]),
-      calculation.evidenceId,
-    ],
+    sourceEvidenceIds: [roles.previous, roles.current, roles.calculation],
     limitations: [
       'Customer contributions measure changes in country MRR, including country transfers. They do not classify churn or acquisition or explain business causes.',
       'The five largest negative contributions are shown. Positive offsets include all gains; remaining net movement includes all other losses. Full customer values remain inspectable in the evidence.',

@@ -22,3 +22,7 @@ test.
 ANSWER-11: An investigation named `answer` still returns its record at the
 record route. An evidence ID named `answer` is resolved as evidence; it must not
 return an executive answer.
+
+ANSWER-12: Citations come from the evidence roles stored with the record, not
+from the order of the evidence. A missing or wrong required role refuses the
+answer; a wrong chart or document role removes only that chart or excerpt.

@@ -22,6 +22,22 @@ Every material statement in an executive answer must be traceable to one or more
 
 `calculation` evidence names its input evidence IDs and formula. It may not hide a transformation inside generated narrative.
 
+## Evidence roles
+
+A completed MRR, churn, country, or customer record stores `evidenceRoles`: the
+evidence ID behind each part of its answer. Roles are assigned when the
+investigation runs, from the tool that returned each item. Cross-source records
+store the evidence IDs of each hypothesis instead.
+
+An answer reads the item a role names and never searches for a replacement. A
+role is a pointer, not proof: scope, period, integrity, input links, and totals
+are still checked on every read. A missing or mismatched required role makes the
+answer unavailable. A mismatched chart or document role removes only that chart
+or excerpt.
+
+Blocked records have no roles. Records saved before roles existed stay readable,
+but their answers are unavailable; start a new investigation instead.
+
 ## Claim classes
 
 | Class                | Example                                                    | Required support                                                |

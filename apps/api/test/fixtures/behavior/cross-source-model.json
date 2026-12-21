@@ -45,6 +45,17 @@
             "metric_8",
             "knowledge_1"
           ],
+          "evidenceRoles": {
+            "currentMrr": "metric_1",
+            "previousMrr": "metric_2",
+            "change": "calculation_3",
+            "movement": "calculation_6",
+            "customerMovement": "metric_7",
+            "planBreakdown": "metric_8",
+            "documents": [
+              "knowledge_1"
+            ]
+          },
           "warnings": [],
           "driverCustomerIds": [
             "cust_acme",
@@ -265,6 +276,17 @@
                     "metric_8",
                     "knowledge_1"
                   ],
+                  "evidenceRoles": {
+                    "currentMrr": "metric_1",
+                    "previousMrr": "metric_2",
+                    "change": "calculation_3",
+                    "movement": "calculation_6",
+                    "customerMovement": "metric_7",
+                    "planBreakdown": "metric_8",
+                    "documents": [
+                      "knowledge_1"
+                    ]
+                  },
                   "warnings": [],
                   "driverCustomerIds": [
                     "cust_acme",

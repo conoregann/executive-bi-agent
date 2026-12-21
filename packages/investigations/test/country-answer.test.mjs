@@ -79,6 +79,13 @@ function fixture() {
     },
     status: 'completed',
     evidenceIds: evidence.map((item) => item.evidenceId),
+    evidenceRoles: {
+      previous: 'before',
+      current: 'after',
+      calculation: 'calc',
+      parentPrevious: 'parent_before',
+      parentCurrent: 'parent_after',
+    },
     warnings: [],
   };
   return { record, evidence };

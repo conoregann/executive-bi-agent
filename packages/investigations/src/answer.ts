@@ -23,9 +23,11 @@ export function synthesizeMrrDeclineAnswer(
     status: 'answer_unavailable',
     error: 'Required reconciled metric evidence is unavailable.',
   };
+  const roles = record.evidenceRoles;
   if (
     !mrrDeclineRecordSchema.safeParse(record).success ||
-    record.status !== 'completed'
+    record.status !== 'completed' ||
+    !roles
   )
     return unavailable;
   const parsed = investigationEvidenceSchema.array().safeParse(evidence);
@@ -42,41 +44,39 @@ export function synthesizeMrrDeclineAnswer(
     return unavailable;
 
   const previousMonth = previousMonthOf(record.month);
-  const current = items.find((item) => metricAt(item, record, record.month));
-  const previous = items.find((item) => metricAt(item, record, previousMonth));
-  if (!current || !previous) return unavailable;
-  const calculation = items.find(
-    (item) =>
-      item.type === 'calculation' &&
-      item.integrity !== 'invalid' &&
-      cents(item.content.absoluteChangeEurCents) &&
-      references(item, current.evidenceId, previous.evidenceId),
-  );
-  const movement = items.find(
-    (item) =>
-      item.type === 'calculation' &&
-      item.integrity === 'valid' &&
-      item.content.reconciles === true &&
-      item.content.currentMonth === record.month &&
-      item.content.previousMonth === previousMonth &&
-      item.content.currentMrrEurCents === current.content.mrrEurCents &&
-      item.content.priorMrrEurCents === previous.content.mrrEurCents &&
-      referencesMetricScope(item, byId, record),
-  );
-  const customers = items.find(
-    (item) =>
-      item.type === 'metric_query' &&
-      item.integrity === 'valid' &&
-      item.scope.metric === 'customer_mrr_movement' &&
-      item.scope.month === record.month &&
-      sameFilters(item, record) &&
-      item.content.currentMonth === record.month &&
-      item.content.previousMonth === previousMonth,
-  );
+  const current = byId.get(roles.currentMrr);
+  const previous = byId.get(roles.previousMrr);
+  const calculation = byId.get(roles.change);
+  const movement = byId.get(roles.movement);
+  const customers = byId.get(roles.customerMovement);
+  // A role only points at evidence; the evidence must still prove the claim.
   if (
+    !current ||
+    !previous ||
     !calculation ||
     !movement ||
     !customers ||
+    !metricAt(current, record, record.month) ||
+    !metricAt(previous, record, previousMonth) ||
+    calculation.type !== 'calculation' ||
+    calculation.integrity === 'invalid' ||
+    !cents(calculation.content.absoluteChangeEurCents) ||
+    !references(calculation, current.evidenceId, previous.evidenceId) ||
+    movement.type !== 'calculation' ||
+    movement.integrity !== 'valid' ||
+    movement.content.reconciles !== true ||
+    movement.content.currentMonth !== record.month ||
+    movement.content.previousMonth !== previousMonth ||
+    movement.content.currentMrrEurCents !== current.content.mrrEurCents ||
+    movement.content.priorMrrEurCents !== previous.content.mrrEurCents ||
+    !referencesMetricScope(movement, byId, record) ||
+    customers.type !== 'metric_query' ||
+    customers.integrity !== 'valid' ||
+    customers.scope.metric !== 'customer_mrr_movement' ||
+    customers.scope.month !== record.month ||
+    !sameFilters(customers, record) ||
+    customers.content.currentMonth !== record.month ||
+    customers.content.previousMonth !== previousMonth ||
     !Array.isArray(customers.content.rows)
   )
     return unavailable;
@@ -115,8 +115,9 @@ export function synthesizeMrrDeclineAnswer(
     text: `${row.customerId}: MRR change ${money(row.mrrChangeEurCents)}.`,
     evidenceIds: [customers.evidenceId],
   }));
-  const documents = items.filter(
-    (item) =>
+  const documents = roles.documents.flatMap((id) => {
+    const item = byId.get(id);
+    return item &&
       item.type === 'document_chunk' &&
       item.integrity === 'valid' &&
       typeof item.content.excerpt === 'string' &&
@@ -126,8 +127,10 @@ export function synthesizeMrrDeclineAnswer(
       item.scope.customerIds.length > 0 &&
       item.scope.customerIds.every(
         (id) => typeof id === 'string' && record.driverCustomerIds.includes(id),
-      ),
-  );
+      )
+      ? [item]
+      : [];
+  });
   const context = documents.map((item) => ({
     classification: 'context' as const,
     text: item.content.excerpt,
@@ -136,7 +139,7 @@ export function synthesizeMrrDeclineAnswer(
   const claims = [
     {
       classification: 'calculated_delta' as const,
-      text: `MRR for ${record.month.slice(0, 7)} changed from ${money(previous.content.mrrEurCents as number)} to ${money(current.content.mrrEurCents as number)}; change ${money(calculation.content.absoluteChangeEurCents as number)} against ${previousMonth.slice(0, 7)}.`,
+      text: `MRR for ${record.month.slice(0, 7)} changed from ${money(previous.content.mrrEurCents as number)} to ${money(current.content.mrrEurCents as number)}; change ${money(calculation.content.absoluteChangeEurCents)} against ${previousMonth.slice(0, 7)}.`,
       evidenceIds: [
         current.evidenceId,
         previous.evidenceId,
@@ -147,21 +150,24 @@ export function synthesizeMrrDeclineAnswer(
     ...drivers,
     ...context,
   ];
-  const breakdown = items.find(
-    (item) =>
-      item.type === 'metric_query' &&
-      item.integrity !== 'invalid' &&
-      item.scope.metric === 'mrr' &&
-      item.scope.groupBy === 'plan' &&
-      item.scope.month === record.month &&
-      sameFilters(item, record) &&
-      item.content.month === record.month &&
-      item.content.groupBy === 'plan' &&
-      item.content.totalMrrEurCents === current.content.mrrEurCents &&
-      (item.integrity === 'valid'
-        ? item.content.reconciles === true
-        : item.content.reconciles === false),
-  );
+  const plans =
+    roles.planBreakdown === undefined
+      ? undefined
+      : byId.get(roles.planBreakdown);
+  const breakdown =
+    plans &&
+    plans.type === 'metric_query' &&
+    plans.integrity !== 'invalid' &&
+    plans.scope.metric === 'mrr' &&
+    plans.scope.groupBy === 'plan' &&
+    plans.scope.month === record.month &&
+    sameFilters(plans, record) &&
+    plans.content.month === record.month &&
+    plans.content.groupBy === 'plan' &&
+    plans.content.totalMrrEurCents === current.content.mrrEurCents &&
+    plans.content.reconciles === (plans.integrity === 'valid')
+      ? plans
+      : undefined;
   const chartResult = mrrPlanChartSchema.safeParse(
     breakdown && {
       chartType: 'bar',
