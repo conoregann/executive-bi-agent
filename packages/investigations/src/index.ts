@@ -9,19 +9,22 @@ import {
   isRecord,
   type CrossSourceRecord,
   type CrossSourcePlan,
-  type ComparisonEvidenceRoles,
   type InvestigationEvidence,
   type MrrEvidenceRoles,
 } from '@executive-bi/schemas';
-import {
-  churnFollowUpRequestSchema,
-  churnFollowUpRecordSchema,
-  customerChurnRateSchema,
-  type ChurnFollowUpRecord,
-  type ChurnFollowUpPlan,
+import type {
+  ChurnFollowUpRecord,
+  ChurnFollowUpPlan,
 } from '@executive-bi/schemas';
-import { synthesizeChurnFollowUpAnswer } from './churn-answer.js';
-export { synthesizeChurnFollowUpAnswer } from './churn-answer.js';
+import { churnFollowUp } from './churn.js';
+export { synthesizeChurnFollowUpAnswer } from './churn.js';
+import {
+  comparisonRoles,
+  hashToken,
+  InvestigationEngine,
+  isUsable,
+  type ToolResult,
+} from './engine.js';
 import {
   customerFollowUpRequestSchema,
   customerFollowUpRecordSchema,
@@ -42,7 +45,7 @@ export {
   synthesizeMrrDeclineAnswer,
   type InvestigationAnswerResult,
 } from './answer.js';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 export type KnowledgeViewer = {
   role: 'admin' | 'restricted';
   customerIds: readonly string[];
@@ -52,14 +55,6 @@ export type KnowledgeViewer = {
 export type StepFailureReporter = (step: string, error: unknown) => void;
 
 export const INVESTIGATION_DEFINITION_VERSION = '1.1.0';
-
-type ToolResult<T> = {
-  status: 'ok' | 'invalid_request' | 'data_unavailable';
-  value?: T;
-  evidence: readonly InvestigationEvidence[];
-  warnings: readonly string[];
-  error?: string;
-};
 
 type MrrComparison = {
   absoluteChangeEurCents: number;
@@ -219,12 +214,16 @@ export class InMemoryInvestigationStore implements InvestigationStore {
  * knowledge retrieval and never generates a causal explanation.
  */
 export class MrrDeclineInvestigationService {
+  private readonly engine: InvestigationEngine;
+
   constructor(
     private readonly tools: MrrDeclineTools,
     private readonly store: InvestigationStore = new InMemoryInvestigationStore(),
     private readonly crossSource?: CrossSourceDependencies,
     private readonly onStepFailure?: StepFailureReporter,
-  ) {}
+  ) {
+    this.engine = new InvestigationEngine(tools, store, onStepFailure);
+  }
 
   async start(
     input: unknown,
@@ -250,7 +249,7 @@ export class MrrDeclineInvestigationService {
         ? {}
         : { filters: { customerIds: request.value.permittedCustomerIds } }),
     };
-    const comparison = await this.safeMetric('compare_mrr', () =>
+    const comparison = await this.engine.runStep('compare_mrr', () =>
       this.tools.compareMrr(metricInput),
     );
     if (!isUsable(comparison)) {
@@ -263,7 +262,7 @@ export class MrrDeclineInvestigationService {
       );
     }
 
-    const movement = await this.safeMetric('get_mrr_movement', () =>
+    const movement = await this.engine.runStep('get_mrr_movement', () =>
       this.tools.getMrrMovement(metricInput),
     );
     if (!isUsable(movement) || !movement.value.reconciles) {
@@ -278,7 +277,7 @@ export class MrrDeclineInvestigationService {
       );
     }
 
-    const customerMovements = await this.safeMetric(
+    const customerMovements = await this.engine.runStep(
       'get_customer_mrr_movement',
       () =>
         this.tools.getCustomerMrrMovement({
@@ -301,7 +300,7 @@ export class MrrDeclineInvestigationService {
       .filter((row) => row.mrrChangeEurCents < 0)
       .map((row) => row.customerId);
 
-    const breakdown = await this.safeMetric('breakdown_mrr_by_plan', () =>
+    const breakdown = await this.engine.runStep('breakdown_mrr_by_plan', () =>
       this.tools.breakdownMrr({
         ...metricInput,
         groupBy: 'plan',
@@ -427,78 +426,7 @@ export class MrrDeclineInvestigationService {
   async startChurnFollowUp(parentId: string, token: string, input: unknown) {
     const parent = await this.getInvestigation(parentId, token);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
-    if (
-      parent.record.kind !== 'mrr_decline' ||
-      parent.record.status !== 'completed' ||
-      synthesizeMrrDeclineAnswer(parent.record, parent.evidence).status !== 'ok'
-    )
-      return { status: 'invalid_parent' as const };
-    const parsed = churnFollowUpRequestSchema.safeParse(input);
-    if (!parsed.success)
-      return {
-        status: 'invalid_request' as const,
-        error: parsed.error.message,
-      };
-    const plan: ChurnFollowUpPlan = {
-      investigationId: parsed.data.investigationId,
-      steps: ['get_customer_churn_rate'],
-      maximumToolCalls: 1,
-    };
-    Object.freeze(plan.steps);
-    Object.freeze(plan);
-    const accessToken = randomBytes(32).toString('base64url');
-    if (!(await this.store.reserve(plan, hashToken(accessToken))))
-      return { status: 'conflict' as const };
-    const result = await this.safeMetric('get_customer_churn_rate', () =>
-      this.tools.getCustomerChurnRate
-        ? this.tools.getCustomerChurnRate({
-            month: parent.record.month,
-            ...(parent.record.permittedCustomerIds.length
-              ? { filters: { customerIds: parent.record.permittedCustomerIds } }
-              : {}),
-          })
-        : Promise.resolve({
-            status: 'data_unavailable' as const,
-            evidence: [],
-            warnings: ['customer_churn_unavailable'],
-          }),
-    );
-    const evidence = [...result.evidence];
-    const evidenceRoles = comparisonRoles(result.evidence);
-    const record: ChurnFollowUpRecord = {
-      investigationId: plan.investigationId,
-      parentInvestigationId: parentId,
-      kind: 'customer_churn_follow_up',
-      month: parent.record.month,
-      permittedCustomerIds: [...parent.record.permittedCustomerIds],
-      plan,
-      status: 'completed',
-      evidenceIds: evidence.map((item) => item.evidenceId),
-      ...(evidenceRoles ? { evidenceRoles } : {}),
-      warnings: [...result.warnings],
-    };
-    if (
-      !isUsable(result) ||
-      !customerChurnRateSchema.safeParse(result.value).success ||
-      synthesizeChurnFollowUpAnswer(record, evidence).status !== 'ok'
-    ) {
-      record.status = 'blocked';
-      delete record.evidenceRoles;
-      record.warnings.push('customer_churn_evidence_unavailable_or_invalid');
-    }
-    churnFollowUpRecordSchema.parse(record);
-    Object.freeze(record.permittedCustomerIds);
-    Object.freeze(record.evidenceIds);
-    Object.freeze(record.evidenceRoles);
-    Object.freeze(record.warnings);
-    Object.freeze(record);
-    await this.store.finalize(record.investigationId, record, evidence);
-    return {
-      status: record.status,
-      record,
-      accessToken,
-      warnings: record.warnings,
-    };
+    return this.engine.followUp(churnFollowUp, parent, input);
   }
 
   async startCountryFollowUp(parentId: string, token: string, input: unknown) {
@@ -557,7 +485,7 @@ export class MrrDeclineInvestigationService {
         ...structuredClone(item),
         evidenceId: `parent_${item.evidenceId}`,
       }));
-    const result = await this.safeMetric('compare_country_mrr', () =>
+    const result = await this.engine.runStep('compare_country_mrr', () =>
       this.tools.compareCountryMrr
         ? this.tools.compareCountryMrr({
             month: parent.record.month,
@@ -704,7 +632,7 @@ export class MrrDeclineInvestigationService {
     };
     const result =
       parentAnswer.status === 'ok'
-        ? await this.safeMetric('get_customer_country_contributions', () =>
+        ? await this.engine.runStep('get_customer_country_contributions', () =>
             this.tools.getCustomerCountryContributions
               ? this.tools.getCustomerCountryContributions({
                   month: parent.record.month,
@@ -795,22 +723,6 @@ export class MrrDeclineInvestigationService {
       },
       this.onStepFailure,
     );
-  }
-
-  private async safeMetric<T>(
-    step: string,
-    call: () => Promise<ToolResult<T>>,
-  ): Promise<ToolResult<T>> {
-    try {
-      return await call();
-    } catch (error) {
-      this.onStepFailure?.(step, error);
-      return {
-        status: 'data_unavailable',
-        evidence: [],
-        warnings: ['tool_execution_failed'],
-      };
-    }
   }
 
   private async safeKnowledge(
@@ -944,23 +856,6 @@ function freezeRecord(record: InvestigationRecord): InvestigationRecord {
   });
 }
 
-/**
- * Names the evidence of a two-month comparison. The metric tools return the
- * previous query, the current query, then the calculation; answers verify it.
- */
-function comparisonRoles(
-  evidence: readonly InvestigationEvidence[],
-): ComparisonEvidenceRoles | undefined {
-  const [previous, current, calculation] = evidence;
-  return previous && current && calculation
-    ? {
-        previous: previous.evidenceId,
-        current: current.evidenceId,
-        calculation: calculation.evidenceId,
-      }
-    : undefined;
-}
-
 /** Names the evidence behind each part of an MRR answer, by the tool it came from. */
 function mrrRoles(
   comparison: readonly InvestigationEvidence[],
@@ -987,22 +882,8 @@ function mrrRoles(
   };
 }
 
-function isUsable<T>(
-  result: ToolResult<T>,
-): result is ToolResult<T> & { value: T } {
-  return (
-    result.status === 'ok' &&
-    result.value !== undefined &&
-    result.evidence.every((evidence) => evidence.integrity !== 'invalid')
-  );
-}
-
 function unique(values: readonly string[]): readonly string[] {
   return [...new Set(values)];
-}
-
-function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 function sameScope(left: readonly string[], right: readonly string[]): boolean {

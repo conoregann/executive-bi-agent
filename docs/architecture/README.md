@@ -42,7 +42,7 @@ Missing or unreconciled metric evidence ends the investigation as `blocked`.
 | `packages/schemas`        | Zod contracts, the one evidence shape, and shared value checks.                                             |
 | `packages/analytics`      | Validated reads of subscription months from PostgreSQL or memory.                                           |
 | `packages/metrics`        | MRR, movement, breakdowns, customer churn, and chart geometry.                                              |
-| `packages/investigations` | Plans, follow-ups, scope retention, and answer synthesis.                                                   |
+| `packages/investigations` | The shared engine, plans, follow-ups, scope retention, and answer synthesis.                                |
 | `packages/operations`     | CRM and support history, and active-user comparisons.                                                       |
 | `packages/retrieval`      | Document access policies, chunking, and customer-scoped word-match search.                                  |
 | `packages/ai`             | Model provider requests. Output is untrusted until the application validates it.                            |

@@ -1,0 +1,165 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { InMemoryInvestigationStore } from '../dist/index.js';
+import { InvestigationEngine } from '../dist/engine.js';
+
+// A synthetic workflow, so these cases cover the engine and no real metric.
+const items = ['previous', 'current', 'calculation'].map((evidenceId) => ({
+  evidenceId,
+  integrity: 'valid',
+}));
+const parent = {
+  record: {
+    investigationId: 'parent',
+    kind: 'mrr_decline',
+    status: 'completed',
+    month: '2026-08-01',
+    permittedCustomerIds: ['cust_synthetic'],
+  },
+  evidence: [],
+};
+const input = { investigationId: 'child' };
+
+function setup(changes = {}, result = {}) {
+  const store = new InMemoryInvestigationStore();
+  const failures = [];
+  const calls = [];
+  const engine = new InvestigationEngine({}, store, (step, error) =>
+    failures.push([step, error.message]),
+  );
+  const definition = {
+    kind: 'synthetic_follow_up',
+    acceptsParent: () => true,
+    request: {
+      safeParse: (value) =>
+        value.investigationId && Object.keys(value).length === 1
+          ? { success: true, data: value }
+          : { success: false, error: { message: 'Invalid request.' } },
+    },
+    record: { parse: (value) => structuredClone(value) },
+    steps: ['synthetic_step'],
+    maximumToolCalls: 1,
+    async run(_tools, record) {
+      calls.push({ record, reserved: await store.get('child') });
+      return {
+        status: 'ok',
+        value: {},
+        evidence: items,
+        warnings: ['note'],
+        ...result,
+      };
+    },
+    answer: () => ({ status: 'ok' }),
+    blockedWarning: 'synthetic_evidence_unavailable',
+    ...changes,
+  };
+  return {
+    store,
+    failures,
+    calls,
+    start: (body = input, from = parent) =>
+      engine.followUp(definition, from, body),
+  };
+}
+
+test('reserves the plan before running, then stores an immutable completed record', async () => {
+  const { store, calls, start } = setup();
+  const result = await start();
+  const plan = {
+    investigationId: 'child',
+    steps: ['synthetic_step'],
+    maximumToolCalls: 1,
+  };
+  assert.equal(calls.length, 1);
+  assert.deepEqual(calls[0].reserved.plan, plan);
+  assert.equal(calls[0].reserved.record, undefined);
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(result.record, {
+    investigationId: 'child',
+    parentInvestigationId: 'parent',
+    kind: 'synthetic_follow_up',
+    month: '2026-08-01',
+    permittedCustomerIds: ['cust_synthetic'],
+    plan,
+    status: 'completed',
+    evidenceIds: ['previous', 'current', 'calculation'],
+    evidenceRoles: {
+      previous: 'previous',
+      current: 'current',
+      calculation: 'calculation',
+    },
+    warnings: ['note'],
+  });
+  const stored = await store.get('child');
+  assert.deepEqual(stored.record, result.record);
+  assert.deepEqual(stored.evidence, items);
+  assert.notEqual(stored.accessTokenHash, result.accessToken);
+  for (const change of [
+    () => (result.record.status = 'blocked'),
+    () => result.record.permittedCustomerIds.push('cust_other'),
+    () => (result.record.evidenceRoles.current = 'previous'),
+    () => result.record.plan.steps.push('other'),
+  ])
+    assert.throws(change, TypeError);
+});
+
+test('an invalid parent or request reserves nothing and runs nothing', async () => {
+  for (const [changes, body, from, status] of [
+    [{ acceptsParent: () => false }, input, parent, 'invalid_parent'],
+    [
+      {},
+      input,
+      { ...parent, record: { ...parent.record, status: 'blocked' } },
+      'invalid_parent',
+    ],
+    [{}, { ...input, month: '2026-07-01' }, parent, 'invalid_request'],
+  ]) {
+    const { store, calls, start } = setup(changes);
+    assert.equal((await start(body, from)).status, status);
+    assert.equal(calls.length, 0);
+    assert.equal(await store.get('child'), undefined);
+  }
+});
+
+test('a used investigation ID conflicts without running or changing the first', async () => {
+  const { store, calls, start } = setup();
+  await start();
+  const first = await store.get('child');
+  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await store.get('child'), first);
+});
+
+test('unusable or unreconciled results are stored as blocked, without roles', async () => {
+  for (const [changes, result] of [
+    [{}, { status: 'data_unavailable' }],
+    [{}, { value: undefined }],
+    [{}, { evidence: [{ ...items[0], integrity: 'invalid' }] }],
+    [{ answer: () => ({ status: 'answer_unavailable' }) }, {}],
+  ]) {
+    const { store, start } = setup(changes, result);
+    const { status, record } = await start();
+    assert.equal(status, 'blocked');
+    assert.equal(record.status, 'blocked');
+    assert.equal('evidenceRoles' in record, false);
+    assert.deepEqual(record.warnings, [
+      'note',
+      'synthetic_evidence_unavailable',
+    ]);
+    assert.deepEqual((await store.get('child')).record, record);
+  }
+});
+
+test('a failing step is reported and stored as blocked', async () => {
+  const { store, failures, start } = setup({
+    run: () => Promise.reject(new Error('synthetic failure')),
+  });
+  const { status, record } = await start();
+  assert.equal(status, 'blocked');
+  assert.deepEqual(failures, [['synthetic_step', 'synthetic failure']]);
+  assert.deepEqual(record.warnings, [
+    'tool_execution_failed',
+    'synthetic_evidence_unavailable',
+  ]);
+  assert.deepEqual((await store.get('child')).evidence, []);
+});
