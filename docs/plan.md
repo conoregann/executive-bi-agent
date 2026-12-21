@@ -67,9 +67,9 @@ Make a large refactor safe before starting it.
       load, and memory to [results](results.md). Run the existing cross-source
       scenarios against two live models and record accepted proposals, citation
       validity, response time, tokens, and cost. Later phases compare with this.
-- [ ] **1.5 Write the threat model.** Cover hostile questions and documents,
-      stolen sessions, cross-customer access, model spend, and a public demo.
-      Link each risk to its control, test, or plan item.
+- [x] **1.5 Write the [threat model](threat-model.md).** Cover hostile questions
+      and documents, stolen sessions, cross-customer access, model spend, and a
+      public demo. Link each risk to its control, test, or plan item.
 
 **Exit:** CI fails on a lint, type, or behavior regression; an unexpected error
 can be traced from its request ID; and every later result has
@@ -93,7 +93,7 @@ the overhaul; later phases depend on it.
       ownership, and current grants. Require access control in every mode, and
       save an investigation with its owner in one transaction.
 - [ ] **2.5 Harden sessions.** Throttle sign-in, equalize unknown-user timing,
-      revoke sessions on sign-out, and remove expired ones.
+      revoke sessions on sign-out, and test and remove expired ones.
 - [ ] **2.6 Unify the API.** Use one route to start an investigation, one to
       follow up, and shared routes to read answers and evidence.
 - [ ] **2.7 Shrink the contracts.** Replace per-workflow contracts with one each
@@ -177,10 +177,13 @@ published beside the results.
 - [ ] **6.1 Start with one command,** including the database, API, web app, and a
       documented synthetic demo user. Setup takes three commands or fewer.
 - [ ] **6.2 Deploy as one container** serving the API and web app from one origin,
-      with security headers and configuration checked at startup.
+      over HTTPS, with security headers and configuration checked at startup.
+      Refuse default passwords, and connect with a database role limited to `app`
+      instead of the owner.
 - [ ] **6.3 Protect a public demo.** Use synthetic data and an isolated demo
-      account. Limit requests and daily model spend; when the budget runs out,
-      continue without the model and say so. Reset demo data on a schedule.
+      account that keeps visitors' questions apart. Limit requests and
+      daily model spend; when the budget runs out, continue without the model and
+      say so. Reset demo data on a schedule.
 - [ ] **6.4 Operate it.** Report availability, latency, errors, and model spend,
       and alert on each target in scope. Rehearse backup, restore, and rollback.
       Break something on purpose and write a short incident report.
