@@ -3,14 +3,11 @@ import {
   type CrossSourceDependencies,
 } from './cross-source.js';
 export { readCrossSourceAnswer } from './cross-source.js';
-import {
-  hasOnlyKeys,
-  isCalendarMonth,
-  isRecord,
-  type CrossSourceRecord,
-  type CrossSourcePlan,
-  type InvestigationEvidence,
-  type MrrEvidenceRoles,
+import type {
+  CrossSourceRecord,
+  CrossSourcePlan,
+  InvestigationEvidence,
+  MrrEvidenceRoles,
 } from '@executive-bi/schemas';
 import type {
   ChurnFollowUpRecord,
@@ -18,13 +15,7 @@ import type {
 } from '@executive-bi/schemas';
 import { churnFollowUp } from './churn.js';
 export { synthesizeChurnFollowUpAnswer } from './churn.js';
-import {
-  comparisonRoles,
-  hashToken,
-  InvestigationEngine,
-  isUsable,
-  type ToolResult,
-} from './engine.js';
+import { hashToken, InvestigationEngine, type ToolResult } from './engine.js';
 import type {
   CustomerFollowUpRecord,
   CustomerFollowUpPlan,
@@ -35,11 +26,12 @@ import { customerFollowUp } from './customer.js';
 export { synthesizeCustomerFollowUpAnswer } from './customer.js';
 import { countryFollowUp } from './country.js';
 export { synthesizeCountryFollowUpAnswer } from './country.js';
+import { mrrDecline } from './mrr.js';
 export {
   synthesizeMrrDeclineAnswer,
   type InvestigationAnswerResult,
-} from './answer.js';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+} from './mrr.js';
+import { timingSafeEqual } from 'node:crypto';
 export type KnowledgeViewer = {
   role: 'admin' | 'restricted';
   customerIds: readonly string[];
@@ -211,7 +203,7 @@ export class MrrDeclineInvestigationService {
   private readonly engine: InvestigationEngine;
 
   constructor(
-    private readonly tools: MrrDeclineTools,
+    tools: MrrDeclineTools,
     private readonly store: InvestigationStore = new InMemoryInvestigationStore(),
     private readonly crossSource?: CrossSourceDependencies,
     private readonly onStepFailure?: StepFailureReporter,
@@ -223,148 +215,16 @@ export class MrrDeclineInvestigationService {
     input: unknown,
     viewer?: KnowledgeViewer,
   ): Promise<MrrDeclineInvestigationResult> {
-    const request = parseRequest(input);
-    if (!request.ok) {
-      return { status: 'invalid_request', warnings: [], error: request.error };
-    }
-    const plan = createPlan(request.value.investigationId);
-    const accessToken = randomBytes(32).toString('base64url');
-    if (!(await this.store.reserve(plan, hashToken(accessToken)))) {
+    const result = await this.engine.start(mrrDecline, input, viewer);
+    if (result.status === 'conflict')
       return {
         status: 'invalid_request',
         warnings: [],
         error: 'investigationId has already been used.',
       };
-    }
-
-    const metricInput = {
-      month: request.value.month,
-      ...(request.value.permittedCustomerIds.length === 0
-        ? {}
-        : { filters: { customerIds: request.value.permittedCustomerIds } }),
-    };
-    const comparison = await this.engine.runStep('compare_mrr', () =>
-      this.tools.compareMrr(metricInput),
-    );
-    if (!isUsable(comparison)) {
-      return this.block(
-        request.value,
-        plan,
-        comparison,
-        'mrr_comparison_unavailable',
-        accessToken,
-      );
-    }
-
-    const movement = await this.engine.runStep('get_mrr_movement', () =>
-      this.tools.getMrrMovement(metricInput),
-    );
-    if (!isUsable(movement) || !movement.value.reconciles) {
-      return this.block(
-        request.value,
-        plan,
-        movement,
-        'mrr_movement_not_reconciled',
-        accessToken,
-        comparison.evidence,
-        comparison.warnings,
-      );
-    }
-
-    const customerMovements = await this.engine.runStep(
-      'get_customer_mrr_movement',
-      () =>
-        this.tools.getCustomerMrrMovement({
-          ...metricInput,
-          limit: 5,
-        }),
-    );
-    if (!isUsable(customerMovements)) {
-      return this.block(
-        request.value,
-        plan,
-        customerMovements,
-        'customer_mrr_movement_unavailable',
-        accessToken,
-        [...comparison.evidence, ...movement.evidence],
-        [...comparison.warnings, ...movement.warnings],
-      );
-    }
-    const driverCustomerIds = customerMovements.value.rows
-      .filter((row) => row.mrrChangeEurCents < 0)
-      .map((row) => row.customerId);
-
-    const breakdown = await this.engine.runStep('breakdown_mrr_by_plan', () =>
-      this.tools.breakdownMrr({
-        ...metricInput,
-        groupBy: 'plan',
-      }),
-    );
-    const evidence = [
-      ...comparison.evidence,
-      ...movement.evidence,
-      ...customerMovements.evidence,
-      ...breakdown.evidence,
-    ];
-    const warnings = [
-      ...comparison.warnings,
-      ...movement.warnings,
-      ...customerMovements.warnings,
-      ...breakdown.warnings,
-    ];
-    if (!isUsable(breakdown) || !breakdown.value.reconciles) {
-      warnings.push('mrr_breakdown_incomplete');
-    }
-
-    let knowledge: KnowledgeSearch | undefined;
-    if (driverCustomerIds.length > 0) {
-      knowledge = await this.safeKnowledge(() =>
-        this.tools.searchCompanyKnowledge(
-          {
-            query: 'cancelled pricing payment support',
-            customerIds: driverCustomerIds,
-            limit: 5,
-          },
-          viewer ?? {
-            role: 'restricted',
-            customerIds: request.value.permittedCustomerIds,
-          },
-        ),
-      );
-      evidence.push(...knowledge.hits.map((hit) => hit.evidence));
-      warnings.push(...knowledge.warnings);
-      if (knowledge.status !== 'ok')
-        warnings.push('knowledge_search_unavailable');
-    } else {
-      warnings.push('no_customer_loss_drivers');
-    }
-
-    const evidenceRoles = mrrRoles(
-      comparison.evidence,
-      movement.evidence,
-      customerMovements.evidence,
-      breakdown.evidence,
-      knowledge?.hits.map((hit) => hit.evidence) ?? [],
-    );
-    const record = freezeRecord({
-      investigationId: request.value.investigationId,
-      kind: 'mrr_decline',
-      month: request.value.month,
-      permittedCustomerIds: request.value.permittedCustomerIds,
-      plan,
-      status: 'completed',
-      evidenceIds: evidence.map((item) => item.evidenceId),
-      ...(evidenceRoles ? { evidenceRoles } : {}),
-      warnings: unique(warnings),
-      driverCustomerIds,
-    });
-    await this.store.finalize(record.investigationId, record, evidence);
-    return {
-      status: 'completed',
-      record,
-      warnings: record.warnings,
-      accessToken,
-    };
+    return result.status === 'invalid_request'
+      ? { ...result, warnings: [] }
+      : result;
   }
 
   async getInvestigation(
@@ -456,166 +316,6 @@ export class MrrDeclineInvestigationService {
       this.onStepFailure,
     );
   }
-
-  private async safeKnowledge(
-    call: () => Promise<KnowledgeSearch>,
-  ): Promise<KnowledgeSearch> {
-    try {
-      return await call();
-    } catch (error) {
-      this.onStepFailure?.('search_company_knowledge', error);
-      return {
-        status: 'invalid_request',
-        hits: [],
-        warnings: ['knowledge_search_unavailable'],
-      };
-    }
-  }
-
-  private async block(
-    request: Required<MrrDeclineInvestigationRequest>,
-    plan: InvestigationPlan,
-    result: ToolResult<unknown>,
-    warning: string,
-    accessToken: string,
-    priorEvidence: readonly InvestigationEvidence[] = [],
-    priorWarnings: readonly string[] = [],
-  ): Promise<MrrDeclineInvestigationResult> {
-    const record = freezeRecord({
-      investigationId: request.investigationId,
-      kind: 'mrr_decline',
-      month: request.month,
-      permittedCustomerIds: request.permittedCustomerIds,
-      plan,
-      status: 'blocked',
-      evidenceIds: [...priorEvidence, ...result.evidence].map(
-        (item) => item.evidenceId,
-      ),
-      warnings: unique([...priorWarnings, ...result.warnings, warning]),
-      driverCustomerIds: [],
-    });
-    await this.store.finalize(record.investigationId, record, [
-      ...priorEvidence,
-      ...result.evidence,
-    ]);
-    return {
-      status: 'blocked',
-      record,
-      warnings: record.warnings,
-      error: result.error,
-      accessToken,
-    };
-  }
-}
-
-function parseRequest(
-  input: unknown,
-):
-  | { ok: true; value: Required<MrrDeclineInvestigationRequest> }
-  | { ok: false; error: string } {
-  if (!isRecord(input))
-    return { ok: false, error: 'Request must be an object.' };
-  if (
-    !hasOnlyKeys(input, ['investigationId', 'month', 'permittedCustomerIds'])
-  ) {
-    return { ok: false, error: 'Request includes an unknown field.' };
-  }
-  if (
-    typeof input.investigationId !== 'string' ||
-    !/^[A-Za-z0-9_-]{1,100}$/u.test(input.investigationId)
-  ) {
-    return {
-      ok: false,
-      error: 'investigationId must be an opaque identifier.',
-    };
-  }
-  if (typeof input.month !== 'string' || !isCalendarMonth(input.month)) {
-    return { ok: false, error: 'month must be YYYY-MM-01.' };
-  }
-  if (
-    input.permittedCustomerIds !== undefined &&
-    (!Array.isArray(input.permittedCustomerIds) ||
-      input.permittedCustomerIds.length === 0 ||
-      input.permittedCustomerIds.length > 50 ||
-      new Set(input.permittedCustomerIds).size !==
-        input.permittedCustomerIds.length ||
-      input.permittedCustomerIds.some(
-        (value) => typeof value !== 'string' || value.trim() === '',
-      ))
-  ) {
-    return {
-      ok: false,
-      error: 'permittedCustomerIds must contain 1–50 unique customer IDs.',
-    };
-  }
-  return {
-    ok: true,
-    value: {
-      investigationId: input.investigationId,
-      month: input.month,
-      permittedCustomerIds:
-        input.permittedCustomerIds === undefined
-          ? []
-          : [...(input.permittedCustomerIds as string[])],
-    },
-  };
-}
-
-function createPlan(investigationId: string): InvestigationPlan {
-  return Object.freeze({
-    investigationId,
-    steps: Object.freeze<InvestigationPlan['steps']>([
-      'compare_mrr',
-      'get_mrr_movement',
-      'get_customer_mrr_movement',
-      'breakdown_mrr_by_plan',
-      'search_company_knowledge',
-    ]),
-    maximumToolCalls: 5,
-  });
-}
-
-function freezeRecord(record: InvestigationRecord): InvestigationRecord {
-  return Object.freeze({
-    ...record,
-    permittedCustomerIds: Object.freeze([...record.permittedCustomerIds]),
-    evidenceIds: Object.freeze([...record.evidenceIds]),
-    ...(record.evidenceRoles
-      ? { evidenceRoles: Object.freeze({ ...record.evidenceRoles }) }
-      : {}),
-    warnings: Object.freeze([...record.warnings]),
-    driverCustomerIds: Object.freeze([...record.driverCustomerIds]),
-  });
-}
-
-/** Names the evidence behind each part of an MRR answer, by the tool it came from. */
-function mrrRoles(
-  comparison: readonly InvestigationEvidence[],
-  movement: readonly InvestigationEvidence[],
-  customers: readonly InvestigationEvidence[],
-  breakdown: readonly InvestigationEvidence[],
-  documents: readonly InvestigationEvidence[],
-): MrrEvidenceRoles | undefined {
-  // Unlike the other tools, the MRR comparison returns the current query first.
-  const [current, previous, change] = comparison;
-  const reconciliation = comparisonRoles(movement);
-  const [customerMovement] = customers;
-  const [planBreakdown] = breakdown;
-  if (!current || !previous || !change || !reconciliation || !customerMovement)
-    return undefined;
-  return {
-    currentMrr: current.evidenceId,
-    previousMrr: previous.evidenceId,
-    change: change.evidenceId,
-    movement: reconciliation.calculation,
-    customerMovement: customerMovement.evidenceId,
-    ...(planBreakdown ? { planBreakdown: planBreakdown.evidenceId } : {}),
-    documents: documents.map((item) => item.evidenceId),
-  };
-}
-
-function unique(values: readonly string[]): readonly string[] {
-  return [...new Set(values)];
 }
 
 function sameScope(left: readonly string[], right: readonly string[]): boolean {

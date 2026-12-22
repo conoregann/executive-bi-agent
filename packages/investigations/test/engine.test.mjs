@@ -224,3 +224,113 @@ test('fields taken from the request are stored on completed and blocked records'
     assert.equal(record.topic, 'about child');
   }
 });
+
+const request = {
+  investigationId: 'first',
+  month: '2026-08-01',
+  permittedCustomerIds: ['cust_synthetic'],
+};
+
+function setupStart(run) {
+  const store = new InMemoryInvestigationStore();
+  const failures = [];
+  const tools = { synthetic: true };
+  const engine = new InvestigationEngine(tools, store, (step, error) =>
+    failures.push([step, error.message]),
+  );
+  const definition = {
+    kind: 'synthetic_investigation',
+    request: {
+      safeParse: (value) =>
+        value.month
+          ? { success: true, data: value }
+          : { success: false, error: { message: 'Invalid request.' } },
+    },
+    record: { parse: (value) => structuredClone(value) },
+    steps: ['first_step', 'second_step'],
+    maximumToolCalls: 2,
+    run,
+  };
+  return {
+    store,
+    failures,
+    tools,
+    start: (body = request) => engine.start(definition, body, 'viewer'),
+  };
+}
+
+test('a first investigation reserves its plan, then stores what its run returns', async () => {
+  const seen = [];
+  const { store, tools, start } = setupStart(async (context, input, viewer) => {
+    seen.push([context.tools, input, viewer, await store.get('first')]);
+    return {
+      status: 'completed',
+      evidence: items,
+      roles: { total: 'current' },
+      fields: { topic: 'synthetic' },
+      warnings: ['note'],
+    };
+  });
+  const result = await start();
+  const plan = {
+    investigationId: 'first',
+    steps: ['first_step', 'second_step'],
+    maximumToolCalls: 2,
+  };
+  const [[seenTools, input, viewer, reserved]] = seen;
+  assert.equal(seenTools, tools);
+  assert.deepEqual(input, request);
+  assert.equal(viewer, 'viewer');
+  assert.deepEqual(reserved.plan, plan);
+  assert.equal(reserved.record, undefined);
+  assert.equal(result.status, 'completed');
+  assert.deepEqual(result.record, {
+    ...request,
+    kind: 'synthetic_investigation',
+    plan,
+    topic: 'synthetic',
+    status: 'completed',
+    evidenceIds: ['previous', 'current', 'calculation'],
+    evidenceRoles: { total: 'current' },
+    warnings: ['note'],
+  });
+  const stored = await store.get('first');
+  assert.deepEqual(stored.record, result.record);
+  assert.deepEqual(stored.evidence, items);
+  assert.throws(() => result.record.warnings.push('other'), TypeError);
+
+  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.equal(seen.length, 1);
+});
+
+test('an invalid first request reserves nothing and runs nothing', async () => {
+  const { store, start } = setupStart(() => assert.fail('must not run'));
+  assert.deepEqual(await start({ investigationId: 'first' }), {
+    status: 'invalid_request',
+    error: 'Invalid request.',
+  });
+  assert.equal(await store.get('first'), undefined);
+});
+
+test('a first investigation can stop at a failing step and is stored as blocked', async () => {
+  const { store, failures, start } = setupStart(async ({ runStep }) => {
+    const step = await runStep(
+      'first_step',
+      () => Promise.reject(new Error('synthetic failure')),
+      'synthetic_warning',
+    );
+    return {
+      status: 'blocked',
+      evidence: step.evidence,
+      warnings: step.warnings,
+      error: 'Synthetic reason.',
+    };
+  });
+  const result = await start();
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.error, 'Synthetic reason.');
+  assert.deepEqual(result.record.warnings, ['synthetic_warning']);
+  assert.equal('evidenceRoles' in result.record, false);
+  assert.deepEqual(failures, [['first_step', 'synthetic failure']]);
+  assert.deepEqual((await store.get('first')).record, result.record);
+});
