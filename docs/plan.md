@@ -90,7 +90,7 @@ the overhaul; later phases depend on it.
       input, steps, and answer. Move one workflow per pull request:
   - [x] Churn
   - [x] Country
-  - [ ] Customer
+  - [x] Customer
   - [ ] MRR
   - [ ] Cross-source
 - [ ] **2.3 Link follow-ups to their parent.** Reference the parent's immutable

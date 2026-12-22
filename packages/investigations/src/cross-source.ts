@@ -21,7 +21,7 @@ import {
 import type { InvestigationModel } from '@executive-bi/ai';
 import type { InvestigationStore, StoredRecord } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './answer.js';
-import { synthesizeCustomerFollowUpAnswer } from './customer-answer.js';
+import { synthesizeCustomerFollowUpAnswer } from './customer.js';
 import { createHash, randomBytes } from 'node:crypto';
 import type { KnowledgeViewer, StepFailureReporter } from './index.js';
 

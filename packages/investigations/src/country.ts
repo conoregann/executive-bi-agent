@@ -24,10 +24,14 @@ export const countryFollowUp: FollowUpDefinition<
     record.kind === 'mrr_decline' &&
     synthesizeMrrDeclineAnswer(record, evidence).status === 'ok',
   request: countryFollowUpRequestSchema,
-  unsupported: ({ question }) =>
+  rejects: ({ question }) =>
     question === undefined || supportedQuestion.test(question)
       ? undefined
-      : 'Only “Break that down by country” or “Compare Germany with the UK” is supported. Use a new investigation for other periods, metrics or filters.',
+      : {
+          status: 'unsupported',
+          error:
+            'Only “Break that down by country” or “Compare Germany with the UK” is supported. Use a new investigation for other periods, metrics or filters.',
+        },
   record: countryFollowUpRecordSchema,
   steps: [
     'breakdown_mrr_by_country_previous',
@@ -35,7 +39,7 @@ export const countryFollowUp: FollowUpDefinition<
   ],
   maximumToolCalls: 2,
   tool: 'compare_country_mrr',
-  run: async (tools, parent) =>
+  run: async (tools, { record: parent }) =>
     tools.compareCountryMrr
       ? tools.compareCountryMrr({
           month: parent.month,

@@ -1,6 +1,7 @@
 import {
   customerCountryQueryEvidenceSchema,
   customerFollowUpRecordSchema,
+  customerFollowUpRequestSchema,
   customerFollowUpAnswerSchema,
   customerCountryContributionsSchema,
   countryFollowUpRecordSchema,
@@ -10,6 +11,112 @@ import {
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
 import { synthesizeCountryFollowUpAnswer } from './country.js';
+import type { FollowUpDefinition, InvestigationSource } from './engine.js';
+
+/** Names the customers behind one country's change in a country comparison. */
+export const customerFollowUp: FollowUpDefinition<
+  { investigationId: string; country: string | null },
+  CustomerFollowUpRecord
+> = {
+  kind: 'mrr_customer_follow_up',
+  // Unusable evidence in an accepted parent is stored as a blocked child.
+  acceptsParent: (record) => record.kind === 'mrr_country_follow_up',
+  request: customerFollowUpRequestSchema,
+  rejects: ({ country }, parent) => {
+    const answer = countryAnswer(parent);
+    return answer &&
+      !answer.comparison.rows.some((row) => row.country === country)
+      ? {
+          status: 'invalid_request',
+          error: 'Country must exist in the retained comparison.',
+        }
+      : undefined;
+  },
+  record: customerFollowUpRecordSchema,
+  fields: ({ country }) => ({ country }),
+  steps: ['get_customer_country_contributions'],
+  maximumToolCalls: 1,
+  tool: 'get_customer_country_contributions',
+  run: async (tools, parent, { country }) => {
+    const unavailable = (warning: string) => ({
+      status: 'data_unavailable' as const,
+      evidence: [],
+      warnings: [warning],
+    });
+    if (!countryAnswer(parent))
+      return unavailable('parent_evidence_unavailable');
+    const { month, permittedCustomerIds } = parent.record;
+    return tools.getCustomerCountryContributions
+      ? tools.getCustomerCountryContributions({
+          month,
+          country,
+          ...(permittedCustomerIds.length
+            ? { filters: { customerIds: permittedCustomerIds } }
+            : {}),
+        })
+      : unavailable('customer_contributions_unavailable');
+  },
+  fromParent: snapshotOf,
+  answer: synthesizeCustomerFollowUpAnswer,
+  blockedWarning: 'customer_contributions_unavailable_or_not_reconciled',
+};
+
+function countryAnswer({ record, evidence }: InvestigationSource) {
+  if (record.kind !== 'mrr_country_follow_up') return undefined;
+  const result = synthesizeCountryFollowUpAnswer(record, evidence);
+  return result.status === 'ok' ? result.answer : undefined;
+}
+
+/** Copies the country record and its evidence under local IDs and input links. */
+function snapshotOf({ record, evidence }: InvestigationSource) {
+  if (record.kind !== 'mrr_country_follow_up') return undefined;
+  const local = (id: unknown) => `country_${String(id)}`;
+  const copied = evidence.map((item) => ({
+    ...structuredClone(item),
+    evidenceId: local(item.evidenceId),
+    content: {
+      ...structuredClone(item.content),
+      ...(Array.isArray(item.content.inputEvidenceIds)
+        ? { inputEvidenceIds: item.content.inputEvidenceIds.map(local) }
+        : {}),
+    },
+  }));
+  const evidenceIds = copied.map((item) => item.evidenceId);
+  const now = new Date().toISOString();
+  const snapshot: InvestigationEvidence = {
+    evidenceId: 'country_snapshot',
+    type: 'calculation',
+    source: 'investigation_snapshot',
+    sourceRef: record.investigationId,
+    observedAt: record.month,
+    retrievedAt: now,
+    freshness: now,
+    integrity: 'valid',
+    scope: { parentInvestigationId: record.investigationId },
+    content: {
+      record: {
+        ...structuredClone(record),
+        evidenceIds,
+        ...(record.evidenceRoles
+          ? {
+              evidenceRoles: Object.fromEntries(
+                Object.entries(record.evidenceRoles).map(([role, id]) => [
+                  role,
+                  local(id),
+                ]),
+              ),
+            }
+          : {}),
+      },
+      formula: 'immutable country comparison snapshot',
+      inputEvidenceIds: evidenceIds,
+    },
+  };
+  return {
+    evidence: [...copied, snapshot],
+    roles: { parent: snapshot.evidenceId },
+  };
+}
 
 /** Reads only retained evidence and rejects changed values or provenance. */
 export function synthesizeCustomerFollowUpAnswer(

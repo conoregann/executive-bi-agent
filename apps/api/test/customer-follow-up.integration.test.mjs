@@ -342,3 +342,32 @@ test('synthetic customer tools run only after reservation; invalid parents and s
   assert.equal(await store.get('bad'), undefined);
   assert.equal(calls, 1);
 });
+
+test('synthetic unusable country evidence retains a blocked child without tools', async () => {
+  const { dependencies, store, country } = await setup();
+  const original = store.get.bind(store);
+  store.get = async (id) => {
+    const stored = await original(id);
+    if (id === 'country') stored.evidence[0].content.mrrEurCents = 1;
+    return stored;
+  };
+  const response = await child(
+    createMrrDeclineApi(dependencies, store),
+    country,
+  );
+  assert.equal(response.status, 422);
+  const { record } = await response.json();
+  assert.equal(record.status, 'blocked');
+  assert.equal(record.country, 'DE');
+  assert.equal('evidenceRoles' in record, false);
+  assert.deepEqual(record.warnings, [
+    'parent_evidence_unavailable',
+    'customer_contributions_unavailable_or_not_reconciled',
+  ]);
+  // Only the copied parent evidence and its snapshot: no metric tool ran.
+  const parent = await original('country');
+  assert.deepEqual(record.evidenceIds, [
+    ...parent.record.evidenceIds.map((id) => `country_${id}`),
+    'country_snapshot',
+  ]);
+});

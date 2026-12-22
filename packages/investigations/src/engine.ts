@@ -43,16 +43,21 @@ export interface FollowUpDefinition<
       | { success: true; data: Input }
       | { success: false; error: { message: string } };
   };
-  /** Explains why a well-formed request is outside this follow-up. */
-  unsupported?(input: Input): string | undefined;
+  /** Why this follow-up cannot serve a well-formed request, if it cannot. */
+  rejects?(
+    input: Input,
+    parent: InvestigationSource,
+  ): { status: 'invalid_request' | 'unsupported'; error: string } | undefined;
   record: { parse(record: unknown): Result };
+  /** Record fields that come from the request. */
+  fields?(input: Input): Readonly<Record<string, unknown>>;
   steps: Result['plan']['steps'];
   maximumToolCalls: Result['plan']['maximumToolCalls'];
   /** The tool that serves the steps, named when a failure is reported. */
   tool: string;
   run(
     tools: MrrDeclineTools,
-    parent: StoredRecord,
+    parent: InvestigationSource,
     input: Input,
   ): Promise<ToolResult<unknown>>;
   /** Parent evidence to store with the child, and the roles it fills. */
@@ -101,11 +106,11 @@ export class InvestigationEngine {
         status: 'invalid_request' as const,
         error: request.error.message,
       };
-    const unsupported = definition.unsupported?.(request.data);
-    if (unsupported)
-      return { status: 'unsupported' as const, error: unsupported };
+    const rejection = definition.rejects?.(request.data, parent);
+    if (rejection) return rejection;
     const { investigationId } = request.data;
     const base = {
+      ...definition.fields?.(request.data),
       investigationId,
       parentInvestigationId: parent.record.investigationId,
       kind: definition.kind,
@@ -128,7 +133,7 @@ export class InvestigationEngine {
 
     const copied = definition.fromParent?.(parent);
     const result = await this.runStep(definition.tool, () =>
-      definition.run(this.tools, parent.record, request.data),
+      definition.run(this.tools, parent, request.data),
     );
     const evidence = [...(copied?.evidence ?? []), ...result.evidence];
     const evidenceIds = evidence.map((item) => item.evidenceId);
