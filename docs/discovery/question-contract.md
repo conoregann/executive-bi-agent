@@ -20,7 +20,7 @@ with 1–1000 trimmed characters and the existing 16 KiB JSON limit. It returns
 `200` with a typed `resolved`, `clarification_required`, or `unsupported` result;
 malformed requests return `400`. A resolved result includes original trimmed
 wording, `metric: mrr`, a first-of-month `month`, `comparison: previous_period`,
-and `responseMode: investigation`. No record or access token is created.
+and `responseMode: investigation`. No record is created.
 
 Named months require an explicit year. “Last month” uses the server request-time
 UTC calendar, including year rollover. No active-investigation year is inferred.

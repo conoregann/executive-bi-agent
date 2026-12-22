@@ -324,7 +324,6 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
   const path = '/investigations/mrr-decline';
   await start('parent');
   const parent = await start('scoped', { permittedCustomerIds: ['cust_acme'] });
-  const token = parent.accessToken;
   await start('parent');
   await start('bad-month', { month: '2026-08-15' });
   await start('bad-field', { sql: 'SELECT 1' });
@@ -335,13 +334,10 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
   await send(path, { raw: JSON.stringify({ pad: 'x'.repeat(17_000) }) });
   await send(path);
   await send('/unknown');
-  for (const route of ['', '/answer', '/evidence/unknown']) {
-    await send(`/investigations/scoped${route}`);
-    await send(`/investigations/scoped${route}`, { token: 'x'.repeat(43) });
-    await send(`/investigations/unknown${route}`, { token });
-  }
-  await send('/investigations/scoped/evidence/unknown', { token });
-  await send('/investigations/scoped/answer', { method: 'POST', token });
+  for (const route of ['', '/answer', '/evidence/unknown'])
+    await send(`/investigations/unknown${route}`);
+  await send('/investigations/scoped/evidence/unknown');
+  await send('/investigations/scoped/answer', { method: 'POST' });
   await followUp(parent, 'follow-up-context', {
     month: '2026-08-01',
     permittedCustomerIds: ['cust_riviera'],
@@ -355,18 +351,13 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
       { investigationId: 'cross', question: CROSS_SOURCE },
     ],
   ]) {
-    await send(`/investigations/scoped/${route}`, { body });
-    await send(`/investigations/scoped/${route}`, {
-      body,
-      token: 'x'.repeat(43),
-    });
-    await send(`/investigations/scoped/${route}`, { token });
+    await send(`/investigations/scoped/${route}`);
     await followUp(parent, route, { ...body, month: '2026-07-01' });
   }
   store.get = async () => {
     throw new Error('synthetic storage failure with internal detail');
   };
-  await send('/investigations/scoped', { token });
+  await send('/investigations/scoped');
 });
 
 behavior(

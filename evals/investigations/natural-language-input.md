@@ -5,7 +5,7 @@ Executable coverage: API resolver/HTTP tests. The web uses structured inputs dir
 
 - **NL-01:** “Why did MRR fall in August 2026?” resolves to `2026-08-01`,
   MRR investigation, previous-period comparison. Resolution creates no record,
-  token, metric value, or evidence. Explicit `cust_acme` scope survives review
+  metric value, or evidence. Explicit `cust_acme` scope survives review
   and submission; the resulting synthetic answer includes inspectable citations.
 - **NL-02:** “Why did MRR fall in August?” asks for the year without execution.
   Invalid ISO months also require clarification.

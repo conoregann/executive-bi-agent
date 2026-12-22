@@ -34,14 +34,14 @@ test(
       assert.equal(await access.sessionUser(hash), id);
       const store = new PostgresInvestigationStore(client);
       const reserve = (investigationId, ownerId) =>
-        store.reserve({ investigationId }, 'a'.repeat(64), ownerId);
+        store.reserve({ investigationId }, ownerId);
       assert.equal(await reserve(id, id), true);
       assert.equal((await store.get(id)).ownerId, id);
       assert.equal(await reserve(id, id), false);
       // Saved before owners existed.
       await client.query(
-        "INSERT INTO app.investigations (investigation_id, plan, access_token_hash) VALUES ($1, '{}', $2)",
-        [`${id}_unowned`, 'a'.repeat(64)],
+        "INSERT INTO app.investigations (investigation_id, plan) VALUES ($1, '{}')",
+        [`${id}_unowned`],
       );
       assert.equal(await store.get(`${id}_unowned`), undefined);
       // Without its owner, the investigation is not saved either.

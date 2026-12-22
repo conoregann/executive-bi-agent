@@ -17,23 +17,19 @@ export class PostgresInvestigationStore implements InvestigationStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
 
   /** One statement, so an investigation is never saved without its owner. */
-  async reserve(
-    plan: StoredPlan,
-    accessTokenHash: string,
-    ownerId: string,
-  ): Promise<boolean> {
+  async reserve(plan: StoredPlan, ownerId: string): Promise<boolean> {
     const result = await this.pool.query(
       `WITH reserved AS (
-         INSERT INTO app.investigations (investigation_id, plan, access_token_hash)
-         VALUES ($1, $2::jsonb, $3)
+         INSERT INTO app.investigations (investigation_id, plan)
+         VALUES ($1, $2::jsonb)
          ON CONFLICT (investigation_id) DO NOTHING
          RETURNING investigation_id
        ), owned AS (
          INSERT INTO app.investigation_owners (investigation_id, user_id)
-         SELECT investigation_id, $4::text FROM reserved
+         SELECT investigation_id, $3::text FROM reserved
        )
        SELECT investigation_id FROM reserved`,
-      [plan.investigationId, JSON.stringify(plan), accessTokenHash, ownerId],
+      [plan.investigationId, JSON.stringify(plan), ownerId],
     );
     return result.rowCount === 1;
   }
@@ -65,7 +61,7 @@ export class PostgresInvestigationStore implements InvestigationStore {
   /** Investigations saved before owners existed are not found. */
   async get(investigationId: string): Promise<StoredInvestigation | undefined> {
     const result = await this.pool.query(
-      `SELECT plan, access_token_hash, record, evidence, user_id AS owner_id
+      `SELECT plan, record, evidence, user_id AS owner_id
        FROM app.investigations
        JOIN app.investigation_owners USING (investigation_id)
        WHERE investigation_id = $1`,
@@ -81,7 +77,6 @@ export class PostgresInvestigationStore implements InvestigationStore {
     const evidence = investigationEvidenceSchema.array().parse(row.evidence);
     return {
       plan,
-      accessTokenHash: String(row.access_token_hash),
       ownerId: String(row.owner_id),
       ...(record === undefined ? {} : { record }),
       evidence,

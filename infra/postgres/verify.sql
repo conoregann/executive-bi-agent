@@ -188,6 +188,13 @@ BEGIN
  OR to_regclass('app.investigation_owners') IS NULL THEN
   RAISE EXCEPTION 'User access tables are missing';
  END IF;
+ IF EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_schema = 'app' AND table_name = 'investigations'
+  AND column_name = 'access_token_hash'
+ ) THEN
+  RAISE EXCEPTION 'Investigation tokens remain; run pnpm db:migrate';
+ END IF;
  IF has_table_privilege('executive_bi_analytics', 'app.users', 'SELECT')
  OR has_table_privilege('executive_bi_analytics', 'app.sessions', 'SELECT') THEN
   RAISE EXCEPTION 'User access tables are exposed to PUBLIC';

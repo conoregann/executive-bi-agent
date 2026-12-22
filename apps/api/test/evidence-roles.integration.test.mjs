@@ -34,13 +34,12 @@ async function investigations({ restart = false } = {}) {
   let api = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const start = async (path, body, token) => {
+  const start = async (path, body) => {
     const response = await api.fetch(
       new Request(`http://api.test/v1/investigations/${path}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(body),
       }),
@@ -50,27 +49,23 @@ async function investigations({ restart = false } = {}) {
       api = signedIn(
         await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
       );
-    return (await response.json()).accessToken;
   };
-  const parent = await start('mrr-decline', {
+  await start('mrr-decline', {
     investigationId: 'parent',
     month: '2026-08-01',
   });
-  await start(
-    'parent/customer-churn-follow-ups',
-    { investigationId: 'churn', action: 'get_customer_churn_rate' },
-    parent,
-  );
-  const country = await start(
-    'parent/country-follow-ups',
-    { investigationId: 'country', action: 'breakdown_mrr_by_country' },
-    parent,
-  );
-  await start(
-    'country/customer-follow-ups',
-    { investigationId: 'accounts', country: 'DE' },
-    country,
-  );
+  await start('parent/customer-churn-follow-ups', {
+    investigationId: 'churn',
+    action: 'get_customer_churn_rate',
+  });
+  await start('parent/country-follow-ups', {
+    investigationId: 'country',
+    action: 'breakdown_mrr_by_country',
+  });
+  await start('country/customer-follow-ups', {
+    investigationId: 'accounts',
+    country: 'DE',
+  });
   return store;
 }
 

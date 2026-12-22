@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "cross",
@@ -124,7 +122,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 2>",
         "warnings": [
           "usage_coverage_stale",
           "Operational records and documents show reported context and correlations, not established causes.",
@@ -137,9 +134,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -192,9 +187,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -246,7 +239,7 @@
               "evidenceId": "ops_crm",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 7>",
+              "sourceRef": "<query 1>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -295,7 +288,7 @@
               "evidenceId": "ops_support",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 8>",
+              "sourceRef": "<query 2>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -335,7 +328,7 @@
               "evidenceId": "ops_usage",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 9>",
+              "sourceRef": "<query 3>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -723,9 +716,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_crm",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -737,7 +728,7 @@
           "evidenceId": "ops_crm",
           "type": "metric_query",
           "source": "synthetic_operational_records",
-          "sourceRef": "<query 7>",
+          "sourceRef": "<query 1>",
           "observedAt": "2026-08-01",
           "retrievedAt": "2026-09-02T09:00:00.000Z",
           "scope": {
@@ -789,9 +780,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_support",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -803,7 +792,7 @@
           "evidenceId": "ops_support",
           "type": "metric_query",
           "source": "synthetic_operational_records",
-          "sourceRef": "<query 8>",
+          "sourceRef": "<query 2>",
           "observedAt": "2026-08-01",
           "retrievedAt": "2026-09-02T09:00:00.000Z",
           "scope": {
@@ -846,9 +835,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_usage",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -860,7 +847,7 @@
           "evidenceId": "ops_usage",
           "type": "metric_query",
           "source": "synthetic_operational_records",
-          "sourceRef": "<query 9>",
+          "sourceRef": "<query 3>",
           "observedAt": "2026-08-01",
           "retrievedAt": "2026-09-02T09:00:00.000Z",
           "scope": {
@@ -955,9 +942,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/evidence/cross_doc_0",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1002,8 +987,7 @@
       "method": "POST",
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "cross",
@@ -1024,8 +1008,7 @@
       "method": "POST",
       "path": "/investigations/cross/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "wrong-parent",
@@ -1046,8 +1029,7 @@
       "method": "POST",
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "pricing",
@@ -1095,7 +1077,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 3>",
         "warnings": [
           "support_not_requested",
           "usage_not_requested",
@@ -1110,8 +1091,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "countries",
@@ -1151,7 +1131,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 4>",
         "warnings": []
       }
     }
@@ -1161,8 +1140,7 @@
       "method": "POST",
       "path": "/investigations/countries/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 4>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "customers",
@@ -1202,7 +1180,6 @@
           "warnings": [],
           "country": "DE"
         },
-        "accessToken": "<token 5>",
         "warnings": []
       }
     }
@@ -1212,8 +1189,7 @@
       "method": "POST",
       "path": "/investigations/customers/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 5>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "from-customers",
@@ -1259,7 +1235,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 6>",
         "warnings": [
           "crm_not_requested",
           "Operational records and documents show reported context and correlations, not established causes."
@@ -1271,9 +1246,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/from-customers",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1321,9 +1294,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/from-customers/answer",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1370,7 +1341,7 @@
               "evidenceId": "ops_support",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 10>",
+              "sourceRef": "<query 4>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -1407,7 +1378,7 @@
               "evidenceId": "ops_usage",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 11>",
+              "sourceRef": "<query 5>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -1593,9 +1564,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/from-customers/evidence/ops_support",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1607,7 +1576,7 @@
           "evidenceId": "ops_support",
           "type": "metric_query",
           "source": "synthetic_operational_records",
-          "sourceRef": "<query 10>",
+          "sourceRef": "<query 4>",
           "observedAt": "2026-08-01",
           "retrievedAt": "2026-09-02T09:00:00.000Z",
           "scope": {
@@ -1647,9 +1616,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/from-customers/evidence/ops_usage",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1661,7 +1628,7 @@
           "evidenceId": "ops_usage",
           "type": "metric_query",
           "source": "synthetic_operational_records",
-          "sourceRef": "<query 11>",
+          "sourceRef": "<query 5>",
           "observedAt": "2026-08-01",
           "retrievedAt": "2026-09-02T09:00:00.000Z",
           "scope": {

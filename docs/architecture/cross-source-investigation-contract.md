@@ -9,8 +9,8 @@ account-health score, or causal conclusion is exposed.
 
 ## Request and scope
 
-`POST /v1/investigations/:id/cross-source-follow-ups` requires the parent's bearer
-token and a new `investigationId`. Its strict `question` accepts:
+`POST /v1/investigations/:id/cross-source-follow-ups` requires ownership of
+the parent and a new `investigationId`. Its strict `question` accepts:
 
 - `Investigate revenue losses across sources`
 - `Did those accounts have support escalations or declining usage?`
@@ -19,7 +19,7 @@ token and a new `investigationId`. Its strict `question` accepts:
 Month and permissions inherit exactly. Operational customer scope narrows to the
 retained largest losses, at most five. Other questions and scope overrides are
 rejected before tools; changed scope requires a new investigation. Cross-source
-children cannot parent further investigations. Each child has its own token,
+children cannot parent further investigations. Each child has its own
 plan, terminal record and
 [link to its parent](evidence-contract.md#parent-evidence). Parent evidence cannot
 support a hypothesis. A user who may no longer read a parent document cannot read

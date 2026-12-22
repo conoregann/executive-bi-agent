@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -71,9 +70,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -133,9 +130,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/answer",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -316,9 +311,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -354,9 +347,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_2",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -392,9 +383,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/calculation_3",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -431,9 +420,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_4",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -469,9 +456,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_5",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -507,9 +492,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/calculation_6",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -553,9 +536,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_7",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -622,9 +603,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/metric_8",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -679,9 +658,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/all-customers/evidence/knowledge_1",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -725,8 +702,7 @@
       "method": "POST",
       "path": "/investigations/all-customers/follow-up-context",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "month": "2026-08-01",
@@ -812,7 +788,6 @@
             "cust_acme"
           ]
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -821,9 +796,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -884,9 +857,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1050,9 +1021,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_9",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1092,9 +1061,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_10",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1134,9 +1101,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/calculation_11",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1173,9 +1138,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_12",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1215,9 +1178,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_13",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1257,9 +1218,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/calculation_14",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1303,9 +1262,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_15",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1355,9 +1312,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/metric_16",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1403,9 +1358,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/one-customer/evidence/knowledge_2",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1448,8 +1401,7 @@
       "method": "POST",
       "path": "/investigations/one-customer/follow-up-context",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "month": "2026-08-01",
@@ -1574,7 +1526,6 @@
             "cust_nordic"
           ]
         },
-        "accessToken": "<token 3>",
         "warnings": [
           "no_matching_knowledge"
         ]
@@ -1585,9 +1536,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1645,9 +1594,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/answer",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1803,9 +1750,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_17",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1841,9 +1786,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_18",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1879,9 +1822,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/calculation_19",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1918,9 +1859,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_20",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1956,9 +1895,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_21",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1994,9 +1931,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/calculation_22",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -2040,9 +1975,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_23",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -2088,9 +2021,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/previous-month/evidence/metric_24",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,

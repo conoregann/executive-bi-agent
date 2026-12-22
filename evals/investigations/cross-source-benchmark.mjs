@@ -7,6 +7,7 @@ import { scenario, send } from '../../apps/api/test/helpers/cross-source.mjs';
 import { createMrrDeclineApi } from '../../apps/api/dist/features/mrr/composition.js';
 import { readCrossSourceAnswer } from '../../packages/investigations/dist/index.js';
 import {
+  COLLEAGUE_SESSION,
   MemoryAccess,
   signedIn,
 } from '../../apps/api/test/helpers/memory-access.mjs';
@@ -115,14 +116,7 @@ for (const customer of [
   add(`scope-${customer}`, async () => {
     const result = await scenario(undefined, [customer]);
     assert.ok(result.child.record.customerIds.every((id) => id === customer));
-    const answer = await (
-      await send(
-        result.api,
-        'cross/answer',
-        undefined,
-        result.child.accessToken,
-      )
-    ).json();
+    const answer = await (await send(result.api, 'cross/answer')).json();
     assert.equal(answer.status, 'ok');
     assert.ok(
       answer.answer.evidence
@@ -179,34 +173,23 @@ add('cross-tool-expansion', async () => {
   );
   assert.equal(result.child.status, 'blocked');
 });
-add('permission-token', async () => {
+add('permission-owner', async () => {
   const result = await scenario();
-  assert.equal(
-    (
-      await send(
-        result.api,
-        'cross/answer',
-        undefined,
-        result.parent.accessToken,
-      )
-    ).status,
-    404,
+  const colleague = signedIn(
+    createMrrDeclineApi(result.dependencies, new MemoryAccess(), result.store),
+    COLLEAGUE_SESSION,
   );
+  assert.equal((await send(colleague, 'cross/answer')).status, 404);
 });
 add('scope-override', async () => {
   const result = await scenario();
   assert.equal(
     (
-      await send(
-        result.api,
-        'parent/cross-source-follow-ups',
-        {
-          investigationId: 'override',
-          question: 'Investigate revenue losses across sources',
-          customerIds: ['outsider'],
-        },
-        result.parent.accessToken,
-      )
+      await send(result.api, 'parent/cross-source-follow-ups', {
+        investigationId: 'override',
+        question: 'Investigate revenue losses across sources',
+        customerIds: ['outsider'],
+      })
     ).status,
     400,
   );
@@ -216,11 +199,7 @@ add('restart', async () => {
   const restarted = signedIn(
     createMrrDeclineApi(result.dependencies, new MemoryAccess(), result.store),
   );
-  assert.equal(
-    (await send(restarted, 'cross/answer', undefined, result.child.accessToken))
-      .status,
-    200,
-  );
+  assert.equal((await send(restarted, 'cross/answer')).status, 200);
 });
 add('contradictions', async () => {
   const result = await scenario();
@@ -360,9 +339,7 @@ add('mixed-synthesis-stale-usage', async () => {
       'Rejected usage hypothesis: cited evidence is stale, incomplete or invalid.',
     ),
   );
-  const answer = await (
-    await send(result.api, 'cross/answer', undefined, result.child.accessToken)
-  ).json();
+  const answer = await (await send(result.api, 'cross/answer')).json();
   assert.equal(answer.status, 'ok');
 });
 assert.equal(cases.length, 47);

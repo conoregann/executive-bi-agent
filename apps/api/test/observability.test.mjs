@@ -62,11 +62,10 @@ const start = { investigationId: SECRET, month: '2026-08-01' };
 test('each request logs its ID, route template, status, and duration only', async (t) => {
   const { base, post, logged } = await serve(t, await api());
   const started = await post('/v1/investigations/mrr-decline', start);
-  const { accessToken, record } = await started.json();
-  const headers = { authorization: `Bearer ${accessToken}` };
+  const { record } = await started.json();
   const evidence = `/v1/investigations/${SECRET}/evidence/${record.evidenceIds[0]}`;
-  await fetch(base + evidence, { headers });
-  await fetch(`${base}/v1/investigations/${SECRET}/answer`, { headers });
+  await fetch(base + evidence);
+  await fetch(`${base}/v1/investigations/${SECRET}/answer`);
   await post('/v1/investigations/resolve-question', { question: SECRET });
   await fetch(`${base}/${SECRET}?token=${SECRET}`);
   const entries = await logged(5);
@@ -89,7 +88,7 @@ test('each request logs its ID, route template, status, and duration only', asyn
   assert.equal(new Set(entries.map((entry) => entry.requestId)).size, 5);
   assert.ok(entries.every((entry) => entry.durationMs >= 0));
   const text = JSON.stringify(entries);
-  assert.ok(!text.includes(SECRET) && !text.includes(accessToken));
+  assert.ok(!text.includes(SECRET));
 });
 
 test('an unexpected error is traceable without its message', async (t) => {
@@ -100,9 +99,7 @@ test('an unexpected error is traceable without its message', async (t) => {
     });
   };
   const { base, logged } = await serve(t, await api(store));
-  const response = await fetch(`${base}/v1/investigations/any`, {
-    headers: { authorization: `Bearer ${'x'.repeat(43)}` },
-  });
+  const response = await fetch(`${base}/v1/investigations/any`);
   assert.equal(response.status, 503);
   const [failure, request] = await logged(2);
   const requestId = response.headers.get('x-request-id');
@@ -158,16 +155,13 @@ test('source and model failures behind a partial answer are traceable', async (t
       },
     ),
   );
-  const parent = await (
-    await post('/v1/investigations/mrr-decline', start)
-  ).json();
+  await post('/v1/investigations/mrr-decline', start);
   const response = await post(
     `/v1/investigations/${SECRET}/cross-source-follow-ups`,
     {
       investigationId: 'cross',
       question: 'Investigate revenue losses across sources',
     },
-    { authorization: `Bearer ${parent.accessToken}` },
   );
   assert.equal(response.status, 201);
   await logged(4);
@@ -190,9 +184,7 @@ test('an operational query failure keeps its database code', async (t) => {
     t,
     signedIn(createMrrDeclineApi(dependencies, new MemoryAccess(), store)),
   );
-  const parent = await (
-    await source.post('/v1/investigations/mrr-decline', start)
-  ).json();
+  await source.post('/v1/investigations/mrr-decline', start);
   const { post, logged } = await serve(
     t,
     signedIn(
@@ -207,14 +199,10 @@ test('an operational query failure keeps its database code', async (t) => {
       ),
     ),
   );
-  await post(
-    `/v1/investigations/${SECRET}/cross-source-follow-ups`,
-    {
-      investigationId: 'cross',
-      question: 'What evidence supports a pricing-related explanation?',
-    },
-    { authorization: `Bearer ${parent.accessToken}` },
-  );
+  await post(`/v1/investigations/${SECRET}/cross-source-follow-ups`, {
+    investigationId: 'cross',
+    question: 'What evidence supports a pricing-related explanation?',
+  });
   const [failure] = await logged(3);
   assert.deepEqual(
     [failure.step, failure.error.code],

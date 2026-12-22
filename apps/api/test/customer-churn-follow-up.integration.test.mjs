@@ -8,19 +8,18 @@ import {
 import { InMemoryInvestigationStore } from '@executive-bi/investigations';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
-function request(path, token, body) {
+function request(path, body) {
   return new Request(`http://api.test/v1/investigations/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
 async function parent(api, id = 'parent', scope) {
   const response = await api.fetch(
-    request('mrr-decline', undefined, {
+    request('mrr-decline', {
       investigationId: id,
       month: '2026-08-01',
       ...(scope ? { permittedCustomerIds: scope } : {}),
@@ -30,26 +29,23 @@ async function parent(api, id = 'parent', scope) {
   return response.json();
 }
 
-test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence and isolated token', async () => {
+test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence', async () => {
   const store = new InMemoryInvestigationStore();
   const api = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const root = await parent(api);
+  await parent(api);
   const response = await api.fetch(
-    request('parent/customer-churn-follow-ups', root.accessToken, {
+    request('parent/customer-churn-follow-ups', {
       investigationId: 'churn',
       action: 'get_customer_churn_rate',
     }),
   );
   assert.equal(response.status, 201);
-  const child = await response.json();
   const restarted = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const answerResponse = await restarted.fetch(
-    request('churn/answer', child.accessToken),
-  );
+  const answerResponse = await restarted.fetch(request('churn/answer'));
   assert.equal(answerResponse.status, 200);
   const { answer } = await answerResponse.json();
   assert.deepEqual(answer.value, {
@@ -62,25 +58,10 @@ test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence an
   assert.equal(answer.sourceEvidenceIds.length, 3);
   for (const id of answer.sourceEvidenceIds)
     assert.equal(
-      (
-        await restarted.fetch(
-          request(`churn/evidence/${id}`, child.accessToken),
-        )
-      ).status,
+      (await restarted.fetch(request(`churn/evidence/${id}`))).status,
       200,
     );
-  assert.equal(
-    (await restarted.fetch(request('churn/answer', root.accessToken))).status,
-    404,
-  );
-  assert.equal(
-    (await restarted.fetch(request('parent/answer', child.accessToken))).status,
-    404,
-  );
-  assert.equal(
-    (await restarted.fetch(request('parent', root.accessToken))).status,
-    200,
-  );
+  assert.equal((await restarted.fetch(request('parent'))).status, 200);
 });
 
 test('synthetic churn follow-up inherits exact customer scope and rejects overrides before reservation', async () => {
@@ -88,20 +69,9 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
   const api = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const root = await parent(api, 'scoped', ['cust_acme', 'cust_london']);
-  for (const [token, body, status] of [
+  await parent(api, 'scoped', ['cust_acme', 'cust_london']);
+  for (const [body, status] of [
     [
-      undefined,
-      { investigationId: 'unauthorized', action: 'get_customer_churn_rate' },
-      401,
-    ],
-    [
-      'x'.repeat(43),
-      { investigationId: 'wrong-token', action: 'get_customer_churn_rate' },
-      404,
-    ],
-    [
-      root.accessToken,
       {
         investigationId: 'override',
         action: 'get_customer_churn_rate',
@@ -110,7 +80,6 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
       400,
     ],
     [
-      root.accessToken,
       {
         investigationId: 'override-scope',
         action: 'get_customer_churn_rate',
@@ -120,17 +89,14 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
     ],
   ]) {
     assert.equal(
-      (
-        await api.fetch(
-          request('scoped/customer-churn-follow-ups', token, body),
-        )
-      ).status,
+      (await api.fetch(request('scoped/customer-churn-follow-ups', body)))
+        .status,
       status,
     );
     assert.equal(await store.get(body.investigationId), undefined);
   }
   const response = await api.fetch(
-    request('scoped/customer-churn-follow-ups', root.accessToken, {
+    request('scoped/customer-churn-follow-ups', {
       investigationId: 'scoped-churn',
       action: 'get_customer_churn_rate',
     }),
@@ -142,7 +108,7 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
     'cust_london',
   ]);
   const { answer } = await (
-    await api.fetch(request('scoped-churn/answer', child.accessToken))
+    await api.fetch(request('scoped-churn/answer'))
   ).json();
   assert.equal(answer.value.startingCustomers, 2);
   assert.equal(answer.value.churnedCustomers, 1);
@@ -162,10 +128,7 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
     }
     return stored;
   };
-  assert.equal(
-    (await api.fetch(request('scoped-churn/answer', child.accessToken))).status,
-    422,
-  );
+  assert.equal((await api.fetch(request('scoped-churn/answer'))).status, 422);
 });
 
 test('synthetic retained churn evidence tampering blocks answers', async () => {
@@ -173,10 +136,10 @@ test('synthetic retained churn evidence tampering blocks answers', async () => {
   const api = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const root = await parent(api);
-  const child = await (
+  await parent(api);
+  await (
     await api.fetch(
-      request('parent/customer-churn-follow-ups', root.accessToken, {
+      request('parent/customer-churn-follow-ups', {
         investigationId: 'churn',
         action: 'get_customer_churn_rate',
       }),
@@ -205,10 +168,7 @@ test('synthetic retained churn evidence tampering blocks answers', async () => {
       if (id === 'churn') mutation(stored);
       return stored;
     };
-    assert.equal(
-      (await api.fetch(request('churn/answer', child.accessToken))).status,
-      422,
-    );
+    assert.equal((await api.fetch(request('churn/answer'))).status, 422);
   }
 });
 
@@ -218,7 +178,7 @@ test('synthetic unavailable monthly snapshot retains a blocked churn child', asy
   const api = signedIn(
     createMrrDeclineApi(dependencies, new MemoryAccess(), store),
   );
-  const root = await parent(api);
+  await parent(api);
   const snapshot = structuredClone(dependencies.snapshot);
   snapshot.rows = snapshot.rows.filter((row) => row.month !== '2026-07-01');
   snapshot.coverage = snapshot.coverage.filter(
@@ -232,7 +192,7 @@ test('synthetic unavailable monthly snapshot retains a blocked churn child', asy
     ),
   );
   const response = await changed.fetch(
-    request('parent/customer-churn-follow-ups', root.accessToken, {
+    request('parent/customer-churn-follow-ups', {
       investigationId: 'blocked-churn',
       action: 'get_customer_churn_rate',
     }),
@@ -240,13 +200,6 @@ test('synthetic unavailable monthly snapshot retains a blocked churn child', asy
   assert.equal(response.status, 422);
   const child = await response.json();
   assert.equal(child.status, 'blocked');
-  assert.equal(
-    (await api.fetch(request('blocked-churn/answer', child.accessToken)))
-      .status,
-    422,
-  );
-  assert.equal(
-    (await api.fetch(request('blocked-churn', child.accessToken))).status,
-    200,
-  );
+  assert.equal((await api.fetch(request('blocked-churn/answer'))).status, 422);
+  assert.equal((await api.fetch(request('blocked-churn'))).status, 200);
 });

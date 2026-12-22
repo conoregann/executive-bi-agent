@@ -94,7 +94,6 @@
             "cust_acme"
           ]
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -105,7 +104,6 @@
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
         "content-type": "application/json",
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       },
       "body": {
@@ -157,7 +155,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 3>",
         "warnings": [
           "Operational records and documents show reported context and correlations, not established causes.",
           "CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context."
@@ -171,7 +168,6 @@
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
         "content-type": "application/json",
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       },
       "body": {
@@ -220,7 +216,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 4>",
         "warnings": [
           "crm_not_requested",
           "Operational records and documents show reported context and correlations, not established causes."
@@ -233,7 +228,6 @@
       "method": "GET",
       "path": "/investigations/parent",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -297,7 +291,6 @@
       "method": "GET",
       "path": "/investigations/parent/answer",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -464,7 +457,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_1",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -507,7 +499,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_2",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -550,7 +541,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/calculation_3",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -590,7 +580,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_4",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -633,7 +622,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_5",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -676,7 +664,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/calculation_6",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -723,7 +710,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_7",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -776,7 +762,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_8",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -825,7 +810,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/knowledge_1",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -870,7 +854,6 @@
       "method": "GET",
       "path": "/investigations/parent",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -889,7 +872,6 @@
       "method": "GET",
       "path": "/investigations/parent/answer",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -908,7 +890,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_1",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -927,7 +908,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_2",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -946,7 +926,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/calculation_3",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -965,7 +944,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_4",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -984,7 +962,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_5",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1003,7 +980,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/calculation_6",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1022,7 +998,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_7",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1041,7 +1016,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_8",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1060,7 +1034,6 @@
       "method": "GET",
       "path": "/investigations/parent/evidence/knowledge_1",
       "headers": {
-        "authorization": "Bearer <token 2>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1079,7 +1052,6 @@
       "method": "GET",
       "path": "/investigations/cross",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1098,7 +1070,6 @@
       "method": "GET",
       "path": "/investigations/cross/answer",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1117,7 +1088,6 @@
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_crm",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1136,7 +1106,6 @@
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_support",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1155,7 +1124,6 @@
       "method": "GET",
       "path": "/investigations/cross/evidence/ops_usage",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1174,7 +1142,6 @@
       "method": "GET",
       "path": "/investigations/cross/evidence/cross_doc_0",
       "headers": {
-        "authorization": "Bearer <token 3>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1193,7 +1160,6 @@
       "method": "GET",
       "path": "/investigations/support",
       "headers": {
-        "authorization": "Bearer <token 4>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1212,7 +1178,6 @@
       "method": "GET",
       "path": "/investigations/support/answer",
       "headers": {
-        "authorization": "Bearer <token 4>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1231,7 +1196,6 @@
       "method": "GET",
       "path": "/investigations/support/evidence/ops_support",
       "headers": {
-        "authorization": "Bearer <token 4>",
         "x-session-token": "<token 1>"
       }
     },
@@ -1250,7 +1214,6 @@
       "method": "GET",
       "path": "/investigations/support/evidence/ops_usage",
       "headers": {
-        "authorization": "Bearer <token 4>",
         "x-session-token": "<token 1>"
       }
     },

@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from 'node:crypto';
 import type {
   ComparisonEvidenceRoles,
   InvestigationEvidence,
@@ -260,14 +259,7 @@ export class InvestigationEngine {
     ownerId: string,
     run: () => Promise<InvestigationOutcome>,
   ) {
-    const accessToken = randomBytes(32).toString('base64url');
-    if (
-      !(await this.store.reserve(
-        base.plan as Result['plan'],
-        hashToken(accessToken),
-        ownerId,
-      ))
-    )
+    if (!(await this.store.reserve(base.plan as Result['plan'], ownerId)))
       return { status: 'conflict' as const };
     const outcome = await run();
     const record = recordOf(schema, base, outcome);
@@ -276,7 +268,6 @@ export class InvestigationEngine {
     return {
       status: record.status,
       record,
-      accessToken,
       warnings: record.warnings,
       ...(outcome.error === undefined ? {} : { error: outcome.error }),
     };
@@ -377,10 +368,6 @@ export function isUsable<T>(
     result.value !== undefined &&
     result.evidence.every((evidence) => evidence.integrity !== 'invalid')
   );
-}
-
-export function hashToken(token: string): string {
-  return createHash('sha256').update(token).digest('hex');
 }
 
 function deepFreeze(value: object): void {

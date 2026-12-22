@@ -6,7 +6,11 @@ import {
 } from '../dist/index.js';
 import { hashPassword, tokenHash } from '../dist/access.js';
 import { InMemoryInvestigationStore } from '../../../packages/investigations/dist/index.js';
-import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
+import {
+  COLLEAGUE_SESSION,
+  MemoryAccess,
+  signedIn,
+} from './helpers/memory-access.mjs';
 
 const base = 'http://api.test/v1';
 const json = (url, body, headers = {}) =>
@@ -15,12 +19,12 @@ const json = (url, body, headers = {}) =>
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
-const get = (url, session, token) =>
+const get = (url, session) =>
   new Request(base + url, {
-    headers: { 'x-session-token': session, authorization: `Bearer ${token}` },
+    headers: { 'x-session-token': session },
   });
 
-test('identity scope survives omitted filters, changed IDs, token replay, follow-ups and revocation', async () => {
+test('identity scope survives omitted filters, changed IDs, follow-ups and revocation', async () => {
   const access = new MemoryAccess(await hashPassword('synthetic-password'));
   const store = new InMemoryInvestigationStore();
   // The owner must be saved with the ID, before any tool can fail.
@@ -84,22 +88,12 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
   const body = await started.json();
   assert.deepEqual(body.record.permittedCustomerIds, ['cust_acme']);
   const path = '/investigations/alice-scope';
-  assert.equal(
-    (await api.fetch(get(path + '/answer', alice, body.accessToken))).status,
-    200,
-  );
-  assert.equal(
-    (await api.fetch(get(path + '/answer', bob, body.accessToken))).status,
-    404,
-  );
+  assert.equal((await api.fetch(get(path + '/answer', alice))).status, 200);
+  assert.equal((await api.fetch(get(path + '/answer', bob))).status, 404);
   assert.equal(
     (
       await api.fetch(
-        get(
-          path + '/evidence/' + body.record.evidenceIds[0],
-          bob,
-          body.accessToken,
-        ),
+        get(path + '/evidence/' + body.record.evidenceIds[0], bob),
       )
     ).status,
     404,
@@ -112,7 +106,6 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
           headers: {
             'content-type': 'application/json',
             'x-session-token': bob,
-            authorization: `Bearer ${body.accessToken}`,
           },
           body: JSON.stringify({
             investigationId: 'stolen-child',
@@ -130,7 +123,6 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
       headers: {
         'content-type': 'application/json',
         'x-session-token': alice,
-        authorization: `Bearer ${body.accessToken}`,
       },
       body: JSON.stringify({
         investigationId: 'alice-child',
@@ -139,30 +131,19 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
     }),
   );
   assert.equal(child.status, 201);
-  const childBody = await child.json();
   assert.deepEqual(Object.fromEntries(reserved), {
     'alice-scope': 'alice',
     'alice-child': 'alice',
   });
   assert.equal(
-    (
-      await api.fetch(
-        get('/investigations/alice-child/answer', alice, childBody.accessToken),
-      )
-    ).status,
+    (await api.fetch(get('/investigations/alice-child/answer', alice))).status,
     200,
   );
   access.users.get('alice').customerIds = [];
-  assert.equal(
-    (await api.fetch(get(path + '/answer', alice, body.accessToken))).status,
-    404,
-  );
+  assert.equal((await api.fetch(get(path + '/answer', alice))).status, 404);
   access.users.get('alice').customerIds = ['cust_acme'];
   access.users.get('alice').active = false;
-  assert.equal(
-    (await api.fetch(get(path + '/answer', alice, body.accessToken))).status,
-    401,
-  );
+  assert.equal((await api.fetch(get(path + '/answer', alice))).status, 401);
   assert.equal(await access.sessionUser(tokenHash(alice)), 'alice');
 });
 
@@ -211,7 +192,7 @@ test('retained admin document evidence is hidden after a role downgrade', async 
   let evidencePath;
   for (const id of body.record.evidenceIds) {
     const path = `/investigations/admin-document/evidence/${id}`;
-    const citation = await api.fetch(get(path, session, body.accessToken));
+    const citation = await api.fetch(get(path, session));
     if (
       (await citation.json()).evidence.scope.documentAccess?.audience ===
       'admin'
@@ -220,16 +201,10 @@ test('retained admin document evidence is hidden after a role downgrade', async 
   }
   assert.ok(evidencePath, 'admin document was retained');
   access.users.get('alice').role = 'restricted';
+  assert.equal((await api.fetch(get(evidencePath, session))).status, 404);
   assert.equal(
-    (await api.fetch(get(evidencePath, session, body.accessToken))).status,
-    404,
-  );
-  assert.equal(
-    (
-      await api.fetch(
-        get('/investigations/admin-document/answer', session, body.accessToken),
-      )
-    ).status,
+    (await api.fetch(get('/investigations/admin-document/answer', session)))
+      .status,
     404,
   );
 });
@@ -262,18 +237,14 @@ test('retained citations fail closed after the source document is reclassified',
     ),
   );
   assert.equal(started.status, 201);
-  const { accessToken, record } = await started.json();
+  const { record } = await started.json();
   assert.ok(record.evidenceIds.some((id) => id.startsWith('knowledge_')));
   const documentIds = [];
   for (const id of record.evidenceIds.filter((id) =>
     id.startsWith('knowledge_'),
   )) {
     const citation = await api.fetch(
-      get(
-        `/investigations/reclassified-document/evidence/${id}`,
-        session,
-        accessToken,
-      ),
+      get(`/investigations/reclassified-document/evidence/${id}`, session),
     );
     documentIds.push((await citation.json()).evidence.scope.documentId);
   }
@@ -282,11 +253,7 @@ test('retained citations fail closed after the source document is reclassified',
     JSON.stringify(documentIds),
   );
   access.users.get('alice').role = 'restricted';
-  const answer = get(
-    '/investigations/reclassified-document/answer',
-    session,
-    accessToken,
-  );
+  const answer = get('/investigations/reclassified-document/answer', session);
   assert.equal((await api.fetch(answer)).status, 200);
   const reclassified = createMrrDeclineApi(
     {
@@ -303,7 +270,7 @@ test('retained citations fail closed after the source document is reclassified',
   assert.equal((await reclassified.fetch(answer)).status, 404);
 });
 
-test('every investigation route requires a session', async () => {
+test('every investigation route requires a session, and every stored one its owner', async () => {
   const store = new InMemoryInvestigationStore();
   const access = new MemoryAccess();
   const api = createMrrDeclineApi(
@@ -312,35 +279,53 @@ test('every investigation route requires a session', async () => {
     store,
   );
   const start = { investigationId: 'parent', month: '2026-08-01' };
-  const { accessToken, record } = await (
+  const { record } = await (
     await signedIn(api).fetch(json('/investigations/mrr-decline', start))
   ).json();
-  const authorization = `Bearer ${accessToken}`;
   const path = '/investigations/parent';
   const child = { investigationId: 'child' };
-  const requests = [
-    json('/investigations/mrr-decline', child),
-    json('/investigations/resolve-question', { question: 'Why?' }),
-    ...['', '/answer', `/evidence/${record.evidenceIds[0]}`].map(
-      (route) =>
-        new Request(base + path + route, { headers: { authorization } }),
-    ),
-    ...[
+  const evidence = `/evidence/${record.evidenceIds[0]}`;
+  const reads = ['', '/answer', evidence].map(
+    (route) => () => new Request(base + path + route),
+  );
+  const followUps = [
+    [
       'follow-up-context',
-      'country-follow-ups',
-      'customer-follow-ups',
+      { month: '2026-08-01', permittedCustomerIds: ['cust_acme'] },
+    ],
+    ['country-follow-ups', { ...child, action: 'breakdown_mrr_by_country' }],
+    ['customer-follow-ups', { ...child, country: 'DE' }],
+    [
       'customer-churn-follow-ups',
+      { ...child, action: 'get_customer_churn_rate' },
+    ],
+    [
       'cross-source-follow-ups',
-    ].map((route) => json(`${path}/${route}`, child, { authorization })),
-  ];
-  for (const request of requests) {
-    const response = await api.fetch(request);
-    assert.equal(response.status, 401, request.url);
-    assert.equal(
-      (await response.json()).error,
-      'Valid user session required.',
-      request.url,
-    );
+      { ...child, question: 'Investigate revenue losses across sources' },
+    ],
+  ].map(
+    ([route, body]) =>
+      () =>
+        json(`${path}/${route}`, body),
+  );
+  for (const request of [
+    () => json('/investigations/mrr-decline', { ...start, ...child }),
+    () => json('/investigations/resolve-question', { question: 'Why?' }),
+    ...reads,
+    ...followUps,
+  ]) {
+    const response = await api.fetch(request());
+    assert.equal(response.status, 401, request().url);
+    assert.equal((await response.json()).error, 'Valid user session required.');
   }
+  // A colleague with the same grants still cannot open or continue it.
+  for (const request of [...reads, ...followUps]) {
+    const { url } = request();
+    const response = await signedIn(api, COLLEAGUE_SESSION).fetch(request());
+    assert.equal(response.status, 404, url);
+    assert.equal((await response.json()).error, 'Resource not found.', url);
+  }
+  for (const request of reads)
+    assert.equal((await signedIn(api).fetch(request())).status, 200);
   assert.equal(await store.get('child'), undefined);
 });

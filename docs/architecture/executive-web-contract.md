@@ -46,7 +46,7 @@ freshness, integrity, and supporting content. Retrieved document excerpts use a
 safe Markdown subset; raw HTML is never interpreted, and a copy control places
 the verbatim Markdown excerpt on the clipboard.
 
-A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. Session and investigation bearer tokens live only in page memory. They never enter URLs or browser
+A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. The session token lives only in page memory. It never enters URLs or browser
 storage. Reloading and sign-out clear access and recent history. The sidebar provides
 searchable history for the latest 20 completed investigations in the current
 page session. Reopening restores the retained answer, completed follow-up results,
@@ -97,15 +97,14 @@ scrollable table of signed country-total changes (largest loss first), previous
 MRR, and current MRR. Missing dimensions show an explicit
 unassigned-country row and limitation. Row and total citations open the child's
 retained calculation; its input queries and the linked parent totals are also
-inspectable. Separate page-memory tokens protect parent and child citations.
-The parent answer and trail remain visible and unchanged. Reload clears child access with parent access; a new submission retains completed
+inspectable. The parent answer and trail remain visible and unchanged. Reload clears child access with parent access; a new submission retains completed
 children only inside their parent session-history entry; server records remain retained.
 Country migration is explicitly distinguished from churn and acquisition.
 
 ### Customer drill-down
 
 Each retained country row offers a keyboard-operable “Show accounts” action.
-It uses the country child's token and inherited scope. The result shows the
+It uses the country child's inherited scope. The result shows the
 five largest negative customer contributions with prior/current MRR and signed
 change, aggregate positive offsets, remaining net movement and country totals.
 Every numerical group has an authenticated citation; full customer rows and
@@ -114,9 +113,9 @@ and the absence of business-cause evidence. Empty losses have an explicit state.
 
 Loading, blocked records and service failures are announced and permit retry.
 Blocked children expose their retained identifier without numerical claims.
-Tokens stay in separate page-memory references. A new country comparison clears the active customer result. A new investigation
+A new country comparison clears the active customer result. A new investigation
 keeps completed customer results with its history entry; reload clears all access; stored server
-results remain available through their token-protected routes after restart.
+results remain available to their owner after restart.
 
 ### Cross-source context
 
@@ -127,8 +126,7 @@ drill-down when present, otherwise the initial MRR investigation. Busy status
 and the retained approved plan identify the contextual investigation; execution
 remains synchronous without streaming. CRM, support and usage sections show source
 records, deterministic active-user deltas, coverage and freshness, document
-excerpts, tentative model hypotheses and explicit limitations. Each contextual
-child has a separate evidence token. Parent answers remain visible. See the
+excerpts, tentative model hypotheses and explicit limitations. Parent answers remain visible. See the
 [cross-source contract](cross-source-investigation-contract.md).
 The cross-source result explains the model's limited role: it may propose
 approved context sources and tentative evidence-linked hypotheses, while the

@@ -35,7 +35,6 @@ test('accepts only the narrow MRR-decline request shape', () => {
 test('requires a retained investigation record for terminal API results', () => {
   const parsed = mrrDeclineResponseSchema.safeParse({
     status: 'completed',
-    accessToken: 'a'.repeat(43),
     record: {
       investigationId: 'august-decline',
       kind: 'mrr_decline',

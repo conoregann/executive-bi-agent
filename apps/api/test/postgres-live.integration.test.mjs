@@ -83,13 +83,10 @@ test(
           }),
         }),
       );
-      const fixtureCreated = await fixtureResponse.json();
+      assert.equal(fixtureResponse.status, 201);
       const fixtureAnswer = await fixture.fetch(
         new Request(
           `http://api.test/v1/investigations/${investigationId}/answer`,
-          {
-            headers: { authorization: `Bearer ${fixtureCreated.accessToken}` },
-          },
         ),
       );
       const created = await response.json();
@@ -100,17 +97,13 @@ test(
           user.access,
         ),
       );
-      const headers = { authorization: `Bearer ${created.accessToken}` };
       const detail = await second.fetch(
-        new Request(`http://api.test/v1/investigations/${investigationId}`, {
-          headers,
-        }),
+        new Request(`http://api.test/v1/investigations/${investigationId}`),
       );
       assert.equal(detail.status, 200);
       assert.deepEqual((await detail.json()).record, created.record);
       const answerRequest = new Request(
         `http://api.test/v1/investigations/${investigationId}/answer`,
-        { headers },
       );
       const originalAnswer = await first.fetch(answerRequest.clone());
       const retainedAnswer = await second.fetch(answerRequest);
@@ -127,7 +120,6 @@ test(
       const chartEvidence = await second.fetch(
         new Request(
           `http://api.test/v1/investigations/${investigationId}/evidence/${retainedBody.answer.chart.sourceEvidenceId}`,
-          { headers },
         ),
       );
       assert.equal(chartEvidence.status, 200);
@@ -138,7 +130,6 @@ test(
       const evidence = await second.fetch(
         new Request(
           `http://api.test/v1/investigations/${investigationId}/evidence/${created.record.evidenceIds[0]}`,
-          { headers },
         ),
       );
       assert.equal(evidence.status, 200);
@@ -148,17 +139,6 @@ test(
         created.record.evidenceIds[0],
       );
       assert.equal(evidenceBody.evidence.freshness, '2026-09-01T08:00:00Z');
-      assert.equal(
-        (
-          await second.fetch(
-            new Request(
-              `http://api.test/v1/investigations/${investigationId}`,
-              { headers: { authorization: `Bearer ${'x'.repeat(43)}` } },
-            ),
-          )
-        ).status,
-        404,
-      );
     } finally {
       await user.remove([investigationId]);
       await analyticsPool.end();
@@ -181,12 +161,11 @@ test(
     });
     const parentId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const childId = `synthetic_${randomUUID().replaceAll('-', '')}`;
-    const request = (id, token, body) =>
+    const request = (id, body) =>
       new Request(`http://api.test/v1/investigations/${id}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
@@ -200,7 +179,7 @@ test(
         ),
       );
       const created = await first.fetch(
-        request('mrr-decline', undefined, {
+        request('mrr-decline', {
           investigationId: parentId,
           month: '2026-08-01',
           permittedCustomerIds: ['cust_acme'],
@@ -209,15 +188,14 @@ test(
       assert.equal(created.status, 201);
       const parent = await created.json();
       const followResponse = await first.fetch(
-        request(`${parentId}/country-follow-ups`, parent.accessToken, {
+        request(`${parentId}/country-follow-ups`, {
           investigationId: childId,
           action: 'breakdown_mrr_by_country',
         }),
       );
       assert.equal(followResponse.status, 201);
-      const follow = await followResponse.json();
       const original = await (
-        await first.fetch(request(`${childId}/answer`, follow.accessToken))
+        await first.fetch(request(`${childId}/answer`))
       ).json();
       const second = user.signedIn(
         await createPostgresMrrDeclineApi(
@@ -226,34 +204,19 @@ test(
           user.access,
         ),
       );
-      const retained = await second.fetch(
-        request(`${childId}/answer`, follow.accessToken),
-      );
+      const retained = await second.fetch(request(`${childId}/answer`));
       assert.equal(retained.status, 200);
       assert.deepEqual(await retained.json(), original);
       assert.equal(original.answer.comparison.mrrChangeEurCents, -240000);
       assert.deepEqual(original.answer.permittedCustomerIds, ['cust_acme']);
       for (const id of original.answer.sourceEvidenceIds)
         assert.equal(
-          (
-            await second.fetch(
-              request(`${childId}/evidence/${id}`, follow.accessToken),
-            )
-          ).status,
+          (await second.fetch(request(`${childId}/evidence/${id}`))).status,
           200,
         );
       assert.deepEqual(
-        (
-          await (
-            await second.fetch(request(parentId, parent.accessToken))
-          ).json()
-        ).record,
+        (await (await second.fetch(request(parentId))).json()).record,
         parent.record,
-      );
-      assert.equal(
-        (await second.fetch(request(`${childId}/answer`, parent.accessToken)))
-          .status,
-        404,
       );
     } finally {
       await user.remove([parentId, childId]);
@@ -278,12 +241,11 @@ test(
     const parentId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const countryId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const childId = `synthetic_${randomUUID().replaceAll('-', '')}`;
-    const request = (id, token, body) =>
+    const request = (id, body) =>
       new Request(`http://api.test/v1/investigations/${id}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
@@ -297,7 +259,7 @@ test(
         ),
       );
       const created = await first.fetch(
-        request('mrr-decline', undefined, {
+        request('mrr-decline', {
           investigationId: parentId,
           month: '2026-08-01',
           permittedCustomerIds: ['cust_acme'],
@@ -306,23 +268,21 @@ test(
       assert.equal(created.status, 201);
       const parent = await created.json();
       const followResponse = await first.fetch(
-        request(`${parentId}/country-follow-ups`, parent.accessToken, {
+        request(`${parentId}/country-follow-ups`, {
           investigationId: countryId,
           action: 'breakdown_mrr_by_country',
         }),
       );
       assert.equal(followResponse.status, 201);
-      const country = await followResponse.json();
       const accounts = await first.fetch(
-        request(`${countryId}/customer-follow-ups`, country.accessToken, {
+        request(`${countryId}/customer-follow-ups`, {
           investigationId: childId,
           country: 'DE',
         }),
       );
       assert.equal(accounts.status, 201);
-      const follow = await accounts.json();
       const original = await (
-        await first.fetch(request(`${childId}/answer`, follow.accessToken))
+        await first.fetch(request(`${childId}/answer`))
       ).json();
       const second = user.signedIn(
         await createPostgresMrrDeclineApi(
@@ -335,34 +295,19 @@ test(
           user.access,
         ),
       );
-      const retained = await second.fetch(
-        request(`${childId}/answer`, follow.accessToken),
-      );
+      const retained = await second.fetch(request(`${childId}/answer`));
       assert.equal(retained.status, 200);
       assert.deepEqual(await retained.json(), original);
       assert.equal(original.answer.contributions.mrrChangeEurCents, -240000);
       assert.deepEqual(original.answer.permittedCustomerIds, ['cust_acme']);
       for (const id of original.answer.sourceEvidenceIds)
         assert.equal(
-          (
-            await second.fetch(
-              request(`${childId}/evidence/${id}`, follow.accessToken),
-            )
-          ).status,
+          (await second.fetch(request(`${childId}/evidence/${id}`))).status,
           200,
         );
       assert.deepEqual(
-        (
-          await (
-            await second.fetch(request(parentId, parent.accessToken))
-          ).json()
-        ).record,
+        (await (await second.fetch(request(parentId))).json()).record,
         parent.record,
-      );
-      assert.equal(
-        (await second.fetch(request(`${childId}/answer`, parent.accessToken)))
-          .status,
-        404,
       );
     } finally {
       await user.remove([parentId, countryId, childId]);
@@ -382,12 +327,11 @@ test(
     });
     const id = `test_cross_${randomUUID().replaceAll('-', '')}`,
       childId = `${id}_child`;
-    const request = (path, body, token) =>
+    const request = (path, body) =>
       new Request(`http://api.test/v1/investigations/${path}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
-          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
@@ -400,7 +344,7 @@ test(
           user.access,
         ),
       );
-      const parent = await (
+      await (
         await api.fetch(
           request('mrr-decline', {
             investigationId: id,
@@ -411,21 +355,15 @@ test(
       ).json();
       const created = await (
         await api.fetch(
-          request(
-            `${id}/cross-source-follow-ups`,
-            {
-              investigationId: childId,
-              question: 'Investigate revenue losses across sources',
-            },
-            parent.accessToken,
-          ),
+          request(`${id}/cross-source-follow-ups`, {
+            investigationId: childId,
+            question: 'Investigate revenue losses across sources',
+          }),
         )
       ).json();
       assert.equal(created.status, 'completed');
       const original = await (
-        await api.fetch(
-          request(`${childId}/answer`, undefined, created.accessToken),
-        )
+        await api.fetch(request(`${childId}/answer`))
       ).json();
       assert.equal(original.status, 'ok');
       assert.ok(
@@ -446,20 +384,8 @@ test(
         ),
       );
       assert.deepEqual(
-        await (
-          await restarted.fetch(
-            request(`${childId}/answer`, undefined, created.accessToken),
-          )
-        ).json(),
+        await (await restarted.fetch(request(`${childId}/answer`))).json(),
         original,
-      );
-      assert.equal(
-        (
-          await restarted.fetch(
-            request(`${childId}/answer`, undefined, parent.accessToken),
-          )
-        ).status,
-        404,
       );
     } finally {
       await user.remove([id, childId]);

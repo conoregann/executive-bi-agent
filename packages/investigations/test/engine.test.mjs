@@ -96,7 +96,6 @@ test('reserves the plan before running, then stores an immutable completed recor
   const stored = await store.get('child');
   assert.deepEqual(stored.record, result.record);
   assert.deepEqual(stored.evidence, items);
-  assert.notEqual(stored.accessTokenHash, result.accessToken);
   for (const change of [
     () => (result.record.status = 'blocked'),
     () => result.record.permittedCustomerIds.push('cust_other'),

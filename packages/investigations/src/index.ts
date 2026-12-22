@@ -16,7 +16,6 @@ import type {
 import { churnFollowUp } from './churn.js';
 export { synthesizeChurnFollowUpAnswer } from './churn.js';
 import {
-  hashToken,
   InvestigationEngine,
   type InvestigationSource,
   type ToolResult,
@@ -36,7 +35,6 @@ export {
   synthesizeMrrDeclineAnswer,
   type InvestigationAnswerResult,
 } from './mrr.js';
-import { timingSafeEqual } from 'node:crypto';
 export type KnowledgeViewer = {
   role: 'admin' | 'restricted';
   customerIds: readonly string[];
@@ -126,11 +124,10 @@ export interface MrrDeclineInvestigationResult {
   record?: InvestigationRecord;
   warnings: readonly string[];
   error?: string;
-  accessToken?: string;
 }
 
 export interface FollowUpContextResult {
-  status: 'ok' | 'not_found' | 'forbidden' | 'scope_mismatch';
+  status: 'ok' | 'not_found' | 'scope_mismatch';
   record?: InvestigationRecord;
   error?: string;
 }
@@ -150,7 +147,6 @@ export type StoredPlan =
 
 export interface StoredInvestigation {
   plan: StoredPlan;
-  accessTokenHash: string;
   ownerId: string;
   record?: StoredRecord;
   evidence: readonly InvestigationEvidence[];
@@ -158,11 +154,7 @@ export interface StoredInvestigation {
 
 export interface InvestigationStore {
   /** Saves the plan and its owner together, or neither. */
-  reserve(
-    plan: StoredPlan,
-    accessTokenHash: string,
-    ownerId: string,
-  ): Promise<boolean>;
+  reserve(plan: StoredPlan, ownerId: string): Promise<boolean>;
   finalize(
     investigationId: string,
     record: StoredRecord,
@@ -174,15 +166,10 @@ export interface InvestigationStore {
 export class InMemoryInvestigationStore implements InvestigationStore {
   private readonly records = new Map<string, StoredInvestigation>();
 
-  async reserve(
-    plan: StoredPlan,
-    accessTokenHash: string,
-    ownerId: string,
-  ): Promise<boolean> {
+  async reserve(plan: StoredPlan, ownerId: string): Promise<boolean> {
     if (this.records.has(plan.investigationId)) return false;
     this.records.set(plan.investigationId, {
       plan,
-      accessTokenHash,
       ownerId,
       evidence: [],
     });
@@ -244,22 +231,16 @@ export class MrrDeclineInvestigationService {
       : result;
   }
 
+  /** Another user's investigation looks the same as one that does not exist. */
   async getInvestigation(
     investigationId: string,
-    accessToken: string,
+    userId: string,
   ): Promise<
-    | ({ status: 'ok' } & InvestigationSource)
-    | { status: 'not_found' | 'forbidden' }
+    ({ status: 'ok' } & InvestigationSource) | { status: 'not_found' }
   > {
     const stored = await this.store.get(investigationId);
-    if (!stored?.record) return { status: 'not_found' };
-    const suppliedHash = Buffer.from(hashToken(accessToken), 'hex');
-    const expectedHash = Buffer.from(stored.accessTokenHash, 'hex');
-    if (
-      suppliedHash.length !== expectedHash.length ||
-      !timingSafeEqual(suppliedHash, expectedHash)
-    )
-      return { status: 'forbidden' };
+    if (!stored?.record || stored.ownerId !== userId)
+      return { status: 'not_found' };
     return {
       status: 'ok',
       ...(await this.withParent(stored, stored.record)),
@@ -284,13 +265,12 @@ export class MrrDeclineInvestigationService {
 
   async getFollowUpContext(
     investigationId: string,
-    accessToken: string,
+    userId: string,
     month: string,
     permittedCustomerIds: readonly string[],
   ): Promise<FollowUpContextResult> {
-    const found = await this.getInvestigation(investigationId, accessToken);
+    const found = await this.getInvestigation(investigationId, userId);
     if (found.status !== 'ok') {
-      if (found.status === 'forbidden') return { status: 'forbidden' };
       return {
         status: 'not_found',
         error: 'No completed investigation exists for investigationId.',
@@ -309,31 +289,35 @@ export class MrrDeclineInvestigationService {
     return { status: 'ok', record: found.record };
   }
 
-  async startChurnFollowUp(parentId: string, token: string, input: unknown) {
-    const parent = await this.getInvestigation(parentId, token);
+  async startChurnFollowUp(parentId: string, userId: string, input: unknown) {
+    const parent = await this.getInvestigation(parentId, userId);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
     return this.engine.followUp(churnFollowUp, parent, input);
   }
 
-  async startCountryFollowUp(parentId: string, token: string, input: unknown) {
-    const parent = await this.getInvestigation(parentId, token);
+  async startCountryFollowUp(parentId: string, userId: string, input: unknown) {
+    const parent = await this.getInvestigation(parentId, userId);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
     return this.engine.followUp(countryFollowUp, parent, input);
   }
 
-  async startCustomerFollowUp(parentId: string, token: string, input: unknown) {
-    const parent = await this.getInvestigation(parentId, token);
+  async startCustomerFollowUp(
+    parentId: string,
+    userId: string,
+    input: unknown,
+  ) {
+    const parent = await this.getInvestigation(parentId, userId);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
     return this.engine.followUp(customerFollowUp, parent, input);
   }
 
   async startCrossSourceFollowUp(
     parentId: string,
-    token: string,
+    userId: string,
     input: unknown,
     viewer: KnowledgeViewer,
   ) {
-    const parent = await this.getInvestigation(parentId, token);
+    const parent = await this.getInvestigation(parentId, userId);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
     return this.engine.plannedFollowUp(
       crossSourceFollowUp(this.crossSource, viewer),

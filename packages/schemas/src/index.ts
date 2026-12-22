@@ -123,7 +123,6 @@ const completedOrBlockedResponseSchema = z
   .object({
     status: z.enum(['completed', 'blocked']),
     record: mrrDeclineRecordSchema,
-    accessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
     warnings: z.array(z.string().min(1)),
     error: z.string().min(1).optional(),
   })
@@ -409,7 +408,6 @@ export const churnFollowUpResponseSchema = z
   .object({
     status: z.enum(['completed', 'blocked']),
     record: churnFollowUpRecordSchema,
-    accessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -538,7 +536,6 @@ export const countryFollowUpResponseSchema = z
   .object({
     status: z.enum(['completed', 'blocked']),
     record: countryFollowUpRecordSchema,
-    accessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -843,7 +840,6 @@ export const crossSourceResponseSchema = z
   .object({
     status: z.enum(['completed', 'blocked']),
     record: crossSourceRecordSchema,
-    accessToken: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
     warnings: z.array(z.string()),
   })
   .strict();

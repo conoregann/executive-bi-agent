@@ -150,7 +150,7 @@ test('runs the fixed MRR-decline plan with scoped evidence and retained context'
 
   const context = await service.getFollowUpContext(
     'investigation_2026_08',
-    result.accessToken,
+    'synthetic_admin',
     '2026-08-01',
     ['cust_churn', 'cust_contract'],
   );
@@ -264,7 +264,7 @@ test('rejects malformed and duplicate requests before starting tools', async () 
   );
 });
 
-test('retains evidence across service instances and enforces token and exact follow-up scope', async () => {
+test('retains evidence across service instances and enforces owner and exact follow-up scope', async () => {
   const fixture = fixtureTools();
   const store = new InMemoryInvestigationStore();
   const result = await new MrrDeclineInvestigationService(
@@ -283,19 +283,19 @@ test('retains evidence across service instances and enforces token and exact fol
   const service = new MrrDeclineInvestigationService(fixture.tools, store);
   const found = await service.getInvestigation(
     'persistent-context',
-    result.accessToken,
+    'synthetic_admin',
   );
   assert.equal(found.status, 'ok');
   assert.equal(found.evidence.length, result.record.evidenceIds.length);
   assert.equal(
-    (await service.getInvestigation('persistent-context', 'wrong')).status,
-    'forbidden',
+    (await service.getInvestigation('persistent-context', 'other')).status,
+    'not_found',
   );
   assert.equal(
     (
       await service.getFollowUpContext(
         'persistent-context',
-        result.accessToken,
+        'synthetic_admin',
         '2026-08-01',
         [],
       )
@@ -306,7 +306,7 @@ test('retains evidence across service instances and enforces token and exact fol
     (
       await service.getFollowUpContext(
         'persistent-context',
-        result.accessToken,
+        'synthetic_admin',
         '2026-07-01',
         ['cust_churn'],
       )
@@ -317,7 +317,7 @@ test('retains evidence across service instances and enforces token and exact fol
     (
       await service.getFollowUpContext(
         'persistent-context',
-        result.accessToken,
+        'synthetic_admin',
         '2026-08-01',
         ['cust_churn'],
       )
@@ -350,14 +350,14 @@ test('reserves an ID before tools and blocks safely when a tool throws', async (
   ]);
   assert.equal(first.error, undefined);
   assert.equal(
-    (await service.getInvestigation('failed-tool', first.accessToken)).status,
+    (await service.getInvestigation('failed-tool', 'synthetic_admin')).status,
     'ok',
   );
   assert.equal(
     (
       await service.getFollowUpContext(
         'failed-tool',
-        first.accessToken,
+        'synthetic_admin',
         '2026-08-01',
         [],
       )
@@ -439,7 +439,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
   assert.deepEqual(result.warnings, []);
   const found = await service.getInvestigation(
     'composed-services',
-    result.accessToken,
+    'synthetic_admin',
   );
   const answer = synthesizeMrrDeclineAnswer(found.record, found.evidence);
   assert.equal(answer.status, 'ok');
@@ -473,7 +473,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
   ]);
   assert.deepEqual(
     found.evidence,
-    (await service.getInvestigation('composed-services', result.accessToken))
+    (await service.getInvestigation('composed-services', 'synthetic_admin'))
       .evidence,
   );
 });

@@ -6,11 +6,11 @@ The local runtime serves one fictional company. Operators provision named users 
 
 ## Sessions
 
-`POST /v1/sessions` accepts JSON `{ "username": "alice", "password": "..." }`. Valid credentials for an active user issue a random 43-character session token with an eight-hour expiry. Only its SHA-256 hash is persisted. Passwords use per-user salted scrypt hashes. The browser keeps session and investigation tokens in memory; reload or sign-out clears browser access. An inactive user cannot create a session or use an existing one.
+`POST /v1/sessions` accepts JSON `{ "username": "alice", "password": "..." }`. Valid credentials for an active user issue a random 43-character session token with an eight-hour expiry. Only its SHA-256 hash is persisted. Passwords use per-user salted scrypt hashes. The browser keeps the session token in memory; reload or sign-out clears browser access. An inactive user cannot create a session or use an existing one.
 
 ## Investigation ownership
 
-Every investigation endpoint, including question resolution, requires `X-Session-Token`. The investigation bearer token is a second credential for stored resources; it does not identify a user. A stored investigation belongs to the user who started it, and a follow-up to the owner of its parent. The owner is saved in the same statement that reserves the investigation ID, before any tool runs; if one cannot be saved, neither is. Both credentials are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Investigations saved before owners existed cannot be read.
+Every investigation endpoint, including question resolution, requires `X-Session-Token`. There is no separate credential for an investigation. A stored investigation belongs to the user who started it, and a follow-up to the owner of its parent. The owner is saved in the same statement that reserves the investigation ID, before any tool runs; if one cannot be saved, neither is. Session, ownership and current grants are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Investigations saved before owners existed cannot be read.
 
 ## Customer scope
 
@@ -18,7 +18,7 @@ The request field `permittedCustomerIds` is retained for wire compatibility but 
 
 ## Revocation
 
-On every protected read and follow-up, the server reloads the user's active status and current grants. A restricted user may read a retained investigation only while all its customer IDs remain granted. Revoking one grant or deactivating the user blocks subsequent reads, including answer and evidence, even with both original tokens. Follow-ups inherit the retained scope and cannot use another user's parent.
+On every protected read and follow-up, the server reloads the user's active status and current grants. A restricted user may read a retained investigation only while all its customer IDs remain granted. Revoking one grant or deactivating the user blocks subsequent reads, including answer and evidence, even with the original session. Follow-ups inherit the retained scope and cannot use another user's parent.
 
 ## Provisioning
 

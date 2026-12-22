@@ -9,7 +9,10 @@ import {
   createMrrDeclineServer,
 } from '@executive-bi/api';
 import { hashPassword } from '../../api/dist/access.js';
-import { MemoryAccess } from '../../api/test/helpers/memory-access.mjs';
+import {
+  COLLEAGUE_SESSION,
+  MemoryAccess,
+} from '../../api/test/helpers/memory-access.mjs';
 
 let browser, web, api;
 before(async () => {
@@ -164,16 +167,15 @@ test('synthetic investigation renders all answer sections and protected citation
     .first()
     .click();
   const request = await requestPromise;
-  assert.match(request.headers().authorization, /^Bearer [A-Za-z0-9_-]{43}$/);
+  const session = request.headers()['x-session-token'];
+  assert.match(session, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(request.headers().authorization, undefined);
   const unauthenticated = await page.request.get(request.url());
   assert.equal(unauthenticated.status(), 401);
-  const invalid = await page.request.get(request.url(), {
-    headers: {
-      authorization: `Bearer ${'x'.repeat(43)}`,
-      'x-session-token': request.headers()['x-session-token'],
-    },
+  const colleague = await page.request.get(request.url(), {
+    headers: { 'x-session-token': COLLEAGUE_SESSION },
   });
-  assert.equal(invalid.status(), 404);
+  assert.equal(colleague.status(), 404);
   await page
     .getByRole('heading', { name: 'Supporting values or document excerpt' })
     .waitFor();
@@ -576,8 +578,7 @@ test('country follow-up action show compared values and protected evidence on mo
   await page
     .getByRole('button', { name: 'Inspect country total', exact: true })
     .click();
-  const request = await requestPromise;
-  assert.match(request.headers().authorization, /^Bearer /);
+  await requestPromise;
   await page
     .getByRole('heading', { name: 'Supporting values or document excerpt' })
     .waitFor();
@@ -604,7 +605,7 @@ test('country follow-up action show compared values and protected evidence on mo
   });
 });
 
-test('synthetic country account drill-down shows cited contributions and uses a separate in-memory token on mobile', async (t) => {
+test('synthetic country account drill-down shows cited contributions from its own evidence on mobile', async (t) => {
   const page = await pageForTest(t, { width: 390, height: 844 });
   await complete(page);
   await page
@@ -641,9 +642,8 @@ test('synthetic country account drill-down shows cited contributions and uses a 
     .first()
     .click();
   const evidence = await evidencePromise;
-  assert.equal(
-    evidence.headers().authorization,
-    `Bearer ${created.accessToken}`,
+  assert.ok(
+    evidence.url().includes(`/${created.record.investigationId}/evidence/`),
   );
   await page
     .getByRole('heading', { name: 'Supporting values or document excerpt' })

@@ -78,7 +78,7 @@ async function run(hypotheses) {
   assert.equal(parent.status, 'completed');
   const child = await service.startCrossSourceFollowUp(
     'synthetic_parent',
-    parent.accessToken,
+    'synthetic_admin',
     {
       investigationId: 'synthetic_child',
       question: 'Investigate revenue losses across sources',
@@ -87,7 +87,7 @@ async function run(hypotheses) {
   );
   const retained = await service.getInvestigation(
     'synthetic_child',
-    child.accessToken,
+    'synthetic_admin',
   );
   return { child, retained };
 }

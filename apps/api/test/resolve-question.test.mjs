@@ -86,9 +86,7 @@ test('HTTP resolution validates input, never creates a record, and feeds the cit
   const result = await response.json();
   assert.deepEqual(result.record.permittedCustomerIds, ['cust_acme']);
   const answer = await api.fetch(
-    new Request('http://api.test/v1/investigations/resolved-synthetic/answer', {
-      headers: { authorization: `Bearer ${result.accessToken}` },
-    }),
+    new Request('http://api.test/v1/investigations/resolved-synthetic/answer'),
   );
   assert.equal(answer.status, 200);
   const body = await answer.json();

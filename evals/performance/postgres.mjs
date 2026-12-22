@@ -59,13 +59,13 @@ async function firstAnswer(session) {
   const investigationId = `${prefix}${(sequence += 1)}`;
   const headers = { 'x-session-token': session };
   const startedAt = performance.now();
-  const { accessToken } = await request(201, '/v1/investigations/mrr-decline', {
+  await request(201, '/v1/investigations/mrr-decline', {
     method: 'POST',
     headers,
     body: JSON.stringify({ investigationId, month: '2026-08-01' }),
   });
   await request(200, `/v1/investigations/${investigationId}/answer`, {
-    headers: { ...headers, authorization: `Bearer ${accessToken}` },
+    headers,
   });
   return performance.now() - startedAt;
 }

@@ -122,7 +122,6 @@ export class MrrDeclineApi {
       {
         status: result.status,
         record: toApiRecord(result.record!),
-        accessToken: result.accessToken!,
         warnings: [...result.warnings],
         ...(result.error === undefined ? {} : { error: result.error }),
       },
@@ -182,23 +181,12 @@ export class MrrDeclineApi {
     evidenceId?: string,
   ): Promise<Response> {
     const pathname = new URL(request.url).pathname;
-    const authorization = request.headers.get('authorization');
-    if (
-      !authorization?.startsWith('Bearer ') ||
-      !/^[A-Za-z0-9_-]{43}$/u.test(authorization.slice(7))
-    )
-      return Response.json(
-        { status: 'unauthorized', error: 'Bearer access token required.' },
-        { status: 401 },
-      );
-    const token = authorization.slice(7);
     const found = await this.investigation.getInvestigation(
       investigationId,
-      token,
+      user.userId,
     );
     if (
       found.status !== 'ok' ||
-      found.ownerId !== user.userId ||
       !permitsRecord(user, found.record.permittedCustomerIds) ||
       !permitsRetainedDocuments(
         // A cross-source answer also returns its parent's evidence.
@@ -234,25 +222,25 @@ export class MrrDeclineApi {
       const result = churnFollowUp
         ? await this.investigation.startChurnFollowUp(
             investigationId,
-            token,
+            user.userId,
             body.value,
           )
         : crossSource
           ? await this.investigation.startCrossSourceFollowUp(
               investigationId,
-              token,
+              user.userId,
               body.value,
               viewerFor(user),
             )
           : customerFollowUp
             ? await this.investigation.startCustomerFollowUp(
                 investigationId,
-                token,
+                user.userId,
                 body.value,
               )
             : await this.investigation.startCountryFollowUp(
                 investigationId,
-                token,
+                user.userId,
                 body.value,
               );
       if (result.status === 'not_found') return notFound();
@@ -288,7 +276,7 @@ export class MrrDeclineApi {
       if (!parsed.success) return invalidResponse(parsed.error.message);
       const context = await this.investigation.getFollowUpContext(
         investigationId,
-        token,
+        user.userId,
         parsed.data.month,
         parsed.data.permittedCustomerIds,
       );

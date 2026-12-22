@@ -24,7 +24,6 @@ export async function createRecorder(t, initialApi) {
     {
       body,
       raw,
-      token,
       session,
       method = body === undefined && raw === undefined ? 'GET' : 'POST',
       contentType = method === 'POST' ? 'application/json' : undefined,
@@ -32,7 +31,6 @@ export async function createRecorder(t, initialApi) {
   ) {
     const headers = {
       ...(contentType ? { 'content-type': contentType } : {}),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...(session ? { 'x-session-token': session } : {}),
     };
     const response = await fetch(base + path, {
@@ -71,21 +69,17 @@ export async function createRecorder(t, initialApi) {
     followUp: (parent, route, body, session) =>
       send(`/investigations/${parent.record.investigationId}/${route}`, {
         body,
-        token: parent.accessToken,
         session,
       }),
-    readAnswer: ({ record, accessToken: token }, session) =>
-      send(`/investigations/${record.investigationId}/answer`, {
-        token,
-        session,
-      }),
+    readAnswer: ({ record }, session) =>
+      send(`/investigations/${record.investigationId}/answer`, { session }),
     /** Reads the record, the answer, and every evidence item. */
-    async readAll({ record, accessToken: token }, session) {
+    async readAll({ record }, session) {
       const path = `/investigations/${record.investigationId}`;
-      await send(path, { token, session });
-      await send(`${path}/answer`, { token, session });
+      await send(path, { session });
+      await send(`${path}/answer`, { session });
       for (const id of record.evidenceIds)
-        await send(`${path}/evidence/${id}`, { token, session });
+        await send(`${path}/evidence/${id}`, { session });
     },
     exchanges: () => withoutRandomValues(exchanges),
   };
