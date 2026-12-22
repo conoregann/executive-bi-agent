@@ -27,6 +27,40 @@ recreate the container; its data is kept.
 
 Files in `init/` run automatically only when the volume is first created.
 
+## Layers
+
+| Schema      | Holds                                                                 |
+| ----------- | --------------------------------------------------------------------- |
+| `raw`       | Source records, including each customer's dimensions for every month  |
+| `staging`   | Conformed customer dimensions and subscription snapshots              |
+| `analytics` | Views ready for metrics, and the only schema the analytics role reads |
+| `app`       | Users, sessions, customer grants, and investigations                  |
+
+A subscription snapshot must have dimensions for the same customer and month.
+Those dimensions never come from the current customer record, so editing a
+customer does not rewrite history.
+
+## Synthetic data
+
+The fixtures in `data/synthetic` match the database row for row, and
+`pnpm db:verify` checks that they do. They cover 5 customers from June to August
+2026:
+
+| Month  |    MRR | Scenario                                                          |
+| ------ | -----: | ----------------------------------------------------------------- |
+| June   | €4,800 | Berlin has two Starter subscriptions in GB; Nordic is active      |
+| July   | €4,200 | Berlin moves to Growth in DE at the same €900; Nordic is inactive |
+| August | €2,500 | €600 new, €200 expansion, €100 contraction, and €2,400 churned    |
+
+`generate-operations.mjs` generates the CRM, support, and usage records.
+
+When changing data:
+
+- Add source records to `raw` first; never write directly to `analytics`.
+- Keep IDs stable across fixtures and documents.
+- Add a check to `verify.sql` for any change that affects a metric.
+- A new month needs customer dimensions and a coverage status.
+
 ## Troubleshooting
 
 | Symptom                                                | Cause and fix                                                                                                             |

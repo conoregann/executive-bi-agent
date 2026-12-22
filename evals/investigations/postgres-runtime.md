@@ -1,6 +1,6 @@
 # PostgreSQL runtime acceptance
 
-The synthetic runtime uses the [API contract](../../docs/architecture/api-mrr-decline-contract.md).
+The synthetic runtime uses the [running API](../../docs/architecture/README.md#running-the-api).
 
 - August 2026 scoped to `cust_acme`: PostgreSQL-backed investigation completes;
   chart values match the JSON-backed test API. Source freshness is retained.

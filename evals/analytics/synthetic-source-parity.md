@@ -1,6 +1,6 @@
 # Synthetic subscription-month source parity
 
-Contract: [analytics data](../../docs/architecture/analytics-data-contract.md).
+Contract: [database guide](../../infra/postgres/README.md).
 
 | ID           | Condition                                                                   | Expected outcome                                                                                                                                              |
 | ------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |

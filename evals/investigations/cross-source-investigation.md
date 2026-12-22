@@ -1,6 +1,6 @@
 # Synthetic cross-source acceptance benchmark
 
-Contract: [cross-source investigations](../../docs/architecture/cross-source-investigation-contract.md).
+Contract: [cross-source investigations](../../docs/architecture/investigation-contract.md#cross-source).
 
 Run `pnpm eval:cross-source` after building the workspace. It executes 47 synthetic
 cases against the API and retained-answer boundaries: malformed plans and

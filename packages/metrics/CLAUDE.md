@@ -1,9 +1,7 @@
 # Metrics Package Guide
 
 This package is the authoritative deterministic implementation of the semantic
-metric catalog. Read `docs/metrics/metric-catalog.md`,
-`docs/metrics/query-contract.md`, and
-`docs/architecture/trusted-mrr-service-contract.md` before changing it.
+metric catalog. Read `docs/metrics/metric-catalog.md` before changing it.
 
 - Accept only documented request keys, calendar periods, filters, dimensions,
   and limits. Reject malformed or unknown input without querying the repository.

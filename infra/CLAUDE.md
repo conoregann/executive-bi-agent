@@ -13,5 +13,5 @@ schema and fixture contract, not an application query layer.
   first-volume-only behavior in the nearest README.
 
 Run `pnpm db:verify` after edits to initialization SQL, verification SQL, or
-seed-dependent schema. Update the relevant architecture contract if a durable
+seed-dependent schema. Update the database guide or metric catalog if a durable
 schema boundary changes.

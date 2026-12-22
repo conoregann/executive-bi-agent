@@ -1,187 +1,185 @@
 # Investigation contract
 
-## Purpose
+An investigation answers one bounded question about recurring revenue with
+evidence the reader can check. Code runs a fixed plan and calculates every
+number. A model, when configured, may only suggest sources and hypotheses.
 
-An investigation turns a bounded executive question into a sequence of controlled actions and an evidence-backed answer. It is not a single model completion and it does not grant unrestricted system access.
-
-## Current and intended behavior
-
-The general lifecycle and normalized plan fields below describe intended
-question-driven orchestration. The current structured MRR API implements the
-five-step plan and `completed`/`blocked` terminal records described below and
-in the [API contract](api-mrr-decline-contract.md).
+Related contracts: [evidence](evidence-contract.md), [access](access-contract.md),
+and [metrics](../metrics/metric-catalog.md).
 
 ## Lifecycle
 
-```text
-received → scoped → planned → gathering_evidence → synthesizing → completed
-                          ↘ needs_clarification
-                          ↘ blocked
-                          ↘ failed
-```
-
-Only `completed` investigations may be presented as an answer. `blocked` explains which required evidence is unavailable; `failed` exposes a safe diagnostic identifier without leaking system details.
-
-## Plan
-
-Before tools run, the orchestrator persists a plan with:
-
-| Field              | Requirement                                                  |
-| ------------------ | ------------------------------------------------------------ |
-| `investigation_id` | Immutable identifier for the full request.                   |
-| `resolved_request` | The normalized executive-question contract.                  |
-| `claims_to_test`   | Measurable questions, not predicted conclusions.             |
-| `steps`            | Ordered controlled tool calls and expected evidence.         |
-| `stop_conditions`  | Maximum steps, time, and explicit evidence sufficiency rule. |
-| `permissions`      | The least-privilege scope applied to every step.             |
-
-Example claims for “Why did MRR fall in August?” are: measure the change, reconcile MRR movements, identify the largest contributing segments/customers, and retrieve dated context for those drivers. “A pricing change caused churn” is not a valid initial claim because it presupposes a conclusion.
-
-## MRR-decline investigation
-
-The first runnable investigation is `mrr_decline`. It accepts an explicit
-calendar month and an optional permitted customer scope. It does not parse
-natural language or resolve a missing year; the question boundary must provide
-the normalized request first.
-
-The deterministic plan runs, at most, these five steps in order:
-
-1. Compare whole-company MRR with the immediately preceding month.
-2. Reconcile MRR movements.
-3. Rank the largest customer losses, limited to five customers.
-4. Break down MRR by plan and report any missing-dimension warning.
-5. Search company knowledge only within the ranked customer scope.
-
-The capability completes with evidence and limitations when contextual search
-returns no hits. It becomes `blocked` when required metric evidence is
-unavailable or does not reconcile; it must not replace that evidence with a
-document narrative.
-
-## Shared engine
-
-Every investigation runs on the shared engine: MRR, its churn, country, and
-customer follow-ups, and cross-source. A definition supplies only what is
-specific to it, such as its permitted parent, request, steps, and record. The
-engine:
+Every investigation runs on the shared engine. A definition supplies only what is
+specific to it: its permitted parent, request, steps, and record. The engine:
 
 1. rejects a parent the definition does not permit, then an invalid or
    unsupported request, before anything runs;
-2. reserves the plan, so a used investigation ID conflicts before any evidence
-   is gathered;
+2. reserves the plan and its owner, so a used investigation ID conflicts before
+   any evidence is gathered;
 3. runs the steps, and treats a failure as unavailable data;
-4. for a metric follow-up, rebuilds the answer from the evidence, and blocks the
-   record if that fails;
-5. stores one immutable `completed` or `blocked` record with its own evidence and
-   a [link to its parent](evidence-contract.md#parent-evidence).
+4. for a churn, country, or customer follow-up, rebuilds the answer from the
+   evidence, and blocks the record if that fails;
+5. stores one immutable `completed` or `blocked` record with its evidence.
 
-Cross-source chooses its sources before step 2, because they are part of the
-reserved plan. With a model configured, a reused ID therefore still costs one
-planning call.
+A `blocked` record is kept with its warnings but never produces an answer.
+MRR-decline and cross-source investigations decide for themselves when they are
+blocked; their answers are checked when read. A reserved investigation that never
+finished can be neither read nor reused.
 
-The MRR and cross-source definitions decide for themselves when a run is
-blocked. Their answers are checked when they are read, not before they are
-stored.
+## Routes
 
-## Follow-ups
+Every route requires a [session](access-contract.md#sessions).
 
-### Shared rules
+| Route                                             | Result                                                        |
+| ------------------------------------------------- | ------------------------------------------------------------- |
+| `POST /v1/investigations`                         | Starts an MRR-decline investigation                           |
+| `POST /v1/investigations/:id/follow-ups`          | Continues a completed investigation                           |
+| `GET /v1/investigations/:id`                      | The record: plan, month, customer scope, status, and warnings |
+| `GET /v1/investigations/:id/answer`               | The answer, or `422 answer_unavailable`                       |
+| `GET /v1/investigations/:id/evidence/:evidenceId` | One evidence item stored with that investigation              |
+| `POST /v1/investigations/resolve-question`        | A [question](../discovery/question-contract.md) as a request  |
 
-The orchestrator retains an immutable investigation record keyed by
-`investigation_id`: the resolved request, approved plan, terminal state,
-warnings, and evidence references. A follow-up receives this record explicitly
-from the caller; no model session memory is an authority for prior scope.
+Request bodies are JSON of at most 16 KiB. Unknown fields are rejected.
 
-Follow-up handling may reuse the resolved month and permitted customer IDs, but
-it may not broaden filters, customer scope, tool budget, or permissions. A
-request that needs a different period, metric, or scope begins a new
-investigation. Unknown or non-terminal investigation IDs are rejected without
-running a tool.
+### Start
 
-The current executable API requires an exact month/customer-scope match and
-a signed-in owner with current grants. The plan is reserved before tool execution;
-terminal records and evidence are retained in PostgreSQL. See the
-[API contract](api-mrr-decline-contract.md) for routes and responses.
+```json
+{
+  "investigationId": "august-decline",
+  "month": "2026-08-01",
+  "permittedCustomerIds": ["cust_acme"]
+}
+```
+
+`investigationId` has 1–100 letters, digits, hyphens, or underscores. `month` is
+the first day of a calendar month. `permittedCustomerIds` is optional, holds 1–50
+unique IDs, and [filters](access-contract.md#customer-scope) what the user may
+already see; it grants nothing.
+
+### Follow up
+
+The body names a `kind` and a new `investigationId`, plus only the fields below.
+
+| `kind`                     | Parent                             | Other fields                                                                                 |
+| -------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `customer_churn_follow_up` | MRR decline                        | None                                                                                         |
+| `mrr_country_follow_up`    | MRR decline                        | Optional `question` in the [supported wording](../discovery/question-contract.md#follow-ups) |
+| `mrr_customer_follow_up`   | Country comparison                 | `country`: one in the comparison, or `null` for unassigned MRR                               |
+| `mrr_cross_source`         | MRR decline or customer drill-down | `question`: one of the three [listed below](#cross-source)                                   |
+
+A follow-up inherits the month and customers of its parent exactly. It cannot
+state, change, or widen them; a different scope needs a new investigation. The
+parent never changes. Churn and cross-source results cannot be followed up.
+
+### Responses
+
+Starting and following up return the same shapes:
+
+| Status            | HTTP  | Body                                                             |
+| ----------------- | ----- | ---------------------------------------------------------------- |
+| `completed`       | `201` | `record` and `warnings`                                          |
+| `blocked`         | `422` | `record` and `warnings`, sometimes `error`                       |
+| `invalid_request` | `400` | `error`                                                          |
+| `unsupported`     | `422` | `error`                                                          |
+| `invalid_parent`  | `422` | Nothing else; the parent is the wrong kind, blocked, or unusable |
+| `conflict`        | `409` | `error`; the investigation ID is already used                    |
+
+Only `completed` and `blocked` store anything. Access is checked before a
+follow-up's body, so another user's investigation returns `404` whatever is sent.
+
+## Investigations
+
+### MRR decline
+
+Explains one month's change against the month before, in at most five steps:
+
+1. Compare MRR.
+2. Reconcile new, expansion, contraction, and churned MRR.
+3. Rank customer changes, largest loss first, and keep five. Losses become the
+   drivers.
+4. Break down MRR by plan.
+5. Search company documents for the customers with losses.
+
+Steps 1–3 are required: missing, invalid, or unreconciled evidence stops the run
+as `blocked`. Problems in steps 4 and 5 only add limitations. With no losses,
+step 5 is skipped.
+
+The answer holds these fields in order. It is rebuilt from stored evidence, calls
+no model, and calculates no new metric:
+
+1. `answer`: both totals and the change between them.
+2. `drivers`: up to five losses, largest first. They are not a full decomposition.
+3. `context`: document excerpts copied word for word.
+4. `limitations`: warnings, missing coverage, and that no cause is established.
+5. `evidence`: every cited item, with its source and freshness.
+6. `recommendedNextStep`: a review for Revenue operations. Nothing is done
+   automatically.
+
+It may add two charts, each citing its source: `chart`, this month's MRR by plan
+with unassigned MRR shown separately, and `waterfall`, the reconciled movement. A
+chart whose evidence is unusable is left out, and the answer stays available.
+
+### Customer churn
+
+Calculates [customer churn rate](../metrics/metric-catalog.md#customer_churn_rate)
+for the parent's month and customers. The answer shows the churned and starting
+customer counts, the rate, and its evidence. With no starting customers the rate
+is `null` with a warning.
 
 ### Country comparison
 
-A completed `mrr_decline` parent with usable retained comparison evidence may
-execute `mrr_country_follow_up`. Ownership of the parent is checked before
-any reservation or tools. The child inherits the exact month, previous-period
-comparison and permitted customer IDs, including the original full-dataset
-scope. Dates, filters and other metrics cannot be supplied as overrides.
-
-The child reserves its own ID and two-step plan before querying country MRR for
-the previous and current months. `packages/metrics` calculates signed country
-deltas, sorts the largest losses first and reconciles both totals. Both totals
-must also equal the parent's retained total queries. Unavailable analytics,
-invalid evidence, or changed totals produce a retained `blocked` child, without
-an answer. Missing dimension MRR remains an explicit unassigned row.
-
-The child retains its own query/calculation evidence and links to the parent's
-total queries. It has its own immutable linked record; the parent remains unchanged. Retained child answers
-and evidence are readable after restart without querying analytics.
-Country children may become parents only for the bounded customer drill-down below.
-Country movements mean changes in country totals, including country migration;
-they do not classify churn, acquisition or causes.
+Compares both months by country. Both totals must equal the parent's. The answer
+lists each country's MRR and change, largest loss first, with MRR that has no
+country in its own `null` row. A change can come from a customer moving country,
+so it is never called churn or acquisition.
 
 ### Customer drill-down
 
-Only a completed `mrr_country_follow_up` can parent `mrr_customer_follow_up`.
-The structured request supplies a new ID and a country present in the retained
-comparison, including explicit `null` for unassigned MRR. Month and permitted
-customer IDs are inherited exactly; overrides and unknown fields are rejected.
-Authentication precedes reservation and execution. An invalid parent kind,
-blocked parent or unknown country cannot reserve a child or run tools.
+Names the customers behind one country's change. Totals must equal that country's
+row in the parent. The answer gives every customer's contribution, the five
+largest losses, total gains, and the remaining net movement.
 
-The child reserves its ID and one-step `get_customer_country_contributions`
-plan before tools run. Missing or invalid retained country evidence produces a
-retained blocked child without tools. Otherwise the deterministic contribution
-operation runs once. Both returned totals and the delta must equal the selected
-retained country row. Unavailable, malformed or changed evidence blocks the
-child; there is no partial answer or scope broadening.
+### Cross-source
 
-The child retains its own query and calculation evidence and links to the
-country comparison.
-Retained reads validate the child, the country comparison, and its MRR totals, and run no analytics tools;
-they remain available after restart without analytics
-access. Parent records remain immutable. Customer drill-downs can parent a bounded [cross-source context investigation](cross-source-investigation-contract.md). The supported path is MRR → country → customers → cross-source context; contextual children cannot parent further investigations.
+Adds CRM, support, usage, and document context for up to five customers with the
+largest losses in the parent. It accepts these questions only:
 
-## Budgets and stop conditions
+| Question                                                          | Sources it may read            |
+| ----------------------------------------------------------------- | ------------------------------ |
+| `Investigate revenue losses across sources`                       | CRM, support, usage, documents |
+| `Did those accounts have support escalations or declining usage?` | Support, usage                 |
+| `What evidence supports a pricing-related explanation?`           | CRM, documents                 |
 
-The general design budget is at most 8 tool calls, 60 seconds wall time, and
-100 retrieved knowledge chunks before reranking. The executable MRR plan is
-limited to five calls; the general wall-time/reranking budget is not an
-implemented runtime guarantee. The orchestrator stops early when the metric is measured, its movement reconciles, supporting context has been searched, and no unresolved high-severity warning remains.
+Documents are searched only when CRM is read. Missing context becomes a warning
+and never changes the parent's metrics. The [evidence contract](evidence-contract.md#operational-records)
+defines when a source counts as missing or stale.
 
-If required metric evidence is unavailable or fails to reconcile, the executable
-MRR investigation is `blocked`. Non-blocking contextual gaps retain limitations;
-no investigation may make extra speculative calls to find a convenient narrative.
+## Model use
 
-## Synthesis rules
+Only cross-source investigations use a model. The [README](../../README.md)
+shows how to connect one. Without one, `modelStatus` is `disabled` and every
+approved source is read.
 
-- Quantified claims require metric or record evidence.
-- Contextual claims require a cited document or operational record.
-- Rank drivers by a stated contribution calculation, not language-model confidence.
-- Label a relationship as correlation unless causal evidence is explicitly present.
-- State material data gaps and unresolved contradictions.
-- Recommendations must be bounded, reversible when possible, and assigned to a human decision-maker.
+- **Planning.** Before the plan is reserved, the model picks from the sources
+  approved for that question. A failed, malformed, or disallowed choice stores a
+  `blocked` record. A reused ID therefore still costs one planning call.
+- **Synthesis.** The model may propose up to three hypotheses, of type pricing,
+  support, or usage, that cite evidence from this investigation.
+- **Validation.** The application drops a hypothesis that cites unknown, stale,
+  or incomplete evidence, or that no matching record supports. A warning names
+  each one. `modelStatus` is `completed` if any survive or none were proposed,
+  and `unavailable` if all fail.
+- **Limits.** Planning, sources, and synthesis share a 30-second deadline and at
+  most four source reads. If synthesis fails, the observed evidence is kept.
 
-## Intended general tools
+A model never chooses customers, dates, SQL, numbers, or permissions, and
+everything it reads is treated as data, not instructions. A provider failure
+never switches to the other provider.
 
-The table describes intended general tools. Current executable MRR operations
-are listed in the [trusted service contract](trusted-mrr-service-contract.md),
-and lexical retrieval in the [knowledge contract](company-knowledge-retrieval-contract.md).
-Scoped CRM/support/usage tools are defined in the [cross-source contract](cross-source-investigation-contract.md); generic metric bindings remain planned.
+## Claims
 
-| Tool                        | Purpose                                            | Output requirement                         |
-| --------------------------- | -------------------------------------------------- | ------------------------------------------ |
-| `get_metric`                | Retrieve a catalog metric at a stated scope.       | Metric result contract and query evidence. |
-| `compare_metric`            | Compare equivalent periods or targets.             | Both scopes and calculation evidence.      |
-| `breakdown_metric`          | Group a metric by an allowed dimension.            | Reconciliation or missing-segment warning. |
-| `get_customer_mrr_movement` | Identify customer-level revenue movement.          | Customer IDs, values, and period.          |
-| `get_support_tickets`       | Retrieve permission-scoped account support facts.  | Ticket identifiers and timestamps.         |
-| `get_crm_context`           | Retrieve permission-scoped sales/account facts.    | Record identifiers and timestamps.         |
-| `search_company_knowledge`  | Retrieve relevant document chunks.                 | Chunk evidence with metadata and scores.   |
-| `create_chart_spec`         | Produce a chart-ready specification from evidence. | Data references, no invented series.       |
-
-Tools return typed data and evidence objects. They do not return prose intended for an executive. Exploratory SQL is excluded until its separate safety contract and evaluation suite exist.
+- Every number cites metric evidence, and every contextual statement cites a
+  document or operational record.
+- Drivers are ranked by calculated contribution, never by model confidence.
+- Context and hypotheses describe correlation. No answer states a cause.
+- Missing data and conflicts appear beside the answer.

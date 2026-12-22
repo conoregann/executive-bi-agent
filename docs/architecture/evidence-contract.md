@@ -1,52 +1,47 @@
 # Evidence contract
 
-## Principle
-
-Every material statement in an executive answer must be traceable to one or more evidence items. Evidence is immutable for the duration of an investigation and is stored separately from generated prose.
+Every material statement in an answer traces to evidence stored with its
+investigation. Evidence never changes after the investigation ends, and is kept
+apart from generated text.
 
 ## Evidence item
 
-| Field          | Requirement                                                                                                         |
-| -------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `evidence_id`  | Immutable, opaque identifier.                                                                                       |
-| `type`         | `metric_query`, `record`, `document_chunk`, or `calculation`.                                                       |
-| `source`       | Human-readable system or dataset name.                                                                              |
-| `source_ref`   | Query, record, document, or chunk identifier.                                                                       |
-| `observed_at`  | When the source fact occurred, if applicable.                                                                       |
-| `retrieved_at` | When this item was retrieved.                                                                                       |
-| `scope`        | Period, filters, permissions, and grain used.                                                                       |
-| `content`      | Minimal supporting values or excerpt; no unrelated sensitive content.                                               |
-| `freshness`    | Source freshness timestamp and expectation.                                                                         |
-| `sourceStatus` | For covered metric and operational sources: `complete`, `incomplete`, `unavailable`, or `stale`, retained in scope. |
-| `integrity`    | `valid`, `warning`, or `invalid`.                                                                                   |
+| Field         | Meaning                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `evidenceId`  | Identifier, unique within its investigation                                     |
+| `type`        | `metric_query`, `calculation`, or `document_chunk`                              |
+| `source`      | System or dataset name                                                          |
+| `sourceRef`   | Query, calculation, or document excerpt identifier                              |
+| `observedAt`  | Reporting month, or when the source fact occurred                               |
+| `retrievedAt` | When this item was gathered                                                     |
+| `scope`       | What was read: period, filters, customers, and `sourceStatus`, where they apply |
+| `content`     | The supporting values or excerpt                                                |
+| `freshness`   | When the source was last updated                                                |
+| `integrity`   | `valid`, `warning` for usable evidence with a gap, or `invalid`                 |
 
-`calculation` evidence names its input evidence IDs and formula. It may not hide a transformation inside generated narrative.
+A `calculation` names its formula and the evidence it used. Operational records
+use the type `metric_query`.
 
 ## Evidence roles
 
 A completed MRR, churn, country, or customer record stores `evidenceRoles`: the
-evidence ID behind each part of its answer. Roles are assigned when the
-investigation runs, from the tool that returned each item. Cross-source records
-store the evidence IDs of each hypothesis instead.
+evidence ID behind each part of its answer, assigned from the tool that returned
+it. Cross-source records store the evidence IDs of each hypothesis instead.
 
 An answer reads the item a role names and never searches for a replacement. A
-role is a pointer, not proof: scope, period, integrity, input links, and totals
-are still checked on every read. A missing or mismatched required role makes the
-answer unavailable. A mismatched chart or document role removes only that chart
-or excerpt.
+role is a pointer, not proof: every read checks scope, period, integrity, input
+links, and totals again. A missing or mismatched required role makes the answer
+unavailable. A mismatched chart or document role removes only that part.
 
 ## Parent evidence
 
-A follow-up stores only the evidence it gathered. Its `parentInvestigationId`
-links to the parent, whose stored record and evidence never change. Reading a
-follow-up also reads every investigation above it; if one is missing or no longer
-matches, the answer is unavailable.
+A follow-up stores only the evidence it gathered and links to its parent through
+`parentInvestigationId`. Reading a follow-up also reads every investigation above
+it; if one is missing or no longer matches, the answer is unavailable. Parent
+evidence cannot support a cross-source hypothesis.
 
 Country, customer, and cross-source answers return the parent evidence they rely
-on as `parentEvidence`, under the parent's own evidence IDs. An evidence ID is
-unique only within its investigation, so identify parent evidence by
-`parentInvestigationId` and evidence ID together. The follow-up's evidence route
-serves only its own evidence.
+on as `parentEvidence`:
 
 | Follow-up    | `parentEvidence`                       |
 | ------------ | -------------------------------------- |
@@ -54,42 +49,54 @@ serves only its own evidence.
 | Customer     | All evidence of the country comparison |
 | Cross-source | All evidence of the parent             |
 
-## Blocked and older records
+Evidence IDs can repeat between investigations, so identify parent evidence by
+`parentInvestigationId` and evidence ID together. The follow-up's evidence route
+serves only its own evidence.
+
+## Reads
+
+Reading a record, answer, or evidence item runs no tool, query, or model, and
+changes nothing. It works after a restart and without the analytics database.
 
 Blocked records have no roles. Records saved before roles existed stay readable,
 but their answers are unavailable. Country and customer follow-ups saved with
-copies of their parent's evidence cannot be read, and requests for them return
-`503`. In both cases, start a new investigation instead.
+copies of their parent's evidence return `503`. In both cases, start a new
+investigation.
 
-## Claim classes
+## Operational records
 
-| Class                | Example                                                    | Required support                                                |
-| -------------------- | ---------------------------------------------------------- | --------------------------------------------------------------- |
-| Observed metric fact | “August MRR was €1.2m.”                                    | Valid metric query.                                             |
-| Derived comparison   | “MRR fell 8.4% month over month.”                          | Two metric values plus calculation evidence.                    |
-| Driver               | “Enterprise churn accounted for 61% of the decrease.”      | Reconciled movement data plus calculation evidence.             |
-| Context              | “A payment incident occurred August 14–16.”                | Dated incident record or document chunk.                        |
-| Hypothesis           | “The incident may have contributed to conversion decline.” | Relevant facts plus explicit uncertainty; never causal wording. |
-| Recommendation       | “Review the 12 affected accounts.”                         | Evidence-backed scope and a human owner.                        |
+CRM events, support events, and monthly active-user counts are synthetic. A read
+covers the investigation's month and the one before, for the selected customers
+only. A read that reaches 500 rows, or returns an invalid or out-of-scope row, is
+unavailable.
 
-## Evidence strength
+Each source and month states its [coverage](../metrics/metric-catalog.md#source-coverage).
+This separates two cases that look alike:
 
-| Strength       | Meaning                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------ |
-| `high`         | Direct, valid, fresh, and reconciled evidence supports the claim.                                |
-| `medium`       | Relevant direct evidence exists but has material coverage, freshness, or reconciliation caveats. |
-| `low`          | Indirect or correlational evidence only; present as a hypothesis.                                |
-| `insufficient` | No defensible claim may be made.                                                                 |
+- **Nothing happened.** CRM or support has no record for a customer, and both
+  months are `complete`. Absence is confirmed.
+- **We do not know.** Coverage for either month is missing, incomplete,
+  unavailable, or stale. Absence is not confirmed.
 
-Strength is assessed per claim, not per answer. A metric result with incomplete dimensions can be high confidence for the total and medium confidence for the breakdown.
+Usage always needs both monthly counts for a customer; with one missing, the
+change is `null`, never zero. A record last updated before the investigated month
+began is stale and lowers integrity to `warning`.
 
-## Citation display
+## Documents
 
-The current answer API returns citation IDs and an authenticated evidence-detail
-route with source reference, resolved scope, freshness, and values or excerpt.
-The web interface shows compact citations near the supported statement and opens
-that evidence in a detail view. Sensitive record fields must be redacted according to the active permission scope before display.
+Search returns excerpts from approved company documents, never conclusions.
 
-## Invalid evidence
+- **Indexing.** A document has an ID, title, source, timestamps, content of at
+  most 10,000 characters, optional customer tags, and a required
+  [access policy](access-contract.md#documents). Duplicate or invalid documents
+  are rejected. Content is split at paragraphs into excerpts of at most 1,200
+  characters.
+- **Searching.** A request has a `query`, optional `customerIds`, and a `limit`
+  of 1–20 (default 5). Unknown fields are rejected. A customer search returns
+  only documents tagged for one of those customers.
+- **Ranking.** Excerpts are ordered by how many different query words they
+  contain. Rank says nothing about strength of evidence or cause.
+- **No match.** The result is empty with `no_matching_knowledge`. The search is
+  not repeated or widened.
 
-Do not use evidence when it is outside the permitted scope, fails integrity checks, is for the wrong period/grain, or has an unresolved reconciliation error. The response should say that evidence was unavailable rather than disclose why a protected source cannot be read.
+Cross-source investigations also drop documents dated outside their two months.

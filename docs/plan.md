@@ -4,7 +4,7 @@ This plan takes the project from a working prototype to the version 1 defined in
 [scope](scope.md). Work through the phases in order. Each numbered item is
 roughly one reviewable pull request.
 
-**Current phase: 2.** Update this line and the checkboxes as work merges.
+**Current phase: 3.** Update this line and the checkboxes as work merges.
 
 ## Milestones
 
@@ -104,7 +104,7 @@ the overhaul; later phases depend on it.
       revoke sessions on sign-out, and test and remove expired ones.
 - [x] **2.6 Unify the API.** Use one route to start an investigation, one to
       follow up, and shared routes to read answers and evidence.
-- [ ] **2.7 Shrink the contracts.** Replace per-workflow contracts with one each
+- [x] **2.7 Shrink the contracts.** Replace per-workflow contracts with one each
       for investigations, evidence, access, and metrics. Move intended behavior
       to this plan or remove it.
 
@@ -158,7 +158,10 @@ desktop and 390 px.
 ## Phase 5: Let the agent earn its name
 
 - [ ] **5.1 Accept questions.** Turn a question into a typed request and show the
-      interpretation before the answer. Ask when it is ambiguous.
+      interpretation before the answer. Ask when it is ambiguous, including a
+      “which segment” question that names no dimension. Offer the supported
+      metrics for an unknown term, and say which part of a request cannot be
+      answered.
 - [ ] **5.2 Fail safely.** When a model plan fails, use the fixed source
       selection and say so.
 - [ ] **5.3 Show the boundary.** Display what the model proposed, what the
@@ -210,7 +213,16 @@ citations; and the demo has met its availability target for 30 days.
 - [ ] **7.2 Add MRR churn and gross and net revenue retention.**
 
 Each metric starts with a catalog definition, reconciliation tests, and
-evaluation cases.
+evaluation cases. These are the agreed starting points:
+
+| Metric                  | Monthly formula                                             |
+| ----------------------- | ----------------------------------------------------------- |
+| Active customers        | Distinct customers with positive MRR                        |
+| Gross revenue retention | `(starting - churned - contraction) / starting`             |
+| Net revenue retention   | `(starting - churned - contraction + expansion) / starting` |
+
+Both retention rates are `null` when starting MRR is zero. Net retention can
+exceed 100%.
 
 **Exit:** each metric reaches the interface and the evaluation set through the
 phase 2 engine, without changes to routing, storage, or access.
