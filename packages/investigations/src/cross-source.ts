@@ -19,11 +19,19 @@ import {
   type OperationalRepository,
 } from '@executive-bi/operations';
 import type { InvestigationModel } from '@executive-bi/ai';
-import type { InvestigationStore, StoredRecord } from './index.js';
+import type {
+  InvestigationSource,
+  PlannedFollowUpDefinition,
+  ToolResult,
+} from './engine.js';
+import type { KnowledgeViewer, StoredRecord } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './mrr.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer.js';
-import { createHash, randomBytes } from 'node:crypto';
-import type { KnowledgeViewer, StepFailureReporter } from './index.js';
+
+type CrossSourceRequest = {
+  investigationId: string;
+  question: CrossSourceRecord['question'];
+};
 
 export interface CrossSourceDependencies {
   repository: OperationalRepository;
@@ -79,141 +87,268 @@ async function bounded<T>(
     controller.abort();
   }
 }
-export async function runCrossSource(
-  parent: StoredRecord,
-  parentEvidence: readonly InvestigationEvidence[],
-  input: unknown,
-  store: InvestigationStore,
-  dependencies?: CrossSourceDependencies,
-  viewer?: KnowledgeViewer,
-  onStepFailure?: StepFailureReporter,
-) {
-  const request = crossSourceRequestSchema.safeParse(input);
-  if (!request.success)
-    return {
-      status: 'invalid_request' as const,
-      error:
-        'Choose a supported cross-source follow-up; changed scope requires a new investigation.',
-    };
-  const ids = retainedLosses(parent, parentEvidence);
-  if (!ids) return { status: 'invalid_parent' as const };
-  const started = Date.now(),
-    deadline = started + 30000;
-  const warnings: string[] = [];
-  let sources: OperationalSource[] = request.data.question.includes('pricing')
-    ? ['crm']
-    : request.data.question.includes('support escalations')
-      ? ['support', 'usage']
-      : ['crm', 'support', 'usage'];
-  let planner: CrossSourcePlan['planner'] = 'deterministic';
-  if (dependencies?.model) {
-    try {
-      const proposal = modelPlanSchema.parse(
-        await bounded(
-          (signal) =>
-            dependencies.model!.complete(
-              'plan',
-              {
-                question: request.data.question,
-                month: parent.month,
-                customerIds: ids,
-                approvedTools: sources,
+/**
+ * Adds operational context to the customers behind an MRR loss. A model may
+ * choose among the approved sources and propose hypotheses; the application
+ * reads the sources and keeps only hypotheses that the evidence supports.
+ */
+export function crossSourceFollowUp(
+  dependencies: CrossSourceDependencies | undefined,
+  viewer: KnowledgeViewer,
+): PlannedFollowUpDefinition<CrossSourceRequest, CrossSourceRecord> {
+  return {
+    kind: 'mrr_cross_source',
+    acceptsParent: (record, evidence) =>
+      retainedLosses(record, evidence) !== undefined,
+    request: {
+      safeParse(input) {
+        const request = crossSourceRequestSchema.safeParse(input);
+        return request.success
+          ? request
+          : {
+              success: false,
+              error: {
+                message:
+                  'Choose a supported cross-source follow-up; changed scope requires a new investigation.',
               },
-              signal,
-            ),
-          deadline,
-        ),
-      );
-      if (proposal.tools.some((source) => !sources.includes(source)))
-        throw new Error('Unsupported source');
-      sources = proposal.tools;
-      planner = 'model';
-    } catch (error) {
-      onStepFailure?.('model_plan', error);
-      sources = [];
-      planner = 'unavailable';
-      warnings.push('model_plan_unavailable');
-    }
-  }
-  for (const source of ['crm', 'support', 'usage'] as const)
-    if (!sources.includes(source)) warnings.push(`${source}_not_requested`);
-  const plan: CrossSourcePlan = {
-    investigationId: request.data.investigationId,
-    steps: sources,
-    maximumToolCalls: 4,
-    deadlineMs: 30000,
-    planner,
-  };
-  const accessToken = randomBytes(32).toString('base64url');
-  if (
-    !(await store.reserve(
-      plan,
-      createHash('sha256').update(accessToken).digest('hex'),
-    ))
-  )
-    return { status: 'conflict' as const };
-  // A self-contained parent snapshot preserves original IDs and all calculation input links.
-  const now = new Date().toISOString();
-  const evidence: InvestigationEvidence[] = [
-    {
-      evidenceId: 'cross_parent',
-      type: 'calculation',
-      source: 'cross_source_parent_snapshot',
-      sourceRef: parent.investigationId,
-      observedAt: parent.month,
-      retrievedAt: now,
-      freshness: now,
-      integrity: 'valid',
-      scope: { month: parent.month, customerIds: ids },
-      content: {
-        record: structuredClone(parent),
-        evidence: structuredClone(parentEvidence),
+            };
       },
     },
-  ];
-  if (!ids.length) warnings.push('no_customer_loss_drivers');
-  for (const source of sources) {
-    if (!ids.length) break;
-    try {
-      if (!dependencies) throw new Error('Source unavailable');
-      const result = await bounded(
-        () =>
-          dependencies.repository.read({
-            month: parent.month,
-            customerIds: ids,
-            source,
-          }),
-        deadline,
-      );
-      if (result.status !== 'ok') throw new Error('Source unavailable');
-      const rows = operationalSnapshotSchema.parse({
-        label: 'synthetic',
-        coverage: [],
-        rows: result.rows,
-      }).rows;
-      const previousMonth = previousMonthOf(parent.month);
-      if (
-        rows.some(
-          (row) =>
-            row.source !== source ||
-            !ids.includes(row.customerId) ||
-            row.month < previousMonth ||
-            row.month > parent.month,
-        )
-      )
-        throw new Error('Scope violation');
-      const missing = result.missingCustomerIds;
-      const stale = result.staleCustomerIds;
-      if (missing.length) warnings.push(`${source}_coverage_missing`);
-      if (stale.length) warnings.push(`${source}_coverage_stale`);
-      if (result.sourceStatus !== 'complete')
-        warnings.push(`${source}_source_${result.sourceStatus}`);
-      evidence.push({
+    record: crossSourceRecordSchema,
+    async prepare({ runStep }, parent, { question }) {
+      const { month } = parent.record;
+      const ids = retainedLosses(parent.record, parent.evidence) ?? [];
+      const started = Date.now();
+      const deadline = started + 30000;
+      const model = dependencies?.model;
+      const warnings: string[] = [];
+      let sources: OperationalSource[] = question.includes('pricing')
+        ? ['crm']
+        : question.includes('support escalations')
+          ? ['support', 'usage']
+          : ['crm', 'support', 'usage'];
+      let planner: CrossSourcePlan['planner'] = 'deterministic';
+      if (model) {
+        const approvedTools = sources;
+        const proposal = await runStep(
+          'model_plan',
+          async () => {
+            const { tools } = modelPlanSchema.parse(
+              await bounded(
+                (signal) =>
+                  model.complete(
+                    'plan',
+                    { question, month, customerIds: ids, approvedTools },
+                    signal,
+                  ),
+                deadline,
+              ),
+            );
+            if (tools.some((source) => !approvedTools.includes(source)))
+              throw new Error('Unsupported source');
+            return { status: 'ok', value: tools, evidence: [], warnings: [] };
+          },
+          'model_plan_unavailable',
+        );
+        sources = proposal.value ?? [];
+        planner = proposal.value ? 'model' : 'unavailable';
+        warnings.push(...proposal.warnings);
+      }
+      for (const source of ['crm', 'support', 'usage'] as const)
+        if (!sources.includes(source)) warnings.push(`${source}_not_requested`);
+
+      return {
+        plan: {
+          steps: sources,
+          maximumToolCalls: 4,
+          deadlineMs: 30000,
+          planner,
+        },
+        async run() {
+          const now = new Date().toISOString();
+          const evidence = [parentSnapshot(parent, ids, now)];
+          const collect = (result: ToolResult<unknown>) => {
+            evidence.push(...result.evidence);
+            warnings.push(...result.warnings);
+          };
+          if (!ids.length) warnings.push('no_customer_loss_drivers');
+          for (const source of ids.length ? sources : [])
+            collect(
+              await runStep(
+                `read_${source}`,
+                () =>
+                  readSource(dependencies, source, month, ids, now, deadline),
+                `${source}_unavailable`,
+              ),
+            );
+          const search = dependencies?.searchKnowledge;
+          if (ids.length && sources.includes('crm') && search)
+            collect(
+              await runStep(
+                'search_company_knowledge',
+                () => readDocuments(search, viewer, month, ids, deadline),
+                'document_context_unavailable',
+              ),
+            );
+
+          let hypotheses: CrossSourceRecord['hypotheses'] = [];
+          let modelStatus: CrossSourceRecord['modelStatus'] = model
+            ? 'unavailable'
+            : 'disabled';
+          if (model && planner === 'model') {
+            const synthesis = await runStep(
+              'model_synthesis',
+              async () => {
+                const proposal = modelSynthesisSchema.parse(
+                  await bounded(
+                    (signal) =>
+                      model.complete(
+                        'synthesis',
+                        {
+                          question,
+                          evidence: evidence.filter(
+                            (item) => item.evidenceId !== 'cross_parent',
+                          ),
+                          customerIds: ids,
+                        },
+                        signal,
+                      ),
+                    deadline,
+                  ),
+                );
+                const supported = proposal.hypotheses.filter((hypothesis) => {
+                  const reason = hypothesisRejection(hypothesis, evidence);
+                  // Kept even when no hypothesis survives and the step fails.
+                  if (reason)
+                    warnings.push(
+                      `Rejected ${hypothesis.kind} hypothesis: ${reason}.`,
+                    );
+                  return reason === undefined;
+                });
+                if (proposal.hypotheses.length > 0 && supported.length === 0)
+                  throw new Error('No supported hypotheses');
+                return {
+                  status: 'ok',
+                  value: supported,
+                  evidence: [],
+                  warnings:
+                    supported.length < proposal.hypotheses.length
+                      ? [
+                          'Model synthesis is partial; only validated hypotheses are shown.',
+                        ]
+                      : [],
+                };
+              },
+              'model_synthesis_unavailable',
+            );
+            collect(synthesis);
+            if (synthesis.value) {
+              hypotheses = synthesis.value;
+              modelStatus = 'completed';
+            }
+          }
+          warnings.push(
+            'Operational records and documents show reported context and correlations, not established causes.',
+          );
+          if (
+            evidence.some(
+              (item) =>
+                item.content.rows &&
+                JSON.stringify(item.content.rows).includes('budget_frozen'),
+            )
+          )
+            warnings.push(
+              'CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context.',
+            );
+          return {
+            status: planner === 'unavailable' ? 'blocked' : 'completed',
+            evidence,
+            fields: {
+              customerIds: ids,
+              question,
+              hypotheses,
+              modelStatus,
+              elapsedMs: Date.now() - started,
+            },
+            warnings,
+          };
+        },
+      };
+    },
+  };
+}
+
+/** A self-contained parent copy keeps original IDs and calculation links. */
+function parentSnapshot(
+  { record, evidence }: InvestigationSource,
+  customerIds: readonly string[],
+  now: string,
+): InvestigationEvidence {
+  return {
+    evidenceId: 'cross_parent',
+    type: 'calculation',
+    source: 'cross_source_parent_snapshot',
+    sourceRef: record.investigationId,
+    observedAt: record.month,
+    retrievedAt: now,
+    freshness: now,
+    integrity: 'valid',
+    scope: { month: record.month, customerIds },
+    content: {
+      record: structuredClone(record),
+      evidence: structuredClone(evidence),
+    },
+  };
+}
+
+async function readSource(
+  dependencies: CrossSourceDependencies | undefined,
+  source: OperationalSource,
+  month: string,
+  ids: string[],
+  now: string,
+  deadline: number,
+): Promise<ToolResult<never>> {
+  if (!dependencies) throw new Error('Source unavailable');
+  const result = await bounded(
+    () => dependencies.repository.read({ month, customerIds: ids, source }),
+    deadline,
+  );
+  if (result.status !== 'ok') throw new Error('Source unavailable');
+  const rows = operationalSnapshotSchema.parse({
+    label: 'synthetic',
+    coverage: [],
+    rows: result.rows,
+  }).rows;
+  const previousMonth = previousMonthOf(month);
+  if (
+    rows.some(
+      (row) =>
+        row.source !== source ||
+        !ids.includes(row.customerId) ||
+        row.month < previousMonth ||
+        row.month > month,
+    )
+  )
+    throw new Error('Scope violation');
+  const missing = result.missingCustomerIds;
+  const stale = result.staleCustomerIds;
+  return {
+    status: 'ok',
+    warnings: [
+      ...(missing.length ? [`${source}_coverage_missing`] : []),
+      ...(stale.length ? [`${source}_coverage_stale`] : []),
+      ...(result.sourceStatus !== 'complete'
+        ? [`${source}_source_${result.sourceStatus}`]
+        : []),
+    ],
+    evidence: [
+      {
         evidenceId: `ops_${source}`,
         type: 'metric_query',
         source: 'synthetic_operational_records',
         sourceRef: result.queryId,
-        observedAt: parent.month,
+        observedAt: month,
         retrievedAt: now,
         freshness: result.freshness,
         integrity:
@@ -221,7 +356,7 @@ export async function runCrossSource(
             ? 'warning'
             : 'valid',
         scope: {
-          month: parent.month,
+          month,
           previousMonth,
           customerIds: ids,
           source,
@@ -234,136 +369,55 @@ export async function runCrossSource(
           confirmedAbsentCustomerIds: result.confirmedAbsentCustomerIds,
           ...(source === 'usage'
             ? {
-                usageComparisons: compareCustomerUsage(rows, ids, parent.month),
+                usageComparisons: compareCustomerUsage(rows, ids, month),
                 formula:
                   'activeUserChange = currentActiveUsers - previousActiveUsers; null when either observation is missing',
               }
             : {}),
         },
-      });
-    } catch (error) {
-      onStepFailure?.(`read_${source}`, error);
-      warnings.push(`${source}_unavailable`);
-    }
-  }
-  if (ids.length && sources.includes('crm') && dependencies?.searchKnowledge) {
-    try {
-      const result = await bounded(
-        () =>
-          dependencies.searchKnowledge!(
-            {
-              query: 'pricing budget cancellation',
-              customerIds: ids,
-              limit: 5,
-            },
-            viewer ?? {
-              role: 'restricted',
-              customerIds: parent.permittedCustomerIds,
-            },
-          ),
-        deadline,
-      );
-      if (result.status !== 'ok') throw new Error('Knowledge unavailable');
-      const from = `${previousMonthOf(parent.month)}T00:00:00.000Z`;
-      const until = `${nextMonthOf(parent.month)}T00:00:00.000Z`;
-      const hits = result.hits.filter(
-        (hit) =>
-          hit.documentId &&
-          hit.evidence.type === 'document_chunk' &&
-          hit.evidence.integrity === 'valid' &&
-          hit.evidence.observedAt >= from &&
-          hit.evidence.observedAt < until &&
-          JSON.stringify(hit.evidence.scope.customerIds) ===
-            JSON.stringify(ids),
-      );
-      evidence.push(
-        ...hits.map((hit, index) => ({
-          ...hit.evidence,
-          evidenceId: `cross_doc_${index}`,
-          content: { ...hit.evidence.content, documentId: hit.documentId },
-        })),
-      );
-      if (!hits.length) warnings.push('document_context_missing');
-    } catch (error) {
-      onStepFailure?.('search_company_knowledge', error);
-      warnings.push('document_context_unavailable');
-    }
-  }
-
-  let hypotheses: CrossSourceRecord['hypotheses'] = [];
-  let modelStatus: CrossSourceRecord['modelStatus'] = dependencies?.model
-    ? 'unavailable'
-    : 'disabled';
-  if (dependencies?.model && planner === 'model') {
-    try {
-      const proposal = modelSynthesisSchema.parse(
-        await bounded(
-          (signal) =>
-            dependencies.model!.complete(
-              'synthesis',
-              {
-                question: request.data.question,
-                evidence: evidence.filter(
-                  (item) => item.evidenceId !== 'cross_parent',
-                ),
-                customerIds: ids,
-              },
-              signal,
-            ),
-          deadline,
-        ),
-      );
-      hypotheses = proposal.hypotheses.filter((hypothesis) => {
-        const reason = hypothesisRejection(hypothesis, evidence);
-        if (reason)
-          warnings.push(`Rejected ${hypothesis.kind} hypothesis: ${reason}.`);
-        return reason === undefined;
-      });
-      if (proposal.hypotheses.length > 0 && hypotheses.length === 0)
-        throw new Error('No supported hypotheses');
-      if (hypotheses.length < proposal.hypotheses.length)
-        warnings.push(
-          'Model synthesis is partial; only validated hypotheses are shown.',
-        );
-      modelStatus = 'completed';
-    } catch (error) {
-      onStepFailure?.('model_synthesis', error);
-      warnings.push('model_synthesis_unavailable');
-    }
-  }
-  warnings.push(
-    'Operational records and documents show reported context and correlations, not established causes.',
-  );
-  if (
-    evidence.some(
-      (item) =>
-        item.content.rows &&
-        JSON.stringify(item.content.rows).includes('budget_frozen'),
-    )
-  )
-    warnings.push(
-      'CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context.',
-    );
-  const record: CrossSourceRecord = {
-    investigationId: plan.investigationId,
-    parentInvestigationId: parent.investigationId,
-    kind: 'mrr_cross_source',
-    month: parent.month,
-    permittedCustomerIds: [...parent.permittedCustomerIds],
-    customerIds: ids,
-    plan,
-    status: planner === 'unavailable' ? 'blocked' : 'completed',
-    evidenceIds: evidence.map((item) => item.evidenceId),
-    warnings,
-    question: request.data.question,
-    hypotheses,
-    modelStatus,
-    elapsedMs: Date.now() - started,
+      },
+    ],
   };
-  crossSourceRecordSchema.parse(record);
-  await store.finalize(record.investigationId, record, evidence);
-  return { status: record.status, record, accessToken, warnings };
 }
+
+async function readDocuments(
+  search: NonNullable<CrossSourceDependencies['searchKnowledge']>,
+  viewer: KnowledgeViewer,
+  month: string,
+  ids: string[],
+  deadline: number,
+): Promise<ToolResult<never>> {
+  const result = await bounded(
+    () =>
+      search(
+        { query: 'pricing budget cancellation', customerIds: ids, limit: 5 },
+        viewer,
+      ),
+    deadline,
+  );
+  if (result.status !== 'ok') throw new Error('Knowledge unavailable');
+  const from = `${previousMonthOf(month)}T00:00:00.000Z`;
+  const until = `${nextMonthOf(month)}T00:00:00.000Z`;
+  const hits = result.hits.filter(
+    (hit) =>
+      hit.documentId &&
+      hit.evidence.type === 'document_chunk' &&
+      hit.evidence.integrity === 'valid' &&
+      hit.evidence.observedAt >= from &&
+      hit.evidence.observedAt < until &&
+      JSON.stringify(hit.evidence.scope.customerIds) === JSON.stringify(ids),
+  );
+  return {
+    status: 'ok',
+    warnings: hits.length ? [] : ['document_context_missing'],
+    evidence: hits.map((hit, index) => ({
+      ...hit.evidence,
+      evidenceId: `cross_doc_${index}`,
+      content: { ...hit.evidence.content, documentId: hit.documentId },
+    })),
+  };
+}
+
 function validHypotheses(
   hypotheses: CrossSourceRecord['hypotheses'],
   evidence: readonly InvestigationEvidence[],

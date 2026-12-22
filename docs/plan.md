@@ -85,14 +85,14 @@ the overhaul; later phases depend on it.
       everywhere. Share the month and validation helpers that packages repeat.
 - [x] **2.1b Store what supports each claim** when an investigation runs, instead
       of finding it by search when an answer is read.
-- [ ] **2.2 Build one investigation engine.** It owns reserve, run, reconcile,
+- [x] **2.2 Build one investigation engine.** It owns reserve, run, reconcile,
       finalize, and block. A workflow becomes a definition: permitted parent,
       input, steps, and answer. Move one workflow per pull request:
   - [x] Churn
   - [x] Country
   - [x] Customer
   - [x] MRR
-  - [ ] Cross-source
+  - [x] Cross-source
 - [ ] **2.3 Link follow-ups to their parent.** Reference the parent's immutable
       evidence instead of copying and renaming it.
 - [ ] **2.4 Use one access model.** Replace investigation tokens with session,

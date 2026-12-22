@@ -334,3 +334,95 @@ test('a first investigation can stop at a failing step and is stored as blocked'
   assert.deepEqual(failures, [['first_step', 'synthetic failure']]);
   assert.deepEqual((await store.get('first')).record, result.record);
 });
+
+function setupPlanned(changes = {}) {
+  const store = new InMemoryInvestigationStore();
+  const order = [];
+  const engine = new InvestigationEngine({}, store);
+  const definition = {
+    kind: 'synthetic_planned',
+    acceptsParent: () => true,
+    request: {
+      safeParse: (value) =>
+        Object.keys(value).length === 1
+          ? { success: true, data: value }
+          : { success: false, error: { message: 'Invalid request.' } },
+    },
+    record: { parse: (value) => structuredClone(value) },
+    async prepare({ runStep }, source, body) {
+      assert.equal(source, parent);
+      assert.deepEqual(body, input);
+      order.push(['prepare', await store.get('child')]);
+      const { value: steps } = await runStep('choose', async () => ({
+        status: 'ok',
+        value: ['chosen_step'],
+        evidence: [],
+        warnings: [],
+      }));
+      return {
+        plan: { steps, maximumToolCalls: 1 },
+        async run() {
+          order.push(['run', (await store.get('child')).plan]);
+          return {
+            status: 'completed',
+            evidence: items,
+            fields: { topic: 'synthetic' },
+            warnings: ['note'],
+          };
+        },
+      };
+    },
+    ...changes,
+  };
+  return {
+    store,
+    order,
+    start: (body = input, from = parent) =>
+      engine.plannedFollowUp(definition, from, body),
+  };
+}
+
+test('a planned follow-up chooses its steps, reserves them, then runs', async () => {
+  const { store, order, start } = setupPlanned();
+  const result = await start();
+  const plan = {
+    investigationId: 'child',
+    steps: ['chosen_step'],
+    maximumToolCalls: 1,
+  };
+  assert.deepEqual(order, [
+    ['prepare', undefined],
+    ['run', plan],
+  ]);
+  assert.deepEqual(result.record, {
+    investigationId: 'child',
+    parentInvestigationId: 'parent',
+    kind: 'synthetic_planned',
+    month: '2026-08-01',
+    permittedCustomerIds: ['cust_synthetic'],
+    plan,
+    topic: 'synthetic',
+    status: 'completed',
+    evidenceIds: ['previous', 'current', 'calculation'],
+    warnings: ['note'],
+  });
+  assert.deepEqual((await store.get('child')).record, result.record);
+
+  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.deepEqual(
+    order.map(([stage]) => stage),
+    ['prepare', 'run', 'prepare'],
+  );
+});
+
+test('a planned follow-up rejects an invalid parent or request before planning', async () => {
+  for (const [changes, body, status] of [
+    [{ acceptsParent: () => false }, input, 'invalid_parent'],
+    [{}, { ...input, extra: true }, 'invalid_request'],
+  ]) {
+    const { store, order, start } = setupPlanned(changes);
+    assert.equal((await start(body)).status, status);
+    assert.deepEqual(order, []);
+    assert.equal(await store.get('child'), undefined);
+  }
+});
