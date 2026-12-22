@@ -79,11 +79,18 @@ results:
 | July   | €4,200 | Berlin moves to Growth in DE at the same €900; Nordic is inactive |
 | August | €2,500 | €600 new, €200 expansion, €100 contraction, and €2,400 churned    |
 
-For the whole company, MRR falls from €144,790 in July to €143,110 in August 2026.
+For the whole company, MRR falls from €146,000 in July to €144,330 in August 2026.
 Acme is the largest loss.
+
+Some events are written on purpose in `stories.mjs`, such as a pricing dispute and an
+unrelated outage. Their
+[correct answers](../../evals/investigations/company-stories.md) are kept apart from
+the data. Billing for December 2025 is deliberately incomplete, so December and
+January 2026 cannot be investigated.
 
 When changing data:
 
+- When changing a story, change its correct answer first.
 - Change the generator, never its output. Run
   `node data/synthetic/generate-company.mjs` and commit the fixtures if they change.
 - Keep IDs stable across the generator and documents.

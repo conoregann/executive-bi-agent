@@ -5,6 +5,8 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { INCOMPLETE_MONTH, storyCustomers } from './stories.mjs';
+
 const SEED = 'northstar-1';
 const FRESHNESS = '2026-09-01T08:00:00Z';
 const MONTHS = Array.from({ length: 20 }, (_, index) =>
@@ -14,7 +16,7 @@ const FIXTURE_MONTHS = MONTHS.slice(-3);
 
 // How many customers join each month. The first month holds the existing base,
 // and nobody new joins in July or August 2026.
-const JOINING = [80, 5, 7, 6, 5, 6, 4, 3, 8, 7, 6, 4, 9, 8, 9, 10, 9, 9, 0, 0];
+const JOINING = [76, 5, 7, 6, 5, 6, 4, 3, 8, 7, 6, 4, 9, 8, 9, 10, 9, 9, 0, 0];
 
 const REGIONS = {
   uk_ireland: ['GB', 'IE'],
@@ -100,33 +102,39 @@ function createRandom(name) {
 const at = (month, day, hour = 9) =>
   `${month.slice(0, 8)}${String(day).padStart(2, '0')}T${String(hour).padStart(2, '0')}:00:00Z`;
 
+/** Builds a customer written by hand. A month without a value has no row. */
+function customer(id, name, profile, createdAt, historyOf) {
+  const [industry, companySize, acquisitionChannel, accountOwner] = profile;
+  return {
+    customerId: `cust_${id}`,
+    customerName: name,
+    industry,
+    companySize,
+    acquisitionChannel,
+    accountOwner,
+    createdAt,
+    months: MONTHS.filter(
+      (month) => month >= `${createdAt.slice(0, 7)}-01` && historyOf(month),
+    ).map((month) => {
+      const { subscriptions, ...rest } = historyOf(month);
+      return {
+        month,
+        ...rest,
+        subscriptions: subscriptions.map(([suffix, euros, cancelledAt]) => ({
+          subscriptionId: `sub_${id}${suffix}`,
+          mrrEurCents: euros * 100,
+          cancelledAt: cancelledAt ?? null,
+        })),
+      };
+    }),
+  };
+}
+
 /**
  * Five customers written by hand. Their June to August 2026 figures are the
  * expected results of tests and evaluations, so do not change them.
  */
 function fixtureCustomers() {
-  const customer = (id, name, profile, createdAt, months) => {
-    const [industry, companySize, acquisitionChannel, accountOwner] = profile;
-    return {
-      customerId: `cust_${id}`,
-      customerName: name,
-      industry,
-      companySize,
-      acquisitionChannel,
-      accountOwner,
-      createdAt,
-      months: MONTHS.filter((month) => month >= `${createdAt.slice(0, 7)}-01`)
-        .map((month) => ({ month, ...months(month) }))
-        .map(({ subscriptions, ...rest }) => ({
-          ...rest,
-          subscriptions: subscriptions.map(([suffix, euros, cancelledAt]) => ({
-            subscriptionId: `sub_${id}${suffix}`,
-            mrrEurCents: euros * 100,
-            cancelledAt: cancelledAt ?? null,
-          })),
-        })),
-    };
-  };
   return [
     customer(
       'acme',
@@ -399,6 +407,34 @@ function fixtureOperationalRecords({ customerId, months }, index) {
   });
 }
 
+/** Usage and the written events of one story customer. */
+function storyRecords({ customerId, months, activeUsers, events }) {
+  const slug = customerId.replace('cust_', '');
+  const record = (source, day, category, note, users = null) => ({
+    recordId: `synthetic_${source}_${slug}_${day.slice(0, 7)}-01`,
+    customerId,
+    source,
+    month: `${day.slice(0, 7)}-01`,
+    observedAt: `${day}T00:00:00Z`,
+    freshness: FRESHNESS,
+    activeUsers: users,
+    category,
+    note,
+  });
+  return [
+    ...months.map(({ month }) =>
+      record(
+        'usage',
+        month,
+        'monthly_active_users',
+        'Synthetic monthly usage summary',
+        activeUsers(month),
+      ),
+    ),
+    ...events.map((event) => record(...event)),
+  ];
+}
+
 const coverageOf = (months, extra = {}) =>
   months.map((month) => ({
     ...extra,
@@ -407,16 +443,28 @@ const coverageOf = (months, extra = {}) =>
     freshness: FRESHNESS,
   }));
 
+const isMissing = ({ customerId }, month) =>
+  month === INCOMPLETE_MONTH.month &&
+  createRandom(`${customerId}:billing`).chance(INCOMPLETE_MONTH.missing);
+
 function subscriptionMonths(customers, months) {
   return {
     label: 'Synthetic data for Northstar Workspace; not real customer data.',
     source: 'analytics.subscription_month',
     freshness: FRESHNESS,
-    coverage: coverageOf(months),
+    coverage: coverageOf(months).map((item) =>
+      item.month === INCOMPLETE_MONTH.month
+        ? {
+            month: item.month,
+            status: 'incomplete',
+            freshness: INCOMPLETE_MONTH.freshness,
+          }
+        : item,
+    ),
     rows: months.flatMap((month) =>
       customers.flatMap((customer) =>
         customer.months
-          .filter((item) => item.month === month)
+          .filter((item) => item.month === month && !isMissing(customer, month))
           .flatMap(({ plan, country, subscriptions }) =>
             subscriptions.map(
               ({ subscriptionId, mrrEurCents, cancelledAt }) => ({
@@ -457,10 +505,12 @@ export function generateCompany() {
   const generated = joining.map((joined, index) =>
     generateCustomer(index + 1, joined),
   );
-  const customers = [...fixtures, ...generated];
+  const stories = storyCustomers(customer);
+  const customers = [...fixtures, ...stories, ...generated];
   const fixtureRecords = fixtures.flatMap(fixtureOperationalRecords);
   const records = [
     ...fixtureRecords,
+    ...stories.flatMap(storyRecords),
     ...generated.flatMap((customer, index) =>
       operationalRecords(customer, fixtures.length + index),
     ),
@@ -469,8 +519,14 @@ export function generateCompany() {
     company: {
       ...subscriptionMonths(customers, MONTHS),
       // Plan and country are the latest ones; history is in the rows.
-      customers: customers.map(({ months, ...profile }) => ({
-        ...profile,
+      customers: customers.map(({ months, ...item }) => ({
+        customerId: item.customerId,
+        customerName: item.customerName,
+        industry: item.industry,
+        companySize: item.companySize,
+        acquisitionChannel: item.acquisitionChannel,
+        accountOwner: item.accountOwner,
+        createdAt: item.createdAt,
         plan: months.at(-1).plan,
         country: months.at(-1).country,
       })),

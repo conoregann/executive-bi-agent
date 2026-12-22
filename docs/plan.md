@@ -118,7 +118,7 @@ with no new route, store, or access code.
       schema changes separate from synthetic seeds.
 - [x] **3.2 Generate the company.** Create about 200 customers from January 2025
       with a fixed seed. One generator feeds PostgreSQL and the fixtures.
-- [ ] **3.3 Write the stories.** Build in a few known events, such as a pricing
+- [x] **3.3 Write the stories.** Build in a few known events, such as a pricing
       dispute, an incident that looks related but is not, a recovery, and a month
       with missing data. Give each supporting and conflicting records. Write down
       the correct answer before any model sees the story.
@@ -139,7 +139,7 @@ Design one flagship screen, then derive the rest from it.
       [the web guide](../apps/web/CLAUDE.md) to match.
 - [ ] **4.2 Rebuild the web app in components** around one investigation view and
       one request-state hook, replacing the single file.
-- [ ] **4.3 Lead with the answer.** Write “MRR fell €1,680 (1.2%) in August”, then
+- [ ] **4.3 Lead with the answer.** Write “MRR fell €1,670 (1.1%) in August”, then
       the named customers behind it, then what remains unknown.
 - [ ] **4.4 Make evidence the signature.** Select any number to open its trail in
       a side panel: claim, calculation, query, and source records.
