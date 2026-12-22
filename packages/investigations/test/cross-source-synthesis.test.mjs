@@ -8,6 +8,8 @@ import {
 import { TrustedMrrService } from '../../metrics/dist/index.js';
 import { createOperationalRepository } from '../../operations/dist/index.js';
 
+const admin = { role: 'admin', customerIds: [] };
+
 const snapshot = JSON.parse(
   readFileSync(
     new URL('../../../data/synthetic/operations-2026.json', import.meta.url),
@@ -65,10 +67,14 @@ async function run(hypotheses) {
       },
     },
   );
-  const parent = await service.start({
-    investigationId: 'synthetic_parent',
-    month: '2026-08-01',
-  });
+  const parent = await service.start(
+    {
+      investigationId: 'synthetic_parent',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(parent.status, 'completed');
   const child = await service.startCrossSourceFollowUp(
     'synthetic_parent',
@@ -77,6 +83,7 @@ async function run(hypotheses) {
       investigationId: 'synthetic_child',
       question: 'Investigate revenue losses across sources',
     },
+    admin,
   );
   const retained = await service.getInvestigation(
     'synthetic_child',

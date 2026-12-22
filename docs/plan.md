@@ -98,7 +98,7 @@ the overhaul; later phases depend on it.
 - [ ] **2.4 Use one access model.** Replace investigation tokens with session,
       ownership, and current grants. One pull request each, in this order:
   - [x] Save an investigation with its owner in one transaction.
-  - [ ] Require access control in every mode, including tests and evaluations.
+  - [x] Require access control in every mode, including tests and evaluations.
   - [ ] Remove investigation tokens from the API, web app, and database.
 - [ ] **2.5 Harden sessions.** Throttle sign-in, equalize unknown-user timing,
       revoke sessions on sign-out, and test and remove expired ones.

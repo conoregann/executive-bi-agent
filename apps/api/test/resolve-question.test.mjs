@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { resolveQuestion } from '../dist/features/mrr/resolve-question.js';
 import { createSyntheticMrrDeclineApi } from '../dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 test('resolves supported synthetic MRR wording and UTC relative periods', () => {
   for (const question of [
@@ -50,7 +51,7 @@ test('ambiguous dates and unsupported scope never resolve', () => {
 });
 
 test('HTTP resolution validates input, never creates a record, and feeds the cited scoped workflow', async () => {
-  const api = await createSyntheticMrrDeclineApi();
+  const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
   const post = (body) =>
     api.fetch(
       new Request('http://api.test/v1/investigations/resolve-question', {

@@ -6,6 +6,9 @@ import {
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
 import { InMemoryInvestigationStore } from '@executive-bi/investigations';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
+
+const admin = { role: 'admin', customerIds: [] };
 function request(path, token, body) {
   return new Request(`http://api.test/v1/investigations/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
@@ -19,7 +22,9 @@ function request(path, token, body) {
 async function setup(scope) {
   const dependencies = await loadSyntheticMrrDeclineDependencies();
   const store = new InMemoryInvestigationStore();
-  const api = createMrrDeclineApi(dependencies, store);
+  const api = signedIn(
+    createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+  );
   const root = await (
     await api.fetch(
       request('mrr-decline', undefined, {
@@ -54,13 +59,16 @@ test('synthetic country to customers reconciles, isolates tokens and reads after
   const response = await child(api, country);
   assert.equal(response.status, 201);
   const result = await response.json();
-  const restarted = await createPostgresMrrDeclineApi(
-    {
-      query: async () => {
-        throw new Error('analytics must not run');
+  const restarted = signedIn(
+    await createPostgresMrrDeclineApi(
+      {
+        query: async () => {
+          throw new Error('analytics must not run');
+        },
       },
-    },
-    store,
+      store,
+      new MemoryAccess(),
+    ),
   );
   const read = await restarted.fetch(
     request('accounts/answer', result.accessToken),
@@ -199,7 +207,13 @@ test('synthetic missing months, stale totals and tampered parent evidence retain
         return found;
       };
     }
-    const changed = createMrrDeclineApi({ ...dependencies, snapshot }, store);
+    const changed = signedIn(
+      createMrrDeclineApi(
+        { ...dependencies, snapshot },
+        new MemoryAccess(),
+        store,
+      ),
+    );
     const response = await child(changed, country);
     assert.equal(response.status, 422, mode);
     const result = await response.json();
@@ -293,10 +307,14 @@ test('synthetic customer tools run only after reservation; invalid parents and s
     },
     store,
   );
-  const root = await service.start({
-    investigationId: 'root',
-    month: '2026-08-01',
-  });
+  const root = await service.start(
+    {
+      investigationId: 'root',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
   const country = await service.startCountryFollowUp('root', root.accessToken, {
     investigationId: 'country',
     action: 'breakdown_mrr_by_country',
@@ -350,7 +368,7 @@ test('synthetic unusable country evidence retains a blocked child without tools'
     return stored;
   };
   const response = await child(
-    createMrrDeclineApi(dependencies, store),
+    signedIn(createMrrDeclineApi(dependencies, new MemoryAccess(), store)),
     country,
   );
   assert.equal(response.status, 422);

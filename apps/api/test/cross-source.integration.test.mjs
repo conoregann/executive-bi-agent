@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMrrDeclineApi } from '../dist/features/mrr/composition.js';
 import { scenario, send } from './helpers/cross-source.mjs';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 test('retained scoped operational evidence, contradictions, authentication and restart', async () => {
   const { api, parent, child, store, dependencies } = await scenario();
   assert.equal(child.status, 'completed');
@@ -21,7 +22,9 @@ test('retained scoped operational evidence, contradictions, authentication and r
     (await send(api, 'cross/answer', undefined, parent.accessToken)).status,
     404,
   );
-  const restarted = createMrrDeclineApi(dependencies, store);
+  const restarted = signedIn(
+    createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+  );
   assert.deepEqual(
     await (
       await send(restarted, 'cross/answer', undefined, child.accessToken)
@@ -208,7 +211,9 @@ test('mixed model synthesis retains valid explanations with inspectable partial-
     answer.answer.evidence.find((e) => e.evidenceId === 'ops_usage').integrity,
     'warning',
   );
-  const restarted = createMrrDeclineApi(dependencies, store);
+  const restarted = signedIn(
+    createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+  );
   assert.deepEqual(
     await (
       await send(restarted, 'cross/answer', undefined, child.accessToken)

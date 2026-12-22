@@ -8,10 +8,13 @@ import {
   createSyntheticMrrDeclineApi,
   createMrrDeclineServer,
 } from '@executive-bi/api';
+import { hashPassword } from '../../api/dist/access.js';
+import { MemoryAccess } from '../../api/test/helpers/memory-access.mjs';
 
 let browser, web, api;
 before(async () => {
-  api = createMrrDeclineServer(await createSyntheticMrrDeclineApi());
+  const access = new MemoryAccess(await hashPassword('synthetic_password'));
+  api = createMrrDeclineServer(await createSyntheticMrrDeclineApi(access));
   await new Promise((resolve, reject) => {
     api.once('error', reject);
     api.listen(0, '127.0.0.1', resolve);
@@ -50,18 +53,6 @@ async function pageForTest(t, viewport = { width: 1200, height: 900 }) {
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
-  await page.route('**/v1/sessions', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        status: 'ok',
-        sessionToken: 'x'.repeat(43),
-        role: 'admin',
-        customerIds: [],
-      }),
-    }),
-  );
   await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
@@ -177,7 +168,10 @@ test('synthetic investigation renders all answer sections and protected citation
   const unauthenticated = await page.request.get(request.url());
   assert.equal(unauthenticated.status(), 401);
   const invalid = await page.request.get(request.url(), {
-    headers: { authorization: `Bearer ${'x'.repeat(43)}` },
+    headers: {
+      authorization: `Bearer ${'x'.repeat(43)}`,
+      'x-session-token': request.headers()['x-session-token'],
+    },
   });
   assert.equal(invalid.status(), 404);
   await page

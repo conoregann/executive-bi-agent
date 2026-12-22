@@ -6,15 +6,19 @@ import {
   createMrrDeclineServer,
   createPostgresMrrDeclineApi,
 } from '../dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 test('analytics failure returns a safe HTTP failure without fixture fallback', async () => {
-  const api = await createPostgresMrrDeclineApi(
-    {
-      async query() {
-        throw new Error('secret database credential');
+  const api = signedIn(
+    await createPostgresMrrDeclineApi(
+      {
+        async query() {
+          throw new Error('secret database credential');
+        },
       },
-    },
-    new InMemoryInvestigationStore(),
+      new InMemoryInvestigationStore(),
+      new MemoryAccess(),
+    ),
   );
   const server = createMrrDeclineServer(api);
   server.listen(0, '127.0.0.1');

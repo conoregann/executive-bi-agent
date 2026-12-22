@@ -17,6 +17,7 @@ const parent = {
     permittedCustomerIds: ['cust_synthetic'],
   },
   evidence: [],
+  ownerId: 'alice',
 };
 const input = { investigationId: 'child' };
 
@@ -198,7 +199,7 @@ test('the answer reads parent evidence that is never stored with the child', asy
 
 test('a follow-up is reserved for the owner of its parent', async () => {
   const { store, calls, start } = setup();
-  await start(input, { ...parent, ownerId: 'alice' });
+  await start();
   assert.equal(calls[0].reserved.ownerId, 'alice');
   assert.equal((await store.get('child')).ownerId, 'alice');
 });
@@ -247,7 +248,8 @@ function setupStart(run) {
     store,
     failures,
     tools,
-    start: (body = request) => engine.start(definition, body, 'viewer'),
+    start: (body = request) =>
+      engine.start(definition, body, 'viewer', 'alice'),
   };
 }
 

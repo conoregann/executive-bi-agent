@@ -60,7 +60,7 @@ export function routeTemplate(pathname: string): string | undefined {
 export class MrrDeclineApi {
   constructor(
     private readonly investigation: MrrDeclineInvestigationService,
-    private readonly access?: AccessStore,
+    private readonly access: AccessStore,
     private readonly documentPolicies?: ReadonlyMap<string, DocumentAccess>,
   ) {}
 
@@ -68,8 +68,8 @@ export class MrrDeclineApi {
     const pathname = new URL(request.url).pathname;
     if (pathname === SESSIONS_PATH && request.method === 'POST')
       return this.login(request);
-    const user = this.access ? await this.authenticate(request) : undefined;
-    if (this.access && !user) return unauthorized();
+    const user = await this.authenticate(request);
+    if (!user) return unauthorized();
     if (pathname === QUESTION_PATH && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
@@ -81,7 +81,7 @@ export class MrrDeclineApi {
     }
     const detail = STORED_PATH.exec(pathname);
     if (detail && pathname !== MRR_DECLINE_PATH)
-      return this.fetchStored(request, detail[1]!, detail[2], user);
+      return this.fetchStored(request, user, detail[1]!, detail[2]);
     if (request.method !== 'POST' || pathname !== MRR_DECLINE_PATH) {
       return Response.json(
         { status: 'not_found', error: 'Route not found.' },
@@ -97,9 +97,7 @@ export class MrrDeclineApi {
     const parsed = mrrDeclineRequestSchema.safeParse(body.value);
     if (!parsed.success) return invalidResponse(parsed.error.message);
 
-    const scope = user
-      ? resolveScope(user, parsed.data.permittedCustomerIds)
-      : (parsed.data.permittedCustomerIds ?? []);
+    const scope = resolveScope(user, parsed.data.permittedCustomerIds);
     if (!scope) return forbidden();
     const result = await this.investigation.start(
       {
@@ -107,7 +105,7 @@ export class MrrDeclineApi {
         ...(scope.length ? { permittedCustomerIds: scope } : {}),
       },
       viewerFor(user),
-      user?.userId,
+      user.userId,
     );
     if (result.status === 'invalid_request') {
       return validatedResponse(
@@ -133,7 +131,6 @@ export class MrrDeclineApi {
   }
 
   private async login(request: Request): Promise<Response> {
-    if (!this.access) return notFound();
     if (!request.headers.get('content-type')?.includes('application/json'))
       return invalidResponse('Content-Type must be application/json.');
     const body = await parseJson(request);
@@ -172,45 +169,47 @@ export class MrrDeclineApi {
   ): Promise<UserAccess | undefined> {
     const token = request.headers.get('x-session-token');
     if (!token || !/^[A-Za-z0-9_-]{43}$/u.test(token)) return undefined;
-    const userId = await this.access!.sessionUser(tokenHash(token));
+    const userId = await this.access.sessionUser(tokenHash(token));
     if (!userId) return undefined;
-    const user = await this.access!.user(userId);
+    const user = await this.access.user(userId);
     return user?.active ? user : undefined;
   }
 
   private async fetchStored(
     request: Request,
+    user: UserAccess,
     investigationId: string,
     evidenceId?: string,
-    user?: UserAccess,
   ): Promise<Response> {
     const pathname = new URL(request.url).pathname;
-    if (user) {
-      const bearer = request.headers.get('authorization');
-      if (
-        !bearer?.startsWith('Bearer ') ||
-        !/^[A-Za-z0-9_-]{43}$/u.test(bearer.slice(7))
-      )
-        return Response.json(
-          { status: 'unauthorized', error: 'Bearer access token required.' },
-          { status: 401 },
-        );
-      const parent = await this.investigation.getInvestigation(
-        investigationId,
-        bearer.slice(7),
+    const authorization = request.headers.get('authorization');
+    if (
+      !authorization?.startsWith('Bearer ') ||
+      !/^[A-Za-z0-9_-]{43}$/u.test(authorization.slice(7))
+    )
+      return Response.json(
+        { status: 'unauthorized', error: 'Bearer access token required.' },
+        { status: 401 },
       );
-      if (
-        parent.status !== 'ok' ||
-        parent.ownerId !== user.userId ||
-        !permitsRecord(user, parent.record.permittedCustomerIds) ||
-        !permitsRetainedDocuments(
-          parent.evidence,
-          viewerFor(user),
-          this.documentPolicies,
-        )
+    const token = authorization.slice(7);
+    const found = await this.investigation.getInvestigation(
+      investigationId,
+      token,
+    );
+    if (
+      found.status !== 'ok' ||
+      found.ownerId !== user.userId ||
+      !permitsRecord(user, found.record.permittedCustomerIds) ||
+      !permitsRetainedDocuments(
+        // A cross-source answer also returns its parent's evidence.
+        found.record.kind === 'mrr_cross_source'
+          ? [...found.evidence, ...(found.parent?.evidence ?? [])]
+          : found.evidence,
+        viewerFor(user),
+        this.documentPolicies,
       )
-        return notFound();
-    }
+    )
+      return notFound();
     const crossSource = pathname.endsWith('/cross-source-follow-ups');
     const churnFollowUp = pathname.endsWith('/customer-churn-follow-ups');
     const customerFollowUp = pathname.endsWith('/customer-follow-ups');
@@ -227,17 +226,6 @@ export class MrrDeclineApi {
         : 'GET')
     )
       return notFound();
-    const authorization = request.headers.get('authorization');
-    if (
-      !authorization?.startsWith('Bearer ') ||
-      !/^[A-Za-z0-9_-]{43}$/u.test(authorization.slice(7))
-    ) {
-      return Response.json(
-        { status: 'unauthorized', error: 'Bearer access token required.' },
-        { status: 401 },
-      );
-    }
-    const token = authorization.slice(7);
     if (countryFollowUp || customerFollowUp || churnFollowUp || crossSource) {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
@@ -318,24 +306,6 @@ export class MrrDeclineApi {
         record: toApiRecord(context.record!),
       });
     }
-    const found = await this.investigation.getInvestigation(
-      investigationId,
-      token,
-    );
-    if (found.status !== 'ok') return notFound();
-    if (user && !permitsRecord(user, found.record.permittedCustomerIds))
-      return notFound();
-    if (
-      !permitsRetainedDocuments(
-        // A cross-source answer also returns its parent's evidence.
-        found.record.kind === 'mrr_cross_source'
-          ? [...found.evidence, ...(found.parent?.evidence ?? [])]
-          : found.evidence,
-        viewerFor(user),
-        this.documentPolicies,
-      )
-    )
-      return notFound();
     if (pathname === `/v1/investigations/${investigationId}/answer`) {
       const result =
         found.record.kind === 'mrr_cross_source'
@@ -376,10 +346,8 @@ export class MrrDeclineApi {
   }
 }
 
-function viewerFor(user?: UserAccess): KnowledgeViewer {
-  return user
-    ? { role: user.role, customerIds: user.customerIds }
-    : { role: 'admin', customerIds: [] };
+function viewerFor({ role, customerIds }: UserAccess): KnowledgeViewer {
+  return { role, customerIds };
 }
 
 function permitsRetainedDocuments(

@@ -9,6 +9,7 @@ import {
   createPostgresMrrDeclineApi,
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 const SECRET = 'synthetic-secret-value';
 
@@ -46,7 +47,15 @@ async function serve(t, api, readiness) {
 }
 const api = (store, operations, model) =>
   loadSyntheticMrrDeclineDependencies().then((dependencies) =>
-    createMrrDeclineApi(dependencies, store, operations, model),
+    signedIn(
+      createMrrDeclineApi(
+        dependencies,
+        new MemoryAccess(),
+        store,
+        operations,
+        model,
+      ),
+    ),
   );
 const start = { investigationId: SECRET, month: '2026-08-01' };
 
@@ -109,13 +118,16 @@ test('an unexpected error is traceable without its message', async (t) => {
 test('a failure hidden behind a blocked investigation is traceable', async (t) => {
   const { post, logged } = await serve(
     t,
-    await createPostgresMrrDeclineApi(
-      {
-        async query() {
-          throw Object.assign(new Error(SECRET), { code: '57014' });
+    signedIn(
+      await createPostgresMrrDeclineApi(
+        {
+          async query() {
+            throw Object.assign(new Error(SECRET), { code: '57014' });
+          },
         },
-      },
-      new InMemoryInvestigationStore(),
+        new InMemoryInvestigationStore(),
+        new MemoryAccess(),
+      ),
     ),
   );
   const response = await post('/v1/investigations/mrr-decline', start);
@@ -174,19 +186,25 @@ test('source and model failures behind a partial answer are traceable', async (t
 test('an operational query failure keeps its database code', async (t) => {
   const dependencies = await loadSyntheticMrrDeclineDependencies();
   const store = new InMemoryInvestigationStore();
-  const source = await serve(t, createMrrDeclineApi(dependencies, store));
+  const source = await serve(
+    t,
+    signedIn(createMrrDeclineApi(dependencies, new MemoryAccess(), store)),
+  );
   const parent = await (
     await source.post('/v1/investigations/mrr-decline', start)
   ).json();
   const { post, logged } = await serve(
     t,
-    await createPostgresMrrDeclineApi(
-      {
-        async query() {
-          throw Object.assign(new Error(SECRET), { code: '42P01' });
+    signedIn(
+      await createPostgresMrrDeclineApi(
+        {
+          async query() {
+            throw Object.assign(new Error(SECRET), { code: '42P01' });
+          },
         },
-      },
-      store,
+        store,
+        new MemoryAccess(),
+      ),
     ),
   );
   await post(

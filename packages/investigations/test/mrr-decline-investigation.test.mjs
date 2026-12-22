@@ -9,6 +9,8 @@ import {
 import { TrustedMrrService } from '../../metrics/dist/index.js';
 import { createCompanyKnowledgeSearch } from '../../retrieval/dist/index.js';
 
+const admin = { role: 'admin', customerIds: [] };
+
 function evidence(id, integrity = 'valid') {
   return {
     evidenceId: id,
@@ -73,11 +75,15 @@ test('runs the fixed MRR-decline plan with scoped evidence and retained context'
   const fixture = fixtureTools();
   const service = new MrrDeclineInvestigationService(fixture.tools);
 
-  const result = await service.start({
-    investigationId: 'investigation_2026_08',
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_churn', 'cust_contract'],
-  });
+  const result = await service.start(
+    {
+      investigationId: 'investigation_2026_08',
+      month: '2026-08-01',
+      permittedCustomerIds: ['cust_churn', 'cust_contract'],
+    },
+    admin,
+    'synthetic_admin',
+  );
 
   assert.equal(result.status, 'completed');
   assert.deepEqual(result.record, {
@@ -162,10 +168,14 @@ test('blocks on unreconciled movement without looking for a convenient narrative
   });
   const service = new MrrDeclineInvestigationService(fixture.tools);
 
-  const result = await service.start({
-    investigationId: 'unreconciled',
-    month: '2026-08-01',
-  });
+  const result = await service.start(
+    {
+      investigationId: 'unreconciled',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
 
   assert.equal(result.status, 'blocked');
   assert.deepEqual(result.record?.evidenceIds, ['compare', 'movement-invalid']);
@@ -187,10 +197,14 @@ test('keeps incomplete breakdowns as limitations when required evidence is valid
   });
   const service = new MrrDeclineInvestigationService(fixture.tools);
 
-  const result = await service.start({
-    investigationId: 'incomplete-breakdown',
-    month: '2026-08-01',
-  });
+  const result = await service.start(
+    {
+      investigationId: 'incomplete-breakdown',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
 
   assert.equal(result.status, 'completed');
   assert.deepEqual(result.warnings, [
@@ -203,27 +217,43 @@ test('rejects malformed and duplicate requests before starting tools', async () 
   const fixture = fixtureTools();
   const service = new MrrDeclineInvestigationService(fixture.tools);
 
-  const malformed = await service.start({
-    investigationId: 'bad scope',
-    month: '2026-08',
-    extra: true,
-  });
+  const malformed = await service.start(
+    {
+      investigationId: 'bad scope',
+      month: '2026-08',
+      extra: true,
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(malformed.status, 'invalid_request');
   assert.equal(fixture.calls.length, 0);
 
-  const duplicateScope = await service.start({
-    investigationId: 'duplicate-scope',
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_a', 'cust_a'],
-  });
+  const duplicateScope = await service.start(
+    {
+      investigationId: 'duplicate-scope',
+      month: '2026-08-01',
+      permittedCustomerIds: ['cust_a', 'cust_a'],
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(duplicateScope.status, 'invalid_request');
   assert.equal(fixture.calls.length, 0);
 
-  await service.start({ investigationId: 'one-time', month: '2026-08-01' });
-  const duplicate = await service.start({
-    investigationId: 'one-time',
-    month: '2026-08-01',
-  });
+  await service.start(
+    { investigationId: 'one-time', month: '2026-08-01' },
+    admin,
+    'synthetic_admin',
+  );
+  const duplicate = await service.start(
+    {
+      investigationId: 'one-time',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(duplicate.status, 'invalid_request');
   assert.match(duplicate.error ?? '', /already been used/);
   assert.equal(fixture.calls.length, 5);
@@ -240,11 +270,15 @@ test('retains evidence across service instances and enforces token and exact fol
   const result = await new MrrDeclineInvestigationService(
     fixture.tools,
     store,
-  ).start({
-    investigationId: 'persistent-context',
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_churn'],
-  });
+  ).start(
+    {
+      investigationId: 'persistent-context',
+      month: '2026-08-01',
+      permittedCustomerIds: ['cust_churn'],
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(result.status, 'completed');
   const service = new MrrDeclineInvestigationService(fixture.tools, store);
   const found = await service.getInvestigation(
@@ -301,10 +335,14 @@ test('reserves an ID before tools and blocks safely when a tool throws', async (
   });
   const store = new InMemoryInvestigationStore();
   const service = new MrrDeclineInvestigationService(fixture.tools, store);
-  const first = await service.start({
-    investigationId: 'failed-tool',
-    month: '2026-08-01',
-  });
+  const first = await service.start(
+    {
+      investigationId: 'failed-tool',
+      month: '2026-08-01',
+    },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(first.status, 'blocked');
   assert.deepEqual(first.warnings, [
     'tool_execution_failed',
@@ -329,7 +367,11 @@ test('reserves an ID before tools and blocks safely when a tool throws', async (
   const duplicate = await new MrrDeclineInvestigationService(
     fixture.tools,
     store,
-  ).start({ investigationId: 'failed-tool', month: '2026-08-01' });
+  ).start(
+    { investigationId: 'failed-tool', month: '2026-08-01' },
+    admin,
+    'synthetic_admin',
+  );
   assert.equal(duplicate.status, 'invalid_request');
 });
 
@@ -387,7 +429,8 @@ test('composes trusted metric and knowledge capabilities without generated claim
       investigationId: 'composed-services',
       month: '2026-08-01',
     },
-    { role: 'admin', customerIds: [] },
+    admin,
+    'synthetic_admin',
   );
 
   assert.equal(result.status, 'completed');

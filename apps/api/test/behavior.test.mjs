@@ -8,10 +8,12 @@ import {
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
 import { hashPassword } from '../dist/access.js';
-import { MemoryAccess } from './helpers/memory-access.mjs';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 import { createRecorder } from './helpers/recorder.mjs';
 
-// Complete API behavior on synthetic data, one fixture per scenario. After a
+// Complete API behavior on synthetic data, one fixture per scenario. Requests
+// come from a signed-in admin, whose session is not recorded, except in
+// scenarios with `sessions`, which record the sessions they send. After a
 // reviewed behavior change, regenerate the fixtures with
 // `pnpm --filter @executive-bi/api test:update-behavior`.
 const dependencies = await loadSyntheticMrrDeclineDependencies();
@@ -34,15 +36,17 @@ function behavior(name, options, run) {
       now: Date.parse('2026-09-02T09:00:00Z'),
     });
     const store = new InMemoryInvestigationStore();
-    const access = options.access ? new MemoryAccess(passwordHash) : undefined;
-    const build = (changes = {}) =>
-      createMrrDeclineApi(
+    const access = new MemoryAccess(passwordHash);
+    const build = (changes = {}) => {
+      const api = createMrrDeclineApi(
         { ...dependencies, ...changes },
+        access,
         store,
         'operations' in options ? options.operations : operations,
         options.model,
-        access,
       );
+      return options.sessions ? api : signedIn(api);
+    };
     const recorder = await createRecorder(t, build());
     await run({ ...recorder, build, store, access });
     t.assert.fileSnapshot(
@@ -331,7 +335,6 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
   await send(path, { raw: JSON.stringify({ pad: 'x'.repeat(17_000) }) });
   await send(path);
   await send('/unknown');
-  await send('/sessions', { body: { username: 'alice', password } });
   for (const route of ['', '/answer', '/evidence/unknown']) {
     await send(`/investigations/scoped${route}`);
     await send(`/investigations/scoped${route}`, { token: 'x'.repeat(43) });
@@ -368,7 +371,7 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
 
 behavior(
   'access',
-  { access: true },
+  { sessions: true },
   async ({ send, start, readAll, readAnswer, followUp, access }) => {
     const login = (username, secret = password) =>
       send('/sessions', { body: { username, password: secret } });
@@ -438,7 +441,7 @@ behavior(
 
 behavior(
   'document-access',
-  { access: true },
+  { sessions: true },
   async ({ send, start, readAll, followUp, access, build, use }) => {
     access.users.get('alice').role = 'admin';
     const { sessionToken: session } = await send('/sessions', {

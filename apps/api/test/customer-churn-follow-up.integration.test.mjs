@@ -6,6 +6,7 @@ import {
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
 import { InMemoryInvestigationStore } from '@executive-bi/investigations';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 function request(path, token, body) {
   return new Request(`http://api.test/v1/investigations/${path}`, {
@@ -31,7 +32,9 @@ async function parent(api, id = 'parent', scope) {
 
 test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence and isolated token', async () => {
   const store = new InMemoryInvestigationStore();
-  const api = await createSyntheticMrrDeclineApi(store);
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const root = await parent(api);
   const response = await api.fetch(
     request('parent/customer-churn-follow-ups', root.accessToken, {
@@ -41,7 +44,9 @@ test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence an
   );
   assert.equal(response.status, 201);
   const child = await response.json();
-  const restarted = await createSyntheticMrrDeclineApi(store);
+  const restarted = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const answerResponse = await restarted.fetch(
     request('churn/answer', child.accessToken),
   );
@@ -80,7 +85,9 @@ test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence an
 
 test('synthetic churn follow-up inherits exact customer scope and rejects overrides before reservation', async () => {
   const store = new InMemoryInvestigationStore();
-  const api = await createSyntheticMrrDeclineApi(store);
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const root = await parent(api, 'scoped', ['cust_acme', 'cust_london']);
   for (const [token, body, status] of [
     [
@@ -163,7 +170,9 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
 
 test('synthetic retained churn evidence tampering blocks answers', async () => {
   const store = new InMemoryInvestigationStore();
-  const api = await createSyntheticMrrDeclineApi(store);
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const root = await parent(api);
   const child = await (
     await api.fetch(
@@ -206,14 +215,22 @@ test('synthetic retained churn evidence tampering blocks answers', async () => {
 test('synthetic unavailable monthly snapshot retains a blocked churn child', async () => {
   const dependencies = await loadSyntheticMrrDeclineDependencies();
   const store = new InMemoryInvestigationStore();
-  const api = createMrrDeclineApi(dependencies, store);
+  const api = signedIn(
+    createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+  );
   const root = await parent(api);
   const snapshot = structuredClone(dependencies.snapshot);
   snapshot.rows = snapshot.rows.filter((row) => row.month !== '2026-07-01');
   snapshot.coverage = snapshot.coverage.filter(
     (item) => item.month !== '2026-07-01',
   );
-  const changed = createMrrDeclineApi({ ...dependencies, snapshot }, store);
+  const changed = signedIn(
+    createMrrDeclineApi(
+      { ...dependencies, snapshot },
+      new MemoryAccess(),
+      store,
+    ),
+  );
   const response = await changed.fetch(
     request('parent/customer-churn-follow-ups', root.accessToken, {
       investigationId: 'blocked-churn',

@@ -1,5 +1,6 @@
 // Times a first answer over HTTP with in-memory synthetic fixtures: start an
-// investigation, then read its answer. Excludes PostgreSQL, sign-in, and models.
+// investigation, then read its answer, both with a signed-in session. Excludes
+// PostgreSQL, password checks, and models.
 import { once } from 'node:events';
 import { cpus } from 'node:os';
 
@@ -8,11 +9,20 @@ import {
   createMrrDeclineServer,
   loadSyntheticMrrDeclineDependencies,
 } from '../../apps/api/dist/index.js';
+import {
+  MemoryAccess,
+  signedIn,
+} from '../../apps/api/test/helpers/memory-access.mjs';
 
 const warmup = 100;
 const runs = 1_000;
 const server = createMrrDeclineServer(
-  createMrrDeclineApi(await loadSyntheticMrrDeclineDependencies()),
+  signedIn(
+    createMrrDeclineApi(
+      await loadSyntheticMrrDeclineDependencies(),
+      new MemoryAccess(),
+    ),
+  ),
 );
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');

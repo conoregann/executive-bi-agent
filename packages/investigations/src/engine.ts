@@ -28,7 +28,7 @@ export type InvestigationSource = {
   evidence: readonly InvestigationEvidence[];
   parent?: InvestigationSource | undefined;
   /** The user who started it. Its follow-ups belong to the same user. */
-  ownerId?: string | undefined;
+  ownerId: string;
 };
 
 /** How a run ended, before it is stored. Blocked runs have no roles. */
@@ -67,7 +67,7 @@ export interface InvestigationDefinition<
   run(
     context: { tools: MrrDeclineTools; runStep: RunStep },
     input: Input,
-    viewer: KnowledgeViewer | undefined,
+    viewer: KnowledgeViewer,
   ): Promise<InvestigationOutcome>;
 }
 
@@ -157,8 +157,8 @@ export class InvestigationEngine {
   >(
     definition: InvestigationDefinition<Input, Result>,
     input: unknown,
-    viewer?: KnowledgeViewer,
-    ownerId?: string,
+    viewer: KnowledgeViewer,
+    ownerId: string,
   ) {
     const request = definition.request.safeParse(input);
     if (!request.success)
@@ -257,7 +257,7 @@ export class InvestigationEngine {
   private async execute<Result extends StoredRecord>(
     schema: { parse(record: unknown): Result },
     base: { investigationId: string; plan: object },
-    ownerId: string | undefined,
+    ownerId: string,
     run: () => Promise<InvestigationOutcome>,
   ) {
     const accessToken = randomBytes(32).toString('base64url');

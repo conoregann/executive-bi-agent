@@ -6,6 +6,7 @@ import {
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
 import { InMemoryInvestigationStore } from '@executive-bi/investigations';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 function request(path, token, body) {
   return new Request(`http://api.test/v1/investigations/${path}`, {
@@ -31,7 +32,9 @@ async function parent(api, id = 'parent', scope) {
 
 test('synthetic country follow-up compares both months, retains own evidence and survives API restart without changing parent', async () => {
   const store = new InMemoryInvestigationStore();
-  const api = await createSyntheticMrrDeclineApi(store);
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const original = await parent(api);
   const response = await api.fetch(
     request('parent/country-follow-ups', original.accessToken, {
@@ -41,7 +44,9 @@ test('synthetic country follow-up compares both months, retains own evidence and
   );
   assert.equal(response.status, 201);
   const follow = await response.json();
-  const restarted = await createSyntheticMrrDeclineApi(store);
+  const restarted = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const answerResponse = await restarted.fetch(
     request('countries/answer', follow.accessToken),
   );
@@ -120,7 +125,7 @@ test('synthetic country follow-up compares both months, retains own evidence and
 });
 
 test('scope is inherited and unsupported constraints or invalid authorization run no country tools', async () => {
-  const api = await createSyntheticMrrDeclineApi();
+  const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
   const original = await parent(api, 'scoped', ['cust_acme']);
   for (const token of [undefined, 'x'.repeat(43)])
     assert.equal(
@@ -192,7 +197,9 @@ test('country migration is presented as a change in totals', async () => {
     (row) => row.customerId === 'cust_acme',
   ))
     row.country = row.month === '2026-07-01' ? 'DE' : 'GB';
-  const api = createMrrDeclineApi({ ...dependencies, snapshot });
+  const api = signedIn(
+    createMrrDeclineApi({ ...dependencies, snapshot }, new MemoryAccess()),
+  );
   const original = await parent(api);
   const follow = await (
     await api.fetch(
@@ -214,7 +221,9 @@ test('changed or unavailable analytics block and retain follow-ups without an an
   const dependencies = await loadSyntheticMrrDeclineDependencies();
   for (const missing of [true, false]) {
     const store = new InMemoryInvestigationStore();
-    const api = createMrrDeclineApi(dependencies, store);
+    const api = signedIn(
+      createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+    );
     const original = await parent(api);
     const snapshot = structuredClone(dependencies.snapshot);
     if (missing)
@@ -223,7 +232,13 @@ test('changed or unavailable analytics block and retain follow-ups without an an
       snapshot.rows.find(
         (row) => row.month === '2026-07-01' && row.isActiveAtMonthEnd,
       ).mrrEurCents += 100;
-    const changed = createMrrDeclineApi({ ...dependencies, snapshot }, store);
+    const changed = signedIn(
+      createMrrDeclineApi(
+        { ...dependencies, snapshot },
+        new MemoryAccess(),
+        store,
+      ),
+    );
     const response = await changed.fetch(
       request('parent/country-follow-ups', original.accessToken, {
         investigationId: 'blocked',
@@ -233,7 +248,9 @@ test('changed or unavailable analytics block and retain follow-ups without an an
     assert.equal(response.status, 422);
     const follow = await response.json();
     assert.equal(follow.status, 'blocked');
-    const restarted = createMrrDeclineApi(dependencies, store);
+    const restarted = signedIn(
+      createMrrDeclineApi(dependencies, new MemoryAccess(), store),
+    );
     assert.equal(
       (await restarted.fetch(request('blocked/answer', follow.accessToken)))
         .status,
@@ -299,7 +316,7 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
     },
     store,
   );
-  const api = new MrrDeclineApi(service);
+  const api = signedIn(new MrrDeclineApi(service, new MemoryAccess()));
   const original = await parent(api);
   const before = reservations;
   for (const [path, token, body] of [

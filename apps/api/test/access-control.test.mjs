@@ -6,7 +6,7 @@ import {
 } from '../dist/index.js';
 import { hashPassword, tokenHash } from '../dist/access.js';
 import { InMemoryInvestigationStore } from '../../../packages/investigations/dist/index.js';
-import { MemoryAccess } from './helpers/memory-access.mjs';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 const base = 'http://api.test/v1';
 const json = (url, body, headers = {}) =>
@@ -34,10 +34,8 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
   };
   const api = createMrrDeclineApi(
     await loadSyntheticMrrDeclineDependencies(),
-    store,
-    undefined,
-    undefined,
     access,
+    store,
   );
   const login = async (user) => {
     const response = await api.fetch(
@@ -189,9 +187,6 @@ test('retained admin document evidence is hidden after a role downgrade', async 
         },
       ],
     },
-    undefined,
-    undefined,
-    undefined,
     access,
   );
   const login = await api.fetch(
@@ -244,13 +239,7 @@ test('retained citations fail closed after the source document is reclassified',
   access.users.get('alice').role = 'admin';
   const store = new InMemoryInvestigationStore();
   const dependencies = await loadSyntheticMrrDeclineDependencies();
-  const api = createMrrDeclineApi(
-    dependencies,
-    store,
-    undefined,
-    undefined,
-    access,
-  );
+  const api = createMrrDeclineApi(dependencies, access, store);
   const session = (
     await (
       await api.fetch(
@@ -308,10 +297,50 @@ test('retained citations fail closed after the source document is reclassified',
           : document,
       ),
     },
-    store,
-    undefined,
-    undefined,
     access,
+    store,
   );
   assert.equal((await reclassified.fetch(answer)).status, 404);
+});
+
+test('every investigation route requires a session', async () => {
+  const store = new InMemoryInvestigationStore();
+  const access = new MemoryAccess();
+  const api = createMrrDeclineApi(
+    await loadSyntheticMrrDeclineDependencies(),
+    access,
+    store,
+  );
+  const start = { investigationId: 'parent', month: '2026-08-01' };
+  const { accessToken, record } = await (
+    await signedIn(api).fetch(json('/investigations/mrr-decline', start))
+  ).json();
+  const authorization = `Bearer ${accessToken}`;
+  const path = '/investigations/parent';
+  const child = { investigationId: 'child' };
+  const requests = [
+    json('/investigations/mrr-decline', child),
+    json('/investigations/resolve-question', { question: 'Why?' }),
+    ...['', '/answer', `/evidence/${record.evidenceIds[0]}`].map(
+      (route) =>
+        new Request(base + path + route, { headers: { authorization } }),
+    ),
+    ...[
+      'follow-up-context',
+      'country-follow-ups',
+      'customer-follow-ups',
+      'customer-churn-follow-ups',
+      'cross-source-follow-ups',
+    ].map((route) => json(`${path}/${route}`, child, { authorization })),
+  ];
+  for (const request of requests) {
+    const response = await api.fetch(request);
+    assert.equal(response.status, 401, request.url);
+    assert.equal(
+      (await response.json()).error,
+      'Valid user session required.',
+      request.url,
+    );
+  }
+  assert.equal(await store.get('child'), undefined);
 });

@@ -38,8 +38,12 @@ test(
       assert.equal(await reserve(id, id), true);
       assert.equal((await store.get(id)).ownerId, id);
       assert.equal(await reserve(id, id), false);
-      assert.equal(await reserve(`${id}_unowned`), true);
-      assert.equal((await store.get(`${id}_unowned`)).ownerId, undefined);
+      // Saved before owners existed.
+      await client.query(
+        "INSERT INTO app.investigations (investigation_id, plan, access_token_hash) VALUES ($1, '{}', $2)",
+        [`${id}_unowned`, 'a'.repeat(64)],
+      );
+      assert.equal(await store.get(`${id}_unowned`), undefined);
       // Without its owner, the investigation is not saved either.
       await client.query('SAVEPOINT unknown_owner');
       await assert.rejects(reserve(`${id}_orphan`, 'unknown_user'), {
