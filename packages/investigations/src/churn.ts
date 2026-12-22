@@ -1,12 +1,45 @@
 import {
   churnFollowUpAnswerSchema,
   churnFollowUpRecordSchema,
+  churnFollowUpRequestSchema,
   customerChurnRateSchema,
   investigationEvidenceSchema,
   type ChurnFollowUpRecord,
   type ChurnFollowUpAnswer,
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
+import { synthesizeMrrDeclineAnswer } from './answer.js';
+import type { FollowUpDefinition } from './engine.js';
+
+/** Measures customer churn for the month and customers of an MRR answer. */
+export const churnFollowUp: FollowUpDefinition<
+  { investigationId: string },
+  ChurnFollowUpRecord
+> = {
+  kind: 'customer_churn_follow_up',
+  acceptsParent: (record, evidence) =>
+    record.kind === 'mrr_decline' &&
+    synthesizeMrrDeclineAnswer(record, evidence).status === 'ok',
+  request: churnFollowUpRequestSchema,
+  record: churnFollowUpRecordSchema,
+  steps: ['get_customer_churn_rate'],
+  maximumToolCalls: 1,
+  run: async (tools, parent) =>
+    tools.getCustomerChurnRate
+      ? tools.getCustomerChurnRate({
+          month: parent.month,
+          ...(parent.permittedCustomerIds.length
+            ? { filters: { customerIds: parent.permittedCustomerIds } }
+            : {}),
+        })
+      : {
+          status: 'data_unavailable',
+          evidence: [],
+          warnings: ['customer_churn_unavailable'],
+        },
+  answer: synthesizeChurnFollowUpAnswer,
+  blockedWarning: 'customer_churn_evidence_unavailable_or_invalid',
+};
 
 export function synthesizeChurnFollowUpAnswer(
   record: ChurnFollowUpRecord,
