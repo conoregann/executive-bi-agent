@@ -99,17 +99,17 @@
       "companySize": "mid_market"
     },
     {
-      "customerId": "cust_nordic",
-      "subscriptionId": "sub_nordic",
+      "customerId": "cust_acme",
+      "subscriptionId": "sub_acme",
       "month": "2026-07-01",
-      "mrrEurCents": 0,
-      "isActiveAtMonthEnd": false,
+      "mrrEurCents": 240000,
+      "isActiveAtMonthEnd": true,
       "cancelledAt": null,
-      "plan": "starter",
-      "country": "SE",
-      "region": "nordics",
-      "industry": "technology",
-      "companySize": "small"
+      "plan": "enterprise",
+      "country": "DE",
+      "region": "dach",
+      "industry": "manufacturing",
+      "companySize": "enterprise"
     },
     {
       "customerId": "cust_berlin",
@@ -123,6 +123,32 @@
       "region": "dach",
       "industry": "professional_services",
       "companySize": "mid_market"
+    },
+    {
+      "customerId": "cust_london",
+      "subscriptionId": "sub_london",
+      "month": "2026-07-01",
+      "mrrEurCents": 50000,
+      "isActiveAtMonthEnd": true,
+      "cancelledAt": null,
+      "plan": "enterprise",
+      "country": "GB",
+      "region": "uk_ireland",
+      "industry": "retail",
+      "companySize": "enterprise"
+    },
+    {
+      "customerId": "cust_nordic",
+      "subscriptionId": "sub_nordic",
+      "month": "2026-07-01",
+      "mrrEurCents": 0,
+      "isActiveAtMonthEnd": false,
+      "cancelledAt": null,
+      "plan": "starter",
+      "country": "SE",
+      "region": "nordics",
+      "industry": "technology",
+      "companySize": "small"
     },
     {
       "customerId": "cust_riviera",
@@ -140,10 +166,10 @@
     {
       "customerId": "cust_acme",
       "subscriptionId": "sub_acme",
-      "month": "2026-07-01",
-      "mrrEurCents": 240000,
-      "isActiveAtMonthEnd": true,
-      "cancelledAt": null,
+      "month": "2026-08-01",
+      "mrrEurCents": 0,
+      "isActiveAtMonthEnd": false,
+      "cancelledAt": "2026-08-12T10:00:00Z",
       "plan": "enterprise",
       "country": "DE",
       "region": "dach",
@@ -151,9 +177,22 @@
       "companySize": "enterprise"
     },
     {
+      "customerId": "cust_berlin",
+      "subscriptionId": "sub_berlin",
+      "month": "2026-08-01",
+      "mrrEurCents": 110000,
+      "isActiveAtMonthEnd": true,
+      "cancelledAt": null,
+      "plan": "growth",
+      "country": "DE",
+      "region": "dach",
+      "industry": "professional_services",
+      "companySize": "mid_market"
+    },
+    {
       "customerId": "cust_london",
       "subscriptionId": "sub_london",
-      "month": "2026-07-01",
+      "month": "2026-08-01",
       "mrrEurCents": 50000,
       "isActiveAtMonthEnd": true,
       "cancelledAt": null,
@@ -177,19 +216,6 @@
       "companySize": "small"
     },
     {
-      "customerId": "cust_berlin",
-      "subscriptionId": "sub_berlin",
-      "month": "2026-08-01",
-      "mrrEurCents": 110000,
-      "isActiveAtMonthEnd": true,
-      "cancelledAt": null,
-      "plan": "growth",
-      "country": "DE",
-      "region": "dach",
-      "industry": "professional_services",
-      "companySize": "mid_market"
-    },
-    {
       "customerId": "cust_riviera",
       "subscriptionId": "sub_riviera",
       "month": "2026-08-01",
@@ -201,32 +227,6 @@
       "region": "rest_of_europe",
       "industry": "financial_services",
       "companySize": "mid_market"
-    },
-    {
-      "customerId": "cust_acme",
-      "subscriptionId": "sub_acme",
-      "month": "2026-08-01",
-      "mrrEurCents": 0,
-      "isActiveAtMonthEnd": false,
-      "cancelledAt": "2026-08-12T10:00:00Z",
-      "plan": "enterprise",
-      "country": "DE",
-      "region": "dach",
-      "industry": "manufacturing",
-      "companySize": "enterprise"
-    },
-    {
-      "customerId": "cust_london",
-      "subscriptionId": "sub_london",
-      "month": "2026-08-01",
-      "mrrEurCents": 50000,
-      "isActiveAtMonthEnd": true,
-      "cancelledAt": null,
-      "plan": "enterprise",
-      "country": "GB",
-      "region": "uk_ireland",
-      "industry": "retail",
-      "companySize": "enterprise"
     }
   ]
 }

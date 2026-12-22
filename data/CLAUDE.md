@@ -11,5 +11,6 @@ label clear in new fixtures, generators, and knowledge documents.
   across structured and knowledge fixtures.
 - Design changes must support a documented contract or evaluation case, including
   negative and missing-data cases where relevant.
+- Change company data only in `synthetic/generate-company.mjs`, never in its output.
 
 When changing seeded data, run the affected package tests and `pnpm db:verify`.

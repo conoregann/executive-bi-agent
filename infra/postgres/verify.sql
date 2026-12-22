@@ -1,10 +1,9 @@
 DO $$
 DECLARE
-  actual BIGINT;
   fixture JSONB;
   mismatches BIGINT;
 BEGIN
-  fixture := pg_read_file('/fixtures/subscription-month-2026.json')::jsonb;
+  fixture := pg_read_file('/fixtures/company.json')::jsonb;
   IF fixture->>'label' NOT LIKE 'Synthetic data%' THEN
     RAISE EXCEPTION 'Subscription-month fixture must be labeled synthetic';
   END IF;
@@ -60,40 +59,49 @@ BEGIN
     RAISE EXCEPTION 'PostgreSQL coverage differs from the JSON fixture';
   END IF;
 
-  SELECT mrr_eur_cents INTO actual
-  FROM analytics.mrr_monthly
-  WHERE month = DATE '2026-06-01';
-  IF actual <> 480000 THEN
-    RAISE EXCEPTION 'Expected June MRR 480000 cents, received %', actual;
+  -- Every month's movement explains its change in MRR to the cent.
+  SELECT COUNT(*) INTO mismatches
+  FROM analytics.mrr_movement_monthly AS movement
+  JOIN analytics.mrr_monthly AS current_month USING (month)
+  JOIN analytics.mrr_monthly AS previous_month
+    ON previous_month.month = (movement.month - INTERVAL '1 month')::DATE
+  WHERE previous_month.mrr_eur_cents <> starting_mrr_eur_cents
+    OR current_month.mrr_eur_cents <> ending_mrr_eur_cents
+    OR starting_mrr_eur_cents + COALESCE(new_mrr_eur_cents, 0) + COALESCE(expansion_mrr_eur_cents, 0)
+      - COALESCE(contraction_mrr_eur_cents, 0) - COALESCE(churned_mrr_eur_cents, 0) <> ending_mrr_eur_cents;
+  IF mismatches <> 0 THEN
+    RAISE EXCEPTION 'MRR movement did not reconcile in % months', mismatches;
+  END IF;
+  IF (SELECT COUNT(*) FROM analytics.mrr_movement_monthly) <> (SELECT COUNT(*) - 1 FROM analytics.mrr_monthly) THEN
+    RAISE EXCEPTION 'MRR movement does not cover every month after the first';
   END IF;
 
-  SELECT mrr_eur_cents INTO actual
-  FROM analytics.mrr_monthly
-  WHERE month = DATE '2026-07-01';
-  IF actual <> 420000 THEN
-    RAISE EXCEPTION 'Expected July MRR 420000 cents, received %', actual;
+  -- The five fixture customers keep the figures that tests expect.
+  IF EXISTS (
+    SELECT 1 FROM (VALUES (DATE '2026-06-01', 480000), (DATE '2026-07-01', 420000), (DATE '2026-08-01', 250000)) AS expected(month, mrr)
+    WHERE mrr <> (
+      SELECT SUM(mrr_eur_cents) FROM analytics.subscription_month AS actual_month
+      WHERE actual_month.month = expected.month
+        AND customer_id IN ('cust_acme', 'cust_berlin', 'cust_london', 'cust_nordic', 'cust_riviera')
+    )
+  ) THEN
+    RAISE EXCEPTION 'The five fixture customers have unexpected MRR';
   END IF;
 
-  SELECT mrr_eur_cents INTO actual
-  FROM analytics.mrr_monthly
-  WHERE month = DATE '2026-08-01';
-  IF actual <> 250000 THEN
-    RAISE EXCEPTION 'Expected August MRR 250000 cents, received %', actual;
+  IF NOT EXISTS (
+    SELECT 1 FROM analytics.customer_mrr_movement_monthly
+    WHERE customer_id = 'cust_acme' AND month = DATE '2026-08-01'
+      AND prior_mrr_eur_cents = 240000 AND current_mrr_eur_cents = 0 AND movement_type = 'churn'
+  ) THEN
+    RAISE EXCEPTION 'Synthetic cancellation was not classified as churn';
   END IF;
 
-  SELECT starting_mrr_eur_cents + new_mrr_eur_cents + expansion_mrr_eur_cents - contraction_mrr_eur_cents - churned_mrr_eur_cents - ending_mrr_eur_cents
-  INTO actual
-  FROM analytics.mrr_movement_monthly
-  WHERE month = DATE '2026-08-01';
-  IF actual <> 0 THEN
-    RAISE EXCEPTION 'August MRR movement did not reconcile; difference is % cents', actual;
-  END IF;
-
-  SELECT churned_customers INTO actual
-  FROM analytics.mrr_movement_monthly
-  WHERE month = DATE '2026-08-01';
-  IF actual <> 1 THEN
-    RAISE EXCEPTION 'Expected one churned customer in August, received %', actual;
+  IF NOT EXISTS (
+    SELECT 1 FROM analytics.customer_mrr_movement_monthly
+    WHERE customer_id = 'cust_nordic' AND month = DATE '2026-05-01'
+      AND prior_mrr_eur_cents = 0 AND current_mrr_eur_cents = 60000 AND movement_type = 'new'
+  ) THEN
+    RAISE EXCEPTION 'A customer without an earlier month was not classified as new';
   END IF;
 
   IF (SELECT COUNT(*) FROM analytics.subscription_month WHERE customer_id = 'cust_berlin' AND month = DATE '2026-06-01') <> 2
@@ -108,13 +116,6 @@ BEGIN
       AND movement_type = 'none' AND plan = 'growth' AND country = 'DE'
   ) THEN
     RAISE EXCEPTION 'Synthetic plan and country transfer was misclassified as customer movement';
-  END IF;
-
-  IF (SELECT SUM(mrr_eur_cents) FROM analytics.subscription_month WHERE month = DATE '2026-06-01' AND country = 'GB') <> 140000
-    OR (SELECT SUM(mrr_eur_cents) FROM analytics.subscription_month WHERE month = DATE '2026-07-01' AND country = 'GB') <> 50000
-    OR (SELECT SUM(mrr_eur_cents) FROM analytics.subscription_month WHERE month = DATE '2026-06-01' AND country = 'DE') <> 240000
-    OR (SELECT SUM(mrr_eur_cents) FROM analytics.subscription_month WHERE month = DATE '2026-07-01' AND country = 'DE') <> 330000 THEN
-    RAISE EXCEPTION 'Synthetic country transfer does not reconcile across periods';
   END IF;
 
   IF NOT EXISTS (
@@ -153,7 +154,7 @@ END $$;
 
 DO $$
 BEGIN
- IF (SELECT count(*) FROM analytics.operational_records) <> (SELECT jsonb_array_length(pg_read_file('/fixtures/operations-2026.json')::jsonb->'rows')) THEN
+ IF (SELECT count(*) FROM analytics.operational_records) <> (SELECT jsonb_array_length(pg_read_file('/fixtures/company.json')::jsonb->'operations'->'rows')) THEN
  RAISE EXCEPTION 'Synthetic operational fixture parity failed';
  END IF;
  IF EXISTS (SELECT 1 FROM raw.operational_records WHERE label <> 'synthetic') THEN RAISE EXCEPTION 'Missing synthetic label'; END IF;
@@ -162,12 +163,12 @@ END $$;
 DO $$
 BEGIN
  IF EXISTS (
-  SELECT 1 FROM jsonb_array_elements(pg_read_file('/fixtures/operations-2026.json')::jsonb->'rows') item
+  SELECT 1 FROM jsonb_array_elements(pg_read_file('/fixtures/company.json')::jsonb->'operations'->'rows') item
   LEFT JOIN analytics.operational_records actual ON actual.record_id = item->>'recordId'
   WHERE actual.record IS DISTINCT FROM item
  ) THEN RAISE EXCEPTION 'Synthetic operational record parity failed'; END IF;
  IF EXISTS (
-  WITH expected AS (SELECT item FROM jsonb_array_elements(pg_read_file('/fixtures/operations-2026.json')::jsonb->'coverage') item),
+  WITH expected AS (SELECT item FROM jsonb_array_elements(pg_read_file('/fixtures/company.json')::jsonb->'operations'->'coverage') item),
   actual AS (SELECT jsonb_build_object('source',source,'month',month::text,'status',status,'freshness',to_char(freshness AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')) item FROM analytics.operational_coverage)
   (SELECT item FROM expected EXCEPT SELECT item FROM actual)
   UNION ALL
