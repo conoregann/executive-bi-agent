@@ -21,6 +21,7 @@ export interface AccessStore {
   user(userId: string): Promise<UserAccess | undefined>;
   saveSession(hash: string, userId: string, expiresAt: Date): Promise<void>;
   sessionUser(hash: string): Promise<string | undefined>;
+  deleteSession(hash: string): Promise<void>;
 }
 export const tokenHash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -44,6 +45,46 @@ export async function verifyPassword(
     return false;
   const actual = (await scrypt(password, salt, 64)) as Buffer;
   return timingSafeEqual(actual, Buffer.from(hex, 'hex'));
+}
+/** Checked for unknown usernames, so they take as long to refuse as known ones. */
+export const UNKNOWN_USER_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
+
+const MAX_SIGN_IN_ATTEMPTS = 10;
+const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
+
+/** Limits failed sign-ins per username, in this process only. */
+export class SignInThrottle {
+  // Windows are equally long, so insertion order is also expiry order.
+  private readonly attempts = new Map<
+    string,
+    { count: number; endsAt: number }
+  >();
+
+  /**
+   * Counts an attempt before its password is checked, so parallel guesses
+   * cannot slip past. Returns the seconds to wait when it must be refused.
+   */
+  begin(username: string): number | undefined {
+    const now = Date.now();
+    for (const [name, { endsAt }] of this.attempts) {
+      if (endsAt > now) break;
+      this.attempts.delete(name);
+    }
+    const current = this.attempts.get(username);
+    if (!current)
+      this.attempts.set(username, {
+        count: 1,
+        endsAt: now + SIGN_IN_WINDOW_MS,
+      });
+    else if (current.count >= MAX_SIGN_IN_ATTEMPTS)
+      return Math.ceil((current.endsAt - now) / 1000);
+    else current.count += 1;
+    return undefined;
+  }
+
+  succeed(username: string): void {
+    this.attempts.delete(username);
+  }
 }
 export class PostgresAccessStore implements AccessStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
@@ -81,9 +122,11 @@ export class PostgresAccessStore implements AccessStore {
         }
       : undefined;
   }
+  /** Also removes every expired session, so they do not accumulate. */
   async saveSession(hash: string, userId: string, expiresAt: Date) {
     await this.pool.query(
-      'INSERT INTO app.sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)',
+      `WITH expired AS (DELETE FROM app.sessions WHERE expires_at <= now())
+      INSERT INTO app.sessions (token_hash, user_id, expires_at) VALUES ($1,$2,$3)`,
       [hash, userId, expiresAt],
     );
   }
@@ -93,6 +136,11 @@ export class PostgresAccessStore implements AccessStore {
       [hash],
     );
     return result.rows[0]?.user_id;
+  }
+  async deleteSession(hash: string) {
+    await this.pool.query('DELETE FROM app.sessions WHERE token_hash = $1', [
+      hash,
+    ]);
   }
 }
 export function resolveScope(

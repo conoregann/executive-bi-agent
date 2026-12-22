@@ -32,6 +32,8 @@ import {
   newToken,
   tokenHash,
   verifyPassword,
+  SignInThrottle,
+  UNKNOWN_USER_HASH,
   resolveScope,
   permitsRecord,
   type AccessStore,
@@ -58,6 +60,8 @@ export function routeTemplate(pathname: string): string | undefined {
 }
 
 export class MrrDeclineApi {
+  private readonly signIns = new SignInThrottle();
+
   constructor(
     private readonly investigation: MrrDeclineInvestigationService,
     private readonly access: AccessStore,
@@ -70,6 +74,12 @@ export class MrrDeclineApi {
       return this.login(request);
     const user = await this.authenticate(request);
     if (!user) return unauthorized();
+    if (pathname === SESSIONS_PATH && request.method === 'DELETE') {
+      await this.access.deleteSession(
+        tokenHash(request.headers.get('x-session-token')!),
+      );
+      return new Response(null, { status: 204 });
+    }
     if (pathname === QUESTION_PATH && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
@@ -143,14 +153,17 @@ export class MrrDeclineApi {
       password.length > 1024
     )
       return unauthorized();
+    const waitSeconds = this.signIns.begin(username);
+    if (waitSeconds !== undefined) return tooManyAttempts(waitSeconds);
     const credentials = await this.access.credentials(username);
-    if (
-      !credentials ||
-      !(await verifyPassword(password, credentials.passwordHash))
-    )
-      return unauthorized();
+    const matches = await verifyPassword(
+      password,
+      credentials?.passwordHash ?? UNKNOWN_USER_HASH,
+    );
+    if (!credentials || !matches) return unauthorized();
     const user = await this.access.user(credentials.userId);
     if (!user?.active) return unauthorized();
+    this.signIns.succeed(username);
     const token = newToken();
     const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
     await this.access.saveSession(tokenHash(token), user.userId, expiresAt);
@@ -372,6 +385,16 @@ function unauthorized(): Response {
   return Response.json(
     { status: 'unauthorized', error: 'Valid user session required.' },
     { status: 401 },
+  );
+}
+
+function tooManyAttempts(waitSeconds: number): Response {
+  return Response.json(
+    {
+      status: 'too_many_attempts',
+      error: 'Too many sign-in attempts. Try again later.',
+    },
+    { status: 429, headers: { 'retry-after': String(waitSeconds) } },
   );
 }
 

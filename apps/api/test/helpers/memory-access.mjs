@@ -64,4 +64,7 @@ export class MemoryAccess {
   async sessionUser(hash) {
     return this.sessions.get(hash);
   }
+  async deleteSession(hash) {
+    this.sessions.delete(hash);
+  }
 }

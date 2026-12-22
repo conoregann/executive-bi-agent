@@ -47,7 +47,7 @@ safe Markdown subset; raw HTML is never interpreted, and a copy control places
 the verbatim Markdown excerpt on the clipboard.
 
 A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. The session token lives only in page memory. It never enters URLs or browser
-storage. Reloading and sign-out clear access and recent history. The sidebar provides
+storage. Reloading and sign-out clear access and recent history; sign-out also ends the session on the server. The sidebar provides
 searchable history for the latest 20 completed investigations in the current
 page session. Reopening restores the retained answer, completed follow-up results,
 and their separate evidence credentials without rerunning tools. A new submission

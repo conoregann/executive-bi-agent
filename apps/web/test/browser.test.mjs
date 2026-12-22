@@ -775,8 +775,23 @@ test('cross-source journey retains country scope and cites operational records o
 test('sign-out clears retained answers and requires another sign-in', async (t) => {
   const page = await pageForTest(t);
   await complete(page);
+  const signedOut = page.waitForResponse(
+    (response) => response.request().method() === 'DELETE',
+  );
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('button', { name: 'Sign in' }).waitFor();
+  const response = await signedOut;
+  assert.equal(response.status(), 204);
+  const replay = await page.request.post(
+    new URL('/v1/investigations/resolve-question', page.url()).href,
+    {
+      headers: {
+        'x-session-token': response.request().headers()['x-session-token'],
+      },
+      data: { question: 'Why?' },
+    },
+  );
+  assert.equal(replay.status(), 401);
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -785,4 +800,28 @@ test('sign-out clears retained answers and requires another sign-in', async (t) 
     await page.getByRole('article', { name: 'Executive answer' }).count(),
     0,
   );
+});
+
+test('sign-in and sign-out explain when the server refuses or cannot be reached', async (t) => {
+  const page = await pageForTest(t);
+  await page.route('**/v1/sessions', (route) =>
+    route.request().method() === 'DELETE'
+      ? route.abort()
+      : route.fulfill({
+          status: 429,
+          json: { status: 'too_many_attempts' },
+        }),
+  );
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: 'the server could not end your session' })
+    .waitFor();
+  await page.getByLabel('Username').fill('synthetic_admin');
+  await page.getByLabel('Password').fill('synthetic_password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page
+    .getByRole('alert')
+    .filter({ hasText: 'Too many sign-in attempts' })
+    .waitFor();
 });

@@ -100,7 +100,7 @@ the overhaul; later phases depend on it.
   - [x] Save an investigation with its owner in one transaction.
   - [x] Require access control in every mode, including tests and evaluations.
   - [x] Remove investigation tokens from the API, web app, and database.
-- [ ] **2.5 Harden sessions.** Throttle sign-in, equalize unknown-user timing,
+- [x] **2.5 Harden sessions.** Throttle sign-in, equalize unknown-user timing,
       revoke sessions on sign-out, and test and remove expired ones.
 - [ ] **2.6 Unify the API.** Use one route to start an investigation, one to
       follow up, and shared routes to read answers and evidence.

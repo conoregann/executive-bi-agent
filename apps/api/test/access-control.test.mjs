@@ -329,3 +329,95 @@ test('every investigation route requires a session, and every stored one its own
     assert.equal((await signedIn(api).fetch(request())).status, 200);
   assert.equal(await store.get('child'), undefined);
 });
+
+async function sessionsApi() {
+  const access = new MemoryAccess(await hashPassword('synthetic-password'));
+  const api = createMrrDeclineApi(
+    await loadSyntheticMrrDeclineDependencies(),
+    access,
+  );
+  const signIn = (username, password = 'synthetic-password') =>
+    api.fetch(json('/sessions', { username, password }));
+  return { api, access, signIn };
+}
+
+test('sign-in stops after ten failed attempts per username, then recovers', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 7, 1) });
+  const { signIn } = await sessionsApi();
+  // Parallel guesses count too, and an unknown username behaves the same.
+  for (const username of ['alice', 'nobody']) {
+    const guesses = await Promise.all(
+      Array.from({ length: 12 }, () => signIn(username, 'wrong')),
+    );
+    assert.deepEqual(
+      guesses.map(({ status }) => status),
+      [...Array(10).fill(401), 429, 429],
+      username,
+    );
+    assert.equal(guesses[11].headers.get('retry-after'), '900');
+    assert.deepEqual(await guesses[11].json(), {
+      status: 'too_many_attempts',
+      error: 'Too many sign-in attempts. Try again later.',
+    });
+  }
+  assert.equal((await signIn('alice')).status, 429);
+  assert.equal((await signIn('bob')).status, 200);
+  t.mock.timers.tick(15 * 60 * 1000 - 1);
+  assert.equal((await signIn('alice')).status, 429);
+  t.mock.timers.tick(1);
+  assert.equal((await signIn('alice')).status, 200);
+});
+
+test('a successful sign-in clears earlier failures', async () => {
+  const { signIn } = await sessionsApi();
+  for (let round = 0; round < 2; round += 1) {
+    for (let guess = 0; guess < 9; guess += 1)
+      assert.equal((await signIn('alice', 'wrong')).status, 401);
+    assert.equal((await signIn('alice')).status, 200);
+  }
+});
+
+test('an unknown username takes as long to refuse as a known one', async () => {
+  const { signIn } = await sessionsApi();
+  const fastest = async (username) => {
+    const times = [];
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const started = performance.now();
+      assert.equal((await signIn(username, 'wrong')).status, 401);
+      times.push(performance.now() - started);
+    }
+    return Math.min(...times);
+  };
+  const known = await fastest('alice');
+  const unknown = await fastest('nobody');
+  // Without the same password check, the gap is more than tenfold.
+  assert.ok(unknown > known / 2, `known ${known} ms, unknown ${unknown} ms`);
+});
+
+test('signing out ends that session on the server and no other', async () => {
+  const { api, signIn } = await sessionsApi();
+  const [first, second] = await Promise.all(
+    [1, 2].map(async () => (await (await signIn('alice')).json()).sessionToken),
+  );
+  const ask = (session) =>
+    api.fetch(
+      json(
+        '/investigations/resolve-question',
+        { question: 'Why?' },
+        { 'x-session-token': session },
+      ),
+    );
+  const signOut = (session) =>
+    api.fetch(
+      new Request(base + '/sessions', {
+        method: 'DELETE',
+        headers: session ? { 'x-session-token': session } : {},
+      }),
+    );
+  assert.equal((await ask(first)).status, 200);
+  assert.equal((await signOut(first)).status, 204);
+  assert.equal((await ask(first)).status, 401);
+  assert.equal((await signOut(first)).status, 401);
+  assert.equal((await signOut()).status, 401);
+  assert.equal((await ask(second)).status, 200);
+});
