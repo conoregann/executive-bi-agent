@@ -11,6 +11,7 @@ const JUNE = '2026-06-01';
 function record(customerId, month, mrrEurCents, options = {}) {
   return {
     customerId,
+    customerName: options.customerName ?? `Synthetic ${customerId}`,
     subscriptionId: `${customerId}-subscription-${options.suffix ?? 'one'}`,
     month,
     mrrEurCents,
@@ -224,6 +225,7 @@ test('returns bounded customer MRR movements ranked by largest loss', async () =
     rows: [
       {
         customerId: 'cust_churn',
+        customerName: 'Synthetic cust_churn',
         previousMrrEurCents: 240_000,
         currentMrrEurCents: 0,
         mrrChangeEurCents: -240_000,
@@ -231,6 +233,7 @@ test('returns bounded customer MRR movements ranked by largest loss', async () =
       },
       {
         customerId: 'cust_contract',
+        customerName: 'Synthetic cust_contract',
         previousMrrEurCents: 100_000,
         currentMrrEurCents: 90_000,
         mrrChangeEurCents: -10_000,
@@ -238,6 +241,7 @@ test('returns bounded customer MRR movements ranked by largest loss', async () =
       },
       {
         customerId: 'cust_expand',
+        customerName: 'Synthetic cust_expand',
         previousMrrEurCents: 100_000,
         currentMrrEurCents: 120_000,
         mrrChangeEurCents: 20_000,
@@ -726,4 +730,34 @@ test('retained waterfall reconciles and rejects corrupted movement', async () =>
     ),
     undefined,
   );
+});
+
+test('evidence names each customer, using the latest name', async () => {
+  const metrics = service(
+    fixtureRepository({
+      [JULY]: [
+        record('cust_gone', JULY, 300, { customerName: 'Gone Ltd' }),
+        record('cust_renamed', JULY, 200, { customerName: 'Old Name' }),
+      ],
+      [AUGUST]: [
+        record('cust_renamed', AUGUST, 100, { customerName: 'New Name' }),
+      ],
+    }),
+  );
+  const named = (rows) =>
+    rows.map(({ customerId, customerName }) => [customerId, customerName]);
+  const expected = [
+    ['cust_gone', 'Gone Ltd'],
+    ['cust_renamed', 'New Name'],
+  ];
+
+  const movement = await metrics.getCustomerMrrMovement({ month: AUGUST });
+  assert.deepEqual(named(movement.evidence[0].content.rows), expected);
+
+  const contributions = await metrics.getCustomerCountryContributions({
+    month: AUGUST,
+    country: 'DE',
+  });
+  for (const { content } of contributions.evidence)
+    assert.deepEqual(named(content.rows), expected);
 });

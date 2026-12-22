@@ -158,14 +158,14 @@
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "cust_acme: MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
               "evidenceIds": [
                 "metric_7"
               ]
             },
             {
               "classification": "observed_fact",
-              "text": "cust_riviera: MRR change EUR -100.00.",
+              "text": "Riviera Advisory (cust_riviera): MRR change EUR -100.00.",
               "evidenceIds": [
                 "metric_7"
               ]
@@ -565,6 +565,7 @@
             "rows": [
               {
                 "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
                 "previousMrrEurCents": 240000,
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -240000,
@@ -572,6 +573,7 @@
               },
               {
                 "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
                 "previousMrrEurCents": 40000,
                 "currentMrrEurCents": 30000,
                 "mrrChangeEurCents": -10000,
@@ -579,6 +581,7 @@
               },
               {
                 "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
                 "previousMrrEurCents": 90000,
                 "currentMrrEurCents": 110000,
                 "mrrChangeEurCents": 20000,
@@ -586,6 +589,7 @@
               },
               {
                 "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
                 "previousMrrEurCents": 0,
                 "currentMrrEurCents": 60000,
                 "mrrChangeEurCents": 60000,
@@ -863,7 +867,7 @@
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "cust_acme: MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
               "evidenceIds": [
                 "metric_15"
               ]
@@ -1271,6 +1275,7 @@
             "rows": [
               {
                 "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
                 "previousMrrEurCents": 240000,
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -240000,
@@ -1529,7 +1534,7 @@
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "cust_nordic: MRR change EUR -600.00.",
+              "text": "Nordic Ventures (cust_nordic): MRR change EUR -600.00.",
               "evidenceIds": [
                 "metric_23"
               ]
@@ -1911,6 +1916,7 @@
             "rows": [
               {
                 "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
                 "previousMrrEurCents": 60000,
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -60000,

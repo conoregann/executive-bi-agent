@@ -13,6 +13,7 @@ BEGIN
   ), actual_rows AS (
     SELECT jsonb_build_object(
       'customerId', customer_id,
+      'customerName', customer_name,
       'subscriptionId', subscription_id,
       'month', month::text,
       'mrrEurCents', mrr_eur_cents,

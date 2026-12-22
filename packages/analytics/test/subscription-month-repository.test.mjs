@@ -91,6 +91,7 @@ test('rejects ambiguous source rows before they become metric inputs', () => {
         rows: [
           {
             customerId: 'cust_1',
+            customerName: 'Synthetic One',
             subscriptionId: 'sub_1',
             month: '2026-08-15',
             mrrEurCents: 100,
@@ -255,5 +256,25 @@ test('rejects duplicate or out-of-month PostgreSQL rows', async () => {
   await assert.rejects(
     wrongMonth.getMonth('2026-08-01'),
     /outside the requested month/,
+  );
+});
+
+test('rejects a synthetic customer without one name in a month', async () => {
+  const snapshot = await fixture();
+  const row = snapshot.rows[0];
+  const load = (...rows) =>
+    createSubscriptionMonthRepository({ ...snapshot, rows });
+  assert.throws(
+    () => load({ ...row, customerName: '' }),
+    /identity and dimensions must be non-empty/,
+  );
+  assert.throws(
+    () =>
+      load(row, {
+        ...row,
+        subscriptionId: 'synthetic_other',
+        customerName: 'Another name',
+      }),
+    /Conflicting customer-month dimensions/,
   );
 });

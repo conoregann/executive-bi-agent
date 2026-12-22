@@ -503,6 +503,8 @@ export const customerFollowUpRequestSchema = z
 const contributionRowSchema = z
   .object({
     customerId: z.string().min(1),
+    /** Missing from evidence saved before names were kept. */
+    customerName: z.string().min(1).optional(),
     previousMrrEurCents: z.number().int().nonnegative().safe(),
     currentMrrEurCents: z.number().int().nonnegative().safe(),
     mrrChangeEurCents: z.number().int().safe(),
@@ -593,6 +595,7 @@ export const customerCountryQueryEvidenceSchema = investigationEvidenceSchema
           z
             .object({
               customerId: z.string().min(1),
+              customerName: z.string().min(1).optional(),
               mrrEurCents: z.number().int().nonnegative().safe(),
             })
             .strict(),

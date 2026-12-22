@@ -22,6 +22,7 @@
   "rows": [
     {
       "customerId": "cust_acme",
+      "customerName": "Acme Industrial",
       "subscriptionId": "sub_acme",
       "month": "2026-06-01",
       "mrrEurCents": 240000,
@@ -35,6 +36,7 @@
     },
     {
       "customerId": "cust_berlin",
+      "customerName": "Berlin Legal",
       "subscriptionId": "sub_berlin",
       "month": "2026-06-01",
       "mrrEurCents": 70000,
@@ -48,6 +50,7 @@
     },
     {
       "customerId": "cust_berlin",
+      "customerName": "Berlin Legal",
       "subscriptionId": "sub_berlin_extra",
       "month": "2026-06-01",
       "mrrEurCents": 20000,
@@ -61,6 +64,7 @@
     },
     {
       "customerId": "cust_london",
+      "customerName": "London Retail Group",
       "subscriptionId": "sub_london",
       "month": "2026-06-01",
       "mrrEurCents": 50000,
@@ -74,6 +78,7 @@
     },
     {
       "customerId": "cust_nordic",
+      "customerName": "Nordic Ventures",
       "subscriptionId": "sub_nordic",
       "month": "2026-06-01",
       "mrrEurCents": 60000,
@@ -87,6 +92,7 @@
     },
     {
       "customerId": "cust_riviera",
+      "customerName": "Riviera Advisory",
       "subscriptionId": "sub_riviera",
       "month": "2026-06-01",
       "mrrEurCents": 40000,
@@ -100,6 +106,7 @@
     },
     {
       "customerId": "cust_acme",
+      "customerName": "Acme Industrial",
       "subscriptionId": "sub_acme",
       "month": "2026-07-01",
       "mrrEurCents": 240000,
@@ -113,6 +120,7 @@
     },
     {
       "customerId": "cust_berlin",
+      "customerName": "Berlin Legal",
       "subscriptionId": "sub_berlin",
       "month": "2026-07-01",
       "mrrEurCents": 90000,
@@ -126,6 +134,7 @@
     },
     {
       "customerId": "cust_london",
+      "customerName": "London Retail Group",
       "subscriptionId": "sub_london",
       "month": "2026-07-01",
       "mrrEurCents": 50000,
@@ -139,6 +148,7 @@
     },
     {
       "customerId": "cust_nordic",
+      "customerName": "Nordic Ventures",
       "subscriptionId": "sub_nordic",
       "month": "2026-07-01",
       "mrrEurCents": 0,
@@ -152,6 +162,7 @@
     },
     {
       "customerId": "cust_riviera",
+      "customerName": "Riviera Advisory",
       "subscriptionId": "sub_riviera",
       "month": "2026-07-01",
       "mrrEurCents": 40000,
@@ -165,6 +176,7 @@
     },
     {
       "customerId": "cust_acme",
+      "customerName": "Acme Industrial",
       "subscriptionId": "sub_acme",
       "month": "2026-08-01",
       "mrrEurCents": 0,
@@ -178,6 +190,7 @@
     },
     {
       "customerId": "cust_berlin",
+      "customerName": "Berlin Legal",
       "subscriptionId": "sub_berlin",
       "month": "2026-08-01",
       "mrrEurCents": 110000,
@@ -191,6 +204,7 @@
     },
     {
       "customerId": "cust_london",
+      "customerName": "London Retail Group",
       "subscriptionId": "sub_london",
       "month": "2026-08-01",
       "mrrEurCents": 50000,
@@ -204,6 +218,7 @@
     },
     {
       "customerId": "cust_nordic",
+      "customerName": "Nordic Ventures",
       "subscriptionId": "sub_nordic",
       "month": "2026-08-01",
       "mrrEurCents": 60000,
@@ -217,6 +232,7 @@
     },
     {
       "customerId": "cust_riviera",
+      "customerName": "Riviera Advisory",
       "subscriptionId": "sub_riviera",
       "month": "2026-08-01",
       "mrrEurCents": 30000,

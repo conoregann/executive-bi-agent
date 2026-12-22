@@ -21,6 +21,7 @@ type BreakdownDimension = FilterField;
 
 export interface SubscriptionMonthRecord {
   customerId: string;
+  customerName: string;
   subscriptionId: string;
   month: string;
   mrrEurCents: number;
@@ -92,6 +93,7 @@ export interface CustomerChurnRate {
 
 export interface CustomerMrrMovementRow {
   customerId: string;
+  customerName: string;
   previousMrrEurCents: number;
   currentMrrEurCents: number;
   mrrChangeEurCents: number;
@@ -616,9 +618,11 @@ export class TrustedMrrService {
       country === null ? row.country.trim() === '' : row.country === country;
     const before = customerMrr(previous.rows.filter(inCountry));
     const after = customerMrr(current.rows.filter(inCountry));
+    const names = customerNames(previous.rows, current.rows);
     const rows = [...new Set([...before.keys(), ...after.keys()])]
       .map((customerId) => ({
         customerId,
+        customerName: names.get(customerId)!,
         previousMrrEurCents: before.get(customerId) ?? 0,
         currentMrrEurCents: after.get(customerId) ?? 0,
         mrrChangeEurCents:
@@ -701,6 +705,7 @@ export class TrustedMrrService {
           country,
           rows: rows.map((row) => ({
             customerId: row.customerId,
+            customerName: row.customerName,
             mrrEurCents:
               index === 0 ? row.previousMrrEurCents : row.currentMrrEurCents,
           })),
@@ -1035,6 +1040,7 @@ function calculateCustomerMovements(
 ): readonly CustomerMrrMovementRow[] {
   const previous = customerMrr(previousRows);
   const current = customerMrr(currentRows);
+  const names = customerNames(previousRows, currentRows);
   const customerIds = new Set([...previous.keys(), ...current.keys()]);
   const movements: CustomerMrrMovementRow[] = [];
   for (const customerId of customerIds) {
@@ -1051,6 +1057,7 @@ function calculateCustomerMovements(
             : 'contraction';
     movements.push({
       customerId,
+      customerName: names.get(customerId)!,
       previousMrrEurCents,
       currentMrrEurCents,
       mrrChangeEurCents: currentMrrEurCents - previousMrrEurCents,
@@ -1067,6 +1074,16 @@ function calculateCustomerMovements(
         ? 1
         : 0;
   });
+}
+
+/** The name of each customer, from the current month when it has one. */
+function customerNames(
+  previous: readonly SubscriptionMonthRecord[],
+  current: readonly SubscriptionMonthRecord[],
+): Map<string, string> {
+  return new Map(
+    [...previous, ...current].map((row) => [row.customerId, row.customerName]),
+  );
 }
 
 function customerMrr(

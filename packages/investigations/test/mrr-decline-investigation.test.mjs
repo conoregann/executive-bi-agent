@@ -457,6 +457,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
 function subscription(customerId, month, mrrEurCents) {
   return {
     customerId,
+    customerName: `Synthetic ${customerId}`,
     subscriptionId: `${customerId}-subscription`,
     month,
     mrrEurCents,
