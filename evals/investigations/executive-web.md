@@ -48,3 +48,7 @@ WEB-14: Copy a multiline Markdown excerpt. Clipboard text is verbatim; the copy
 button is below and left aligned with the excerpt. “Copied” and its checkmark
 reset after two seconds. Sources disclosures support keyboard use; mobile
 content remains within the viewport.
+
+WEB-15: Sign out, then reuse the old session token: the server returns 401. If
+the server cannot be reached, the page still signs out and says the session was
+not ended. After too many failed sign-ins, the page says when to try again.

@@ -6,7 +6,11 @@ The local runtime serves one fictional company. Operators provision named users 
 
 ## Sessions
 
-`POST /v1/sessions` accepts JSON `{ "username": "alice", "password": "..." }`. Valid credentials for an active user issue a random 43-character session token with an eight-hour expiry. Only its SHA-256 hash is persisted. Passwords use per-user salted scrypt hashes. The browser keeps the session token in memory; reload or sign-out clears browser access. An inactive user cannot create a session or use an existing one.
+`POST /v1/sessions` accepts JSON `{ "username": "alice", "password": "..." }`. Valid credentials for an active user issue a random 43-character session token with an eight-hour expiry. Only its SHA-256 hash is persisted. Passwords use per-user salted scrypt hashes. The browser keeps the session token in memory, so a reload loses access. An inactive user cannot create a session or use an existing one. Expired sessions are refused, and each sign-in deletes them.
+
+`DELETE /v1/sessions` with `X-Session-Token` ends that session and returns `204`; the user's other sessions continue. A session that has already ended returns `401`. The browser forgets its token first, and says so if the server could not end the session.
+
+Every failed sign-in returns the same `401`, and an unknown username costs the same password check as a known one. After 10 failed attempts for a username within 15 minutes of the first, further attempts return `429` with `Retry-After`, even with the correct password. A successful sign-in clears the count, and existing sessions are unaffected. Counts live in the API process: a restart clears them, and several instances would each keep their own. Anyone can therefore delay another user's sign-in by failing it on purpose.
 
 ## Investigation ownership
 

@@ -527,7 +527,7 @@ function App() {
           type="button"
           className="signout-button"
           onClick={() => {
-            signOut();
+            signOut().catch((error: Error) => setLoginError(error.message));
             setHistory([]);
             setHistorySearch('');
             setSignedIn(false);

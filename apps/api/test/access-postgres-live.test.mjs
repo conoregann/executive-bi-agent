@@ -32,6 +32,24 @@ test(
       const hash = tokenHash('synthetic-session');
       await access.saveSession(hash, id, new Date(Date.now() + 60_000));
       assert.equal(await access.sessionUser(hash), id);
+      // An expired session is refused, and the next sign-in removes it.
+      const expired = tokenHash('synthetic-expired-session');
+      const saved = async () =>
+        (
+          await client.query(
+            'SELECT token_hash FROM app.sessions WHERE user_id = $1',
+            [id],
+          )
+        ).rows.map((row) => row.token_hash);
+      await access.saveSession(expired, id, new Date(Date.now() - 1000));
+      assert.equal((await saved()).length, 2);
+      assert.equal(await access.sessionUser(expired), undefined);
+      const next = tokenHash('synthetic-next-session');
+      await access.saveSession(next, id, new Date(Date.now() + 60_000));
+      assert.deepEqual((await saved()).sort(), [hash, next].sort());
+      await access.deleteSession(hash);
+      assert.equal(await access.sessionUser(hash), undefined);
+      assert.equal(await access.sessionUser(next), id);
       const store = new PostgresInvestigationStore(client);
       const reserve = (investigationId, ownerId) =>
         store.reserve({ investigationId }, ownerId);

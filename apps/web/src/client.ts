@@ -24,6 +24,8 @@ export async function login(username: string, password: string) {
     body: JSON.stringify({ username, password }),
     cache: 'no-store',
   });
+  if (response.status === 429)
+    throw new Error('Too many sign-in attempts. Try again in 15 minutes.');
   if (!response.ok) throw new Error('Sign in failed. Check your credentials.');
   const body: unknown = await response.json();
   if (
@@ -36,8 +38,20 @@ export async function login(username: string, password: string) {
   sessionToken = body.sessionToken;
   return body as { sessionToken: string; role: string; customerIds: string[] };
 }
-export function signOut() {
+/** Forgets the session here at once, then ends it on the server. */
+export async function signOut() {
+  const token = sessionToken;
   sessionToken = undefined;
+  if (!token) return;
+  const response = await fetch('/v1/sessions', {
+    method: 'DELETE',
+    headers: { 'x-session-token': token },
+  }).catch(() => undefined);
+  // 401 means the session had already ended.
+  if (!response?.ok && response?.status !== 401)
+    throw new Error(
+      'Signed out here, but the server could not end your session. It expires within eight hours.',
+    );
 }
 async function sessionFetch(input: RequestInfo | URL, init: RequestInit = {}) {
   return fetch(input, {
