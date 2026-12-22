@@ -21,8 +21,6 @@ export interface AccessStore {
   user(userId: string): Promise<UserAccess | undefined>;
   saveSession(hash: string, userId: string, expiresAt: Date): Promise<void>;
   sessionUser(hash: string): Promise<string | undefined>;
-  owner(investigationId: string): Promise<string | undefined>;
-  bind(investigationId: string, userId: string): Promise<void>;
 }
 export const tokenHash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -95,19 +93,6 @@ export class PostgresAccessStore implements AccessStore {
       [hash],
     );
     return result.rows[0]?.user_id;
-  }
-  async owner(investigationId: string): Promise<string | undefined> {
-    const result = await this.pool.query<{ user_id: string }>(
-      'SELECT user_id FROM app.investigation_owners WHERE investigation_id = $1',
-      [investigationId],
-    );
-    return result.rows[0]?.user_id;
-  }
-  async bind(investigationId: string, userId: string): Promise<void> {
-    await this.pool.query(
-      'INSERT INTO app.investigation_owners (investigation_id, user_id) VALUES ($1,$2)',
-      [investigationId, userId],
-    );
   }
 }
 export function resolveScope(

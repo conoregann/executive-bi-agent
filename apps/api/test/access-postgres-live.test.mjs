@@ -7,6 +7,7 @@ import {
   hashPassword,
   tokenHash,
 } from '../dist/access.js';
+import { PostgresInvestigationStore } from '../dist/postgres-store.js';
 
 test(
   'PostgreSQL sessions, grants, ownership and revocation use current rows',
@@ -31,12 +32,21 @@ test(
       const hash = tokenHash('synthetic-session');
       await access.saveSession(hash, id, new Date(Date.now() + 60_000));
       assert.equal(await access.sessionUser(hash), id);
-      await client.query(
-        'INSERT INTO app.investigations (investigation_id, plan, access_token_hash) VALUES ($1,$2::jsonb,$3)',
-        [id, '{}', 'a'.repeat(64)],
-      );
-      await access.bind(id, id);
-      assert.equal(await access.owner(id), id);
+      const store = new PostgresInvestigationStore(client);
+      const reserve = (investigationId, ownerId) =>
+        store.reserve({ investigationId }, 'a'.repeat(64), ownerId);
+      assert.equal(await reserve(id, id), true);
+      assert.equal((await store.get(id)).ownerId, id);
+      assert.equal(await reserve(id, id), false);
+      assert.equal(await reserve(`${id}_unowned`), true);
+      assert.equal((await store.get(`${id}_unowned`)).ownerId, undefined);
+      // Without its owner, the investigation is not saved either.
+      await client.query('SAVEPOINT unknown_owner');
+      await assert.rejects(reserve(`${id}_orphan`, 'unknown_user'), {
+        code: '23503',
+      });
+      await client.query('ROLLBACK TO SAVEPOINT unknown_owner');
+      assert.equal(await store.get(`${id}_orphan`), undefined);
       await client.query(
         'DELETE FROM app.user_customer_scopes WHERE user_id = $1',
         [id],

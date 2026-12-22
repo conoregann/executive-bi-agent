@@ -107,9 +107,8 @@ export class MrrDeclineApi {
         ...(scope.length ? { permittedCustomerIds: scope } : {}),
       },
       viewerFor(user),
+      user?.userId,
     );
-    if (user && result.record)
-      await this.access!.bind(result.record.investigationId, user.userId);
     if (result.status === 'invalid_request') {
       return validatedResponse(
         {
@@ -179,13 +178,6 @@ export class MrrDeclineApi {
     return user?.active ? user : undefined;
   }
 
-  private async authorizedRecord(
-    id: string,
-    user: UserAccess,
-  ): Promise<boolean> {
-    return (await this.access!.owner(id)) === user.userId;
-  }
-
   private async fetchStored(
     request: Request,
     investigationId: string,
@@ -203,14 +195,13 @@ export class MrrDeclineApi {
           { status: 'unauthorized', error: 'Bearer access token required.' },
           { status: 401 },
         );
-      if (!(await this.authorizedRecord(investigationId, user)))
-        return notFound();
       const parent = await this.investigation.getInvestigation(
         investigationId,
         bearer.slice(7),
       );
       if (
         parent.status !== 'ok' ||
+        parent.ownerId !== user.userId ||
         !permitsRecord(user, parent.record.permittedCustomerIds) ||
         !permitsRetainedDocuments(
           parent.evidence,
@@ -277,11 +268,6 @@ export class MrrDeclineApi {
                 body.value,
               );
       if (result.status === 'not_found') return notFound();
-      if (
-        user &&
-        (result.status === 'completed' || result.status === 'blocked')
-      )
-        await this.access!.bind(result.record.investigationId, user.userId);
       if (result.status === 'completed' || result.status === 'blocked')
         return Response.json(
           (churnFollowUp

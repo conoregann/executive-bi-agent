@@ -16,12 +16,30 @@ import {
 export class PostgresInvestigationStore implements InvestigationStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
 
-  async reserve(plan: StoredPlan, accessTokenHash: string): Promise<boolean> {
+  /** One statement, so an investigation is never saved without its owner. */
+  async reserve(
+    plan: StoredPlan,
+    accessTokenHash: string,
+    ownerId?: string,
+  ): Promise<boolean> {
     const result = await this.pool.query(
-      `INSERT INTO app.investigations (investigation_id, plan, access_token_hash)
-       VALUES ($1, $2::jsonb, $3)
-       ON CONFLICT (investigation_id) DO NOTHING`,
-      [plan.investigationId, JSON.stringify(plan), accessTokenHash],
+      `WITH reserved AS (
+         INSERT INTO app.investigations (investigation_id, plan, access_token_hash)
+         VALUES ($1, $2::jsonb, $3)
+         ON CONFLICT (investigation_id) DO NOTHING
+         RETURNING investigation_id
+       ), owned AS (
+         INSERT INTO app.investigation_owners (investigation_id, user_id)
+         SELECT investigation_id, $4::text FROM reserved
+         WHERE $4::text IS NOT NULL
+       )
+       SELECT investigation_id FROM reserved`,
+      [
+        plan.investigationId,
+        JSON.stringify(plan),
+        accessTokenHash,
+        ownerId ?? null,
+      ],
     );
     return result.rowCount === 1;
   }
@@ -52,8 +70,10 @@ export class PostgresInvestigationStore implements InvestigationStore {
 
   async get(investigationId: string): Promise<StoredInvestigation | undefined> {
     const result = await this.pool.query(
-      `SELECT plan, access_token_hash, record, evidence
-       FROM app.investigations WHERE investigation_id = $1`,
+      `SELECT plan, access_token_hash, record, evidence, user_id AS owner_id
+       FROM app.investigations
+       LEFT JOIN app.investigation_owners USING (investigation_id)
+       WHERE investigation_id = $1`,
       [investigationId],
     );
     const row = result.rows[0] as Record<string, unknown> | undefined;
@@ -67,6 +87,7 @@ export class PostgresInvestigationStore implements InvestigationStore {
     return {
       plan,
       accessTokenHash: String(row.access_token_hash),
+      ...(typeof row.owner_id === 'string' ? { ownerId: row.owner_id } : {}),
       ...(record === undefined ? {} : { record }),
       evidence,
     };

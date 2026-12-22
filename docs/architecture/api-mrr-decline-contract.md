@@ -171,7 +171,7 @@ Bodies, headers, query strings, and record IDs are never logged.
 The API listens on `127.0.0.1` only. It requires `DATABASE_URL` pointing to a PostgreSQL database with
 `infra/postgres/init/02-investigations.sql` and `05-access.sql` applied. `pnpm db:migrate` applies
 the additive migration to an existing local volume. The app stores the plan
-before any tools run, then atomically stores the terminal record and full
+and its owner together before any tools run, then atomically stores the terminal record and full
 evidence items. A reserved but non-terminal ID cannot be reused or read.
 
 The running API requires `ANALYTICS_DATABASE_URL` using the dedicated

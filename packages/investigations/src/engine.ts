@@ -27,6 +27,8 @@ export type InvestigationSource = {
   record: StoredRecord;
   evidence: readonly InvestigationEvidence[];
   parent?: InvestigationSource | undefined;
+  /** The user who started it. Its follow-ups belong to the same user. */
+  ownerId?: string | undefined;
 };
 
 /** How a run ended, before it is stored. Blocked runs have no roles. */
@@ -156,6 +158,7 @@ export class InvestigationEngine {
     definition: InvestigationDefinition<Input, Result>,
     input: unknown,
     viewer?: KnowledgeViewer,
+    ownerId?: string,
   ) {
     const request = definition.request.safeParse(input);
     if (!request.success)
@@ -171,7 +174,7 @@ export class InvestigationEngine {
       permittedCustomerIds,
       plan: planOf(investigationId, definition),
     };
-    return this.execute(definition.record, base, () =>
+    return this.execute(definition.record, base, ownerId, () =>
       definition.run(
         {
           tools: this.tools,
@@ -199,7 +202,7 @@ export class InvestigationEngine {
       ...accepted.base,
       plan: planOf(accepted.input.investigationId, definition),
     };
-    return this.execute(definition.record, base, async () => {
+    return this.execute(definition.record, base, parent.ownerId, async () => {
       const result = await this.runStep(definition.tool, () =>
         definition.run(this.tools, parent, accepted.input),
       );
@@ -245,6 +248,7 @@ export class InvestigationEngine {
     return this.execute(
       definition.record,
       { ...accepted.base, plan: { investigationId, ...prepared.plan } },
+      parent.ownerId,
       () => prepared.run(),
     );
   }
@@ -253,6 +257,7 @@ export class InvestigationEngine {
   private async execute<Result extends StoredRecord>(
     schema: { parse(record: unknown): Result },
     base: { investigationId: string; plan: object },
+    ownerId: string | undefined,
     run: () => Promise<InvestigationOutcome>,
   ) {
     const accessToken = randomBytes(32).toString('base64url');
@@ -260,6 +265,7 @@ export class InvestigationEngine {
       !(await this.store.reserve(
         base.plan as Result['plan'],
         hashToken(accessToken),
+        ownerId,
       ))
     )
       return { status: 'conflict' as const };
