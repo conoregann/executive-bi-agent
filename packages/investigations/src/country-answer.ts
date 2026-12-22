@@ -19,9 +19,11 @@ export function synthesizeCountryFollowUpAnswer(
     status: 'answer_unavailable' as const,
     error: 'Required reconciled country evidence is unavailable.',
   };
+  const roles = record.evidenceRoles;
   if (
     !countryFollowUpRecordSchema.safeParse(record).success ||
     record.status !== 'completed' ||
+    !roles ||
     !investigationEvidenceSchema.array().safeParse(evidence).success
   )
     return unavailable;
@@ -32,40 +34,28 @@ export function synthesizeCountryFollowUpAnswer(
     !record.evidenceIds.every((id) => byId.has(id))
   )
     return unavailable;
-  // Calculation metadata is separate from the typed comparison payload.
-  const candidates = evidence.filter(
-    (item) =>
-      item.type === 'calculation' &&
-      item.source === 'trusted_mrr_service' &&
-      item.integrity !== 'invalid',
-  );
-  let selected: InvestigationEvidence | undefined;
-  let comparison: CountryFollowUpAnswer['comparison'] | undefined;
-  for (const item of candidates) {
-    const {
-      formula: _formula,
-      inputEvidenceIds: _inputs,
-      ...values
-    } = item.content;
-    const parsed = countryMrrComparisonSchema.safeParse(values);
-    if (parsed.success) {
-      selected = item;
-      comparison = parsed.data;
-      break;
-    }
-  }
+  const calculation = byId.get(roles.calculation);
   if (
-    !selected ||
-    typeof selected.content.formula !== 'string' ||
-    !comparison ||
-    comparison.currentMonth !== record.month ||
-    !Array.isArray(selected.content.inputEvidenceIds) ||
-    selected.content.inputEvidenceIds.length !== 2
+    !calculation ||
+    calculation.type !== 'calculation' ||
+    calculation.source !== 'trusted_mrr_service' ||
+    calculation.integrity === 'invalid'
   )
     return unavailable;
-  const queries = selected.content.inputEvidenceIds.map((id) =>
-    typeof id === 'string' ? byId.get(id) : undefined,
-  );
+  // Calculation metadata is separate from the typed comparison payload.
+  const { formula, inputEvidenceIds, ...values } = calculation.content;
+  const retained = countryMrrComparisonSchema.safeParse(values);
+  if (
+    !retained.success ||
+    typeof formula !== 'string' ||
+    retained.data.currentMonth !== record.month ||
+    !Array.isArray(inputEvidenceIds) ||
+    inputEvidenceIds.length !== 2 ||
+    inputEvidenceIds[0] !== roles.previous ||
+    inputEvidenceIds[1] !== roles.current
+  )
+    return unavailable;
+  const comparison = retained.data;
   const sameScope = (item: InvestigationEvidence) => {
     const filters = item.scope.filters;
     if (
@@ -84,44 +74,46 @@ export function synthesizeCountryFollowUpAnswer(
       ids.every((id) => record.permittedCustomerIds.includes(id as string))
     );
   };
-  for (const [month, total, field] of [
+  for (const [queryId, parentId, month, total, field] of [
     [
+      roles.previous,
+      roles.parentPrevious,
       comparison.previousMonth,
       comparison.previousMrrEurCents,
       'previousMrrEurCents',
     ],
     [
+      roles.current,
+      roles.parentCurrent,
       comparison.currentMonth,
       comparison.currentMrrEurCents,
       'currentMrrEurCents',
     ],
   ] as const) {
-    const query = queries.find((item) => item?.scope.month === month);
-    const parentTotal = evidence.find(
-      (item) =>
-        (item.evidenceId.startsWith('parent_') ||
-          item.evidenceId.startsWith('country_parent_')) &&
-        item.type === 'metric_query' &&
-        item.scope.month === month &&
-        item.scope.metric === 'mrr' &&
-        item.source === 'analytics.subscription_month' &&
-        item.content.month === month &&
-        item.scope.groupBy === undefined &&
-        item.integrity === 'valid' &&
-        sameScope(item),
-    );
+    const query = byId.get(queryId);
+    const parentTotal = byId.get(parentId);
     if (
       !query ||
+      !parentTotal ||
+      parentTotal.type !== 'metric_query' ||
+      parentTotal.source !== 'analytics.subscription_month' ||
+      parentTotal.integrity !== 'valid' ||
+      parentTotal.scope.metric !== 'mrr' ||
+      parentTotal.scope.month !== month ||
+      parentTotal.scope.groupBy !== undefined ||
+      parentTotal.content.month !== month ||
+      parentTotal.content.mrrEurCents !== total ||
+      !sameScope(parentTotal) ||
       query.type !== 'metric_query' ||
       query.source !== 'analytics.subscription_month' ||
       query.integrity === 'invalid' ||
       query.scope.metric !== 'mrr' ||
       query.scope.groupBy !== 'country' ||
+      query.scope.month !== month ||
       !sameScope(query) ||
       query.content.month !== month ||
       query.content.groupBy !== 'country' ||
       query.content.totalMrrEurCents !== total ||
-      parentTotal?.content.mrrEurCents !== total ||
       !Array.isArray(query.content.rows)
     )
       return unavailable;
@@ -171,8 +163,8 @@ export function synthesizeCountryFollowUpAnswer(
       return unavailable;
   }
   const countries = new Set(
-    queries.flatMap((item) =>
-      (item!.content.rows as { dimensionValue: string }[]).map(
+    [roles.previous, roles.current].flatMap((id) =>
+      (byId.get(id)!.content.rows as { dimensionValue: string }[]).map(
         (row) => row.dimensionValue,
       ),
     ),
@@ -189,10 +181,7 @@ export function synthesizeCountryFollowUpAnswer(
     permittedCustomerIds: [...record.permittedCustomerIds],
     comparison,
     evidence: [...evidence],
-    sourceEvidenceIds: [
-      ...(selected.content.inputEvidenceIds as unknown[]),
-      selected.evidenceId,
-    ],
+    sourceEvidenceIds: [roles.previous, roles.current, roles.calculation],
     limitations: [
       'Country changes represent changes in country totals. Customers changing country can move MRR between countries; these changes are not churn or acquisition.',
       ...(comparison.missingDimensions

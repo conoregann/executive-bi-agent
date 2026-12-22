@@ -9,7 +9,9 @@ import {
   isRecord,
   type CrossSourceRecord,
   type CrossSourcePlan,
+  type ComparisonEvidenceRoles,
   type InvestigationEvidence,
+  type MrrEvidenceRoles,
 } from '@executive-bi/schemas';
 import {
   churnFollowUpRequestSchema,
@@ -128,6 +130,7 @@ export interface InvestigationRecord {
   plan: InvestigationPlan;
   status: 'completed' | 'blocked';
   evidenceIds: readonly string[];
+  evidenceRoles?: MrrEvidenceRoles;
   warnings: readonly string[];
   driverCustomerIds: readonly string[];
 }
@@ -343,6 +346,13 @@ export class MrrDeclineInvestigationService {
       warnings.push('no_customer_loss_drivers');
     }
 
+    const evidenceRoles = mrrRoles(
+      comparison.evidence,
+      movement.evidence,
+      customerMovements.evidence,
+      breakdown.evidence,
+      knowledge?.hits.map((hit) => hit.evidence) ?? [],
+    );
     const record = freezeRecord({
       investigationId: request.value.investigationId,
       kind: 'mrr_decline',
@@ -351,6 +361,7 @@ export class MrrDeclineInvestigationService {
       plan,
       status: 'completed',
       evidenceIds: evidence.map((item) => item.evidenceId),
+      ...(evidenceRoles ? { evidenceRoles } : {}),
       warnings: unique(warnings),
       driverCustomerIds,
     });
@@ -453,6 +464,7 @@ export class MrrDeclineInvestigationService {
           }),
     );
     const evidence = [...result.evidence];
+    const evidenceRoles = comparisonRoles(result.evidence);
     const record: ChurnFollowUpRecord = {
       investigationId: plan.investigationId,
       parentInvestigationId: parentId,
@@ -462,6 +474,7 @@ export class MrrDeclineInvestigationService {
       plan,
       status: 'completed',
       evidenceIds: evidence.map((item) => item.evidenceId),
+      ...(evidenceRoles ? { evidenceRoles } : {}),
       warnings: [...result.warnings],
     };
     if (
@@ -470,11 +483,13 @@ export class MrrDeclineInvestigationService {
       synthesizeChurnFollowUpAnswer(record, evidence).status !== 'ok'
     ) {
       record.status = 'blocked';
+      delete record.evidenceRoles;
       record.warnings.push('customer_churn_evidence_unavailable_or_invalid');
     }
     churnFollowUpRecordSchema.parse(record);
     Object.freeze(record.permittedCustomerIds);
     Object.freeze(record.evidenceIds);
+    Object.freeze(record.evidenceRoles);
     Object.freeze(record.warnings);
     Object.freeze(record);
     await this.store.finalize(record.investigationId, record, evidence);
@@ -557,6 +572,8 @@ export class MrrDeclineInvestigationService {
           }),
     );
     const evidence = [...parentEvidence, ...result.evidence];
+    const comparisonEvidence = comparisonRoles(result.evidence);
+    const parentRoles = parent.record.evidenceRoles;
     const record: CountryFollowUpRecord = {
       investigationId: plan.investigationId,
       parentInvestigationId: parentId,
@@ -566,6 +583,15 @@ export class MrrDeclineInvestigationService {
       plan,
       status: 'completed',
       evidenceIds: evidence.map((item) => item.evidenceId),
+      ...(comparisonEvidence && parentRoles
+        ? {
+            evidenceRoles: {
+              ...comparisonEvidence,
+              parentPrevious: `parent_${parentRoles.previousMrr}`,
+              parentCurrent: `parent_${parentRoles.currentMrr}`,
+            },
+          }
+        : {}),
       warnings: [...result.warnings],
     };
     if (
@@ -574,11 +600,13 @@ export class MrrDeclineInvestigationService {
       synthesizeCountryFollowUpAnswer(record, evidence).status !== 'ok'
     ) {
       record.status = 'blocked';
+      delete record.evidenceRoles;
       record.warnings.push('country_comparison_unavailable_or_not_reconciled');
     }
     countryFollowUpRecordSchema.parse(record);
     Object.freeze(record.permittedCustomerIds);
     Object.freeze(record.evidenceIds);
+    Object.freeze(record.evidenceRoles);
     Object.freeze(record.warnings);
     Object.freeze(record);
     await this.store.finalize(record.investigationId, record, evidence);
@@ -646,6 +674,16 @@ export class MrrDeclineInvestigationService {
     const snapshotRecord = {
       ...structuredClone(parent.record),
       evidenceIds: copied.map((item) => item.evidenceId),
+      ...(parent.record.evidenceRoles
+        ? {
+            evidenceRoles: Object.fromEntries(
+              Object.entries(parent.record.evidenceRoles).map(([role, id]) => [
+                role,
+                `country_${id}`,
+              ]),
+            ),
+          }
+        : {}),
     };
     const now = new Date().toISOString();
     const snapshot: InvestigationEvidence = {
@@ -691,6 +729,7 @@ export class MrrDeclineInvestigationService {
             warnings: ['parent_evidence_unavailable'],
           };
     const evidence = [...copied, snapshot, ...result.evidence];
+    const contributionRoles = comparisonRoles(result.evidence);
     const record: CustomerFollowUpRecord = {
       investigationId: plan.investigationId,
       parentInvestigationId: parentId,
@@ -701,6 +740,14 @@ export class MrrDeclineInvestigationService {
       plan,
       status: 'completed',
       evidenceIds: evidence.map((item) => item.evidenceId),
+      ...(contributionRoles
+        ? {
+            evidenceRoles: {
+              ...contributionRoles,
+              parent: snapshot.evidenceId,
+            },
+          }
+        : {}),
       warnings: [...result.warnings],
     };
     if (
@@ -708,6 +755,7 @@ export class MrrDeclineInvestigationService {
       synthesizeCustomerFollowUpAnswer(record, evidence).status !== 'ok'
     ) {
       record.status = 'blocked';
+      delete record.evidenceRoles;
       record.warnings.push(
         'customer_contributions_unavailable_or_not_reconciled',
       );
@@ -715,6 +763,7 @@ export class MrrDeclineInvestigationService {
     customerFollowUpRecordSchema.parse(record);
     Object.freeze(record.permittedCustomerIds);
     Object.freeze(record.evidenceIds);
+    Object.freeze(record.evidenceRoles);
     Object.freeze(record.warnings);
     Object.freeze(record);
     await this.store.finalize(record.investigationId, record, evidence);
@@ -887,9 +936,55 @@ function freezeRecord(record: InvestigationRecord): InvestigationRecord {
     ...record,
     permittedCustomerIds: Object.freeze([...record.permittedCustomerIds]),
     evidenceIds: Object.freeze([...record.evidenceIds]),
+    ...(record.evidenceRoles
+      ? { evidenceRoles: Object.freeze({ ...record.evidenceRoles }) }
+      : {}),
     warnings: Object.freeze([...record.warnings]),
     driverCustomerIds: Object.freeze([...record.driverCustomerIds]),
   });
+}
+
+/**
+ * Names the evidence of a two-month comparison. The metric tools return the
+ * previous query, the current query, then the calculation; answers verify it.
+ */
+function comparisonRoles(
+  evidence: readonly InvestigationEvidence[],
+): ComparisonEvidenceRoles | undefined {
+  const [previous, current, calculation] = evidence;
+  return previous && current && calculation
+    ? {
+        previous: previous.evidenceId,
+        current: current.evidenceId,
+        calculation: calculation.evidenceId,
+      }
+    : undefined;
+}
+
+/** Names the evidence behind each part of an MRR answer, by the tool it came from. */
+function mrrRoles(
+  comparison: readonly InvestigationEvidence[],
+  movement: readonly InvestigationEvidence[],
+  customers: readonly InvestigationEvidence[],
+  breakdown: readonly InvestigationEvidence[],
+  documents: readonly InvestigationEvidence[],
+): MrrEvidenceRoles | undefined {
+  // Unlike the other tools, the MRR comparison returns the current query first.
+  const [current, previous, change] = comparison;
+  const reconciliation = comparisonRoles(movement);
+  const [customerMovement] = customers;
+  const [planBreakdown] = breakdown;
+  if (!current || !previous || !change || !reconciliation || !customerMovement)
+    return undefined;
+  return {
+    currentMrr: current.evidenceId,
+    previousMrr: previous.evidenceId,
+    change: change.evidenceId,
+    movement: reconciliation.calculation,
+    customerMovement: customerMovement.evidenceId,
+    ...(planBreakdown ? { planBreakdown: planBreakdown.evidenceId } : {}),
+    documents: documents.map((item) => item.evidenceId),
+  };
 }
 
 function isUsable<T>(

@@ -45,6 +45,17 @@
             "metric_8",
             "knowledge_1"
           ],
+          "evidenceRoles": {
+            "currentMrr": "metric_1",
+            "previousMrr": "metric_2",
+            "change": "calculation_3",
+            "movement": "calculation_6",
+            "customerMovement": "metric_7",
+            "planBreakdown": "metric_8",
+            "documents": [
+              "knowledge_1"
+            ]
+          },
           "warnings": [],
           "driverCustomerIds": [
             "cust_acme",
@@ -99,6 +110,13 @@
             "metric_10",
             "calculation_11"
           ],
+          "evidenceRoles": {
+            "previous": "metric_9",
+            "current": "metric_10",
+            "calculation": "calculation_11",
+            "parentPrevious": "parent_metric_2",
+            "parentCurrent": "parent_metric_1"
+          },
           "warnings": []
         },
         "accessToken": "<token 2>",
@@ -144,6 +162,13 @@
             "metric_10",
             "calculation_11"
           ],
+          "evidenceRoles": {
+            "previous": "metric_9",
+            "current": "metric_10",
+            "calculation": "calculation_11",
+            "parentPrevious": "parent_metric_2",
+            "parentCurrent": "parent_metric_1"
+          },
           "warnings": []
         }
       }
@@ -817,6 +842,13 @@
             "metric_13",
             "calculation_14"
           ],
+          "evidenceRoles": {
+            "previous": "metric_12",
+            "current": "metric_13",
+            "calculation": "calculation_14",
+            "parentPrevious": "parent_metric_2",
+            "parentCurrent": "parent_metric_1"
+          },
           "warnings": []
         },
         "accessToken": "<token 3>",
@@ -920,6 +952,17 @@
             "metric_22",
             "knowledge_2"
           ],
+          "evidenceRoles": {
+            "currentMrr": "metric_15",
+            "previousMrr": "metric_16",
+            "change": "calculation_17",
+            "movement": "calculation_20",
+            "customerMovement": "metric_21",
+            "planBreakdown": "metric_22",
+            "documents": [
+              "knowledge_2"
+            ]
+          },
           "warnings": [],
           "driverCustomerIds": [
             "cust_acme"
@@ -975,6 +1018,13 @@
             "metric_24",
             "calculation_25"
           ],
+          "evidenceRoles": {
+            "previous": "metric_23",
+            "current": "metric_24",
+            "calculation": "calculation_25",
+            "parentPrevious": "parent_metric_16",
+            "parentCurrent": "parent_metric_15"
+          },
           "warnings": []
         },
         "accessToken": "<token 5>",
@@ -1022,6 +1072,13 @@
             "metric_24",
             "calculation_25"
           ],
+          "evidenceRoles": {
+            "previous": "metric_23",
+            "current": "metric_24",
+            "calculation": "calculation_25",
+            "parentPrevious": "parent_metric_16",
+            "parentCurrent": "parent_metric_15"
+          },
           "warnings": []
         }
       }

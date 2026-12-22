@@ -44,6 +44,35 @@ const investigationPlanSchema = z
   })
   .strict();
 
+const evidenceId = z.string().min(1);
+
+/**
+ * Evidence roles name the item behind each part of an answer. They are stored
+ * when an investigation completes; blocked records have none.
+ */
+export const mrrEvidenceRolesSchema = z
+  .object({
+    currentMrr: evidenceId,
+    previousMrr: evidenceId,
+    change: evidenceId,
+    movement: evidenceId,
+    customerMovement: evidenceId,
+    planBreakdown: evidenceId.optional(),
+    documents: z.array(evidenceId),
+  })
+  .strict();
+export const comparisonEvidenceRolesSchema = z
+  .object({
+    previous: evidenceId,
+    current: evidenceId,
+    calculation: evidenceId,
+  })
+  .strict();
+export type MrrEvidenceRoles = z.infer<typeof mrrEvidenceRolesSchema>;
+export type ComparisonEvidenceRoles = z.infer<
+  typeof comparisonEvidenceRolesSchema
+>;
+
 export const mrrDeclineRecordSchema = z
   .object({
     investigationId: opaqueIdentifier,
@@ -53,6 +82,7 @@ export const mrrDeclineRecordSchema = z
     plan: investigationPlanSchema,
     status: z.enum(['completed', 'blocked']),
     evidenceIds: z.array(z.string().min(1)),
+    evidenceRoles: mrrEvidenceRolesSchema.optional(),
     warnings: z.array(z.string().min(1)),
     driverCustomerIds: z.array(z.string().min(1)),
   })
@@ -356,6 +386,7 @@ export const churnFollowUpRecordSchema = z
     plan: churnFollowUpPlanSchema,
     status: z.enum(['completed', 'blocked']),
     evidenceIds: z.array(z.string().min(1)),
+    evidenceRoles: comparisonEvidenceRolesSchema.optional(),
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -473,6 +504,9 @@ export const countryFollowUpRecordSchema = z
     plan: countryFollowUpPlanSchema,
     status: z.enum(['completed', 'blocked']),
     evidenceIds: z.array(z.string().min(1)),
+    evidenceRoles: comparisonEvidenceRolesSchema
+      .extend({ parentPrevious: evidenceId, parentCurrent: evidenceId })
+      .optional(),
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -647,6 +681,9 @@ export const customerFollowUpRecordSchema = countryFollowUpRecordSchema
     kind: z.literal('mrr_customer_follow_up'),
     country: customerFollowUpRequestSchema.shape.country,
     plan: customerFollowUpPlanSchema,
+    evidenceRoles: comparisonEvidenceRolesSchema
+      .extend({ parent: evidenceId })
+      .optional(),
   })
   .strict();
 export const customerFollowUpAnswerSchema = z

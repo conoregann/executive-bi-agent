@@ -217,6 +217,17 @@
             "metric_8",
             "knowledge_1"
           ],
+          "evidenceRoles": {
+            "currentMrr": "metric_1",
+            "previousMrr": "metric_2",
+            "change": "calculation_3",
+            "movement": "calculation_6",
+            "customerMovement": "metric_7",
+            "planBreakdown": "metric_8",
+            "documents": [
+              "knowledge_1"
+            ]
+          },
           "warnings": [],
           "driverCustomerIds": [
             "cust_acme"
@@ -273,6 +284,13 @@
             "metric_10",
             "calculation_11"
           ],
+          "evidenceRoles": {
+            "previous": "metric_9",
+            "current": "metric_10",
+            "calculation": "calculation_11",
+            "parentPrevious": "parent_metric_2",
+            "parentCurrent": "parent_metric_1"
+          },
           "warnings": []
         },
         "accessToken": "<token 5>",
@@ -329,6 +347,12 @@
             "metric_13",
             "calculation_14"
           ],
+          "evidenceRoles": {
+            "previous": "metric_12",
+            "current": "metric_13",
+            "calculation": "calculation_14",
+            "parent": "country_snapshot"
+          },
           "warnings": [],
           "country": "DE"
         },
@@ -378,6 +402,11 @@
             "metric_16",
             "calculation_17"
           ],
+          "evidenceRoles": {
+            "previous": "metric_15",
+            "current": "metric_16",
+            "calculation": "calculation_17"
+          },
           "warnings": []
         },
         "accessToken": "<token 7>",
@@ -1157,6 +1186,13 @@
                     "country_metric_10",
                     "country_calculation_11"
                   ],
+                  "evidenceRoles": {
+                    "previous": "country_metric_9",
+                    "current": "country_metric_10",
+                    "calculation": "country_calculation_11",
+                    "parentPrevious": "country_parent_metric_2",
+                    "parentCurrent": "country_parent_metric_1"
+                  },
                   "warnings": []
                 },
                 "formula": "immutable country comparison snapshot",
@@ -1518,6 +1554,17 @@
                     "metric_8",
                     "knowledge_1"
                   ],
+                  "evidenceRoles": {
+                    "currentMrr": "metric_1",
+                    "previousMrr": "metric_2",
+                    "change": "calculation_3",
+                    "movement": "calculation_6",
+                    "customerMovement": "metric_7",
+                    "planBreakdown": "metric_8",
+                    "documents": [
+                      "knowledge_1"
+                    ]
+                  },
                   "warnings": [],
                   "driverCustomerIds": [
                     "cust_acme"

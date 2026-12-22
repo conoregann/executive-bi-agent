@@ -83,7 +83,7 @@ the overhaul; later phases depend on it.
 
 - [x] **2.1a Define evidence once.** Keep one shape in `schemas` and use it
       everywhere. Share the month and validation helpers that packages repeat.
-- [ ] **2.1b Store what supports each claim** when an investigation runs, instead
+- [x] **2.1b Store what supports each claim** when an investigation runs, instead
       of finding it by search when an answer is read.
 - [ ] **2.2 Build one investigation engine.** It owns reserve, run, reconcile,
       finalize, and block. A workflow becomes a definition: permitted parent,

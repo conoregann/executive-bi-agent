@@ -18,9 +18,11 @@ export function synthesizeChurnFollowUpAnswer(
     status: 'answer_unavailable' as const,
     error: 'Required customer churn evidence is unavailable.',
   };
+  const roles = record.evidenceRoles;
   if (
     !churnFollowUpRecordSchema.safeParse(record).success ||
     record.status !== 'completed' ||
+    !roles ||
     !investigationEvidenceSchema.array().safeParse(evidence).success ||
     evidence.length !== 3 ||
     new Set(evidence.map((item) => item.evidenceId)).size !== 3 ||
@@ -30,15 +32,23 @@ export function synthesizeChurnFollowUpAnswer(
     )
   )
     return unavailable;
-  const calculation = evidence.find((item) => item.type === 'calculation');
+  const byId = new Map(evidence.map((item) => [item.evidenceId, item]));
+  const prior = byId.get(roles.previous);
+  const current = byId.get(roles.current);
+  const calculation = byId.get(roles.calculation);
   if (
+    !prior ||
+    !current ||
     !calculation ||
+    calculation.type !== 'calculation' ||
     calculation.source !== 'trusted_mrr_service' ||
     calculation.integrity === 'invalid' ||
     calculation.content.formula !==
       'customer_churn_rate = churned_customers / starting_customers' ||
     !Array.isArray(calculation.content.inputEvidenceIds) ||
-    calculation.content.inputEvidenceIds.length !== 2
+    calculation.content.inputEvidenceIds.length !== 2 ||
+    calculation.content.inputEvidenceIds[0] !== prior.evidenceId ||
+    calculation.content.inputEvidenceIds[1] !== current.evidenceId
   )
     return unavailable;
   const value = customerChurnRateSchema.safeParse(
@@ -54,14 +64,6 @@ export function synthesizeChurnFollowUpAnswer(
   );
   if (!value.success || value.data.currentMonth !== record.month)
     return unavailable;
-  const inputEvidenceIds = calculation.content.inputEvidenceIds as unknown[];
-  const prior = evidence.find(
-    (item) => item.evidenceId === inputEvidenceIds[0],
-  );
-  const current = evidence.find(
-    (item) => item.evidenceId === inputEvidenceIds[1],
-  );
-  if (!prior || !current || prior === current) return unavailable;
   const scopesMatch = (item: InvestigationEvidence, month: string) => {
     const filters = item.scope.filters;
     if (!filters || typeof filters !== 'object' || Array.isArray(filters))
