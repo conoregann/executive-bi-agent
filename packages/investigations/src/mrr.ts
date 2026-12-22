@@ -4,11 +4,168 @@ import {
   mrrPlanChartSchema,
   investigationEvidenceSchema,
   mrrDeclineRecordSchema,
+  mrrDeclineRequestSchema,
   previousMonthOf,
   type InvestigationAnswer,
   type InvestigationEvidence,
+  type MrrEvidenceRoles,
 } from '@executive-bi/schemas';
-import type { InvestigationRecord } from './index.js';
+import {
+  comparisonRoles,
+  isUsable,
+  type InvestigationDefinition,
+  type ToolResult,
+} from './engine.js';
+import type {
+  InvestigationRecord,
+  MrrDeclineInvestigationRequest,
+} from './index.js';
+
+/**
+ * Explains one month's MRR change. Metric evidence is required, so the run
+ * stops at the first metric it cannot trust. The plan breakdown and company
+ * knowledge only add limitations when they are missing.
+ */
+export const mrrDecline: InvestigationDefinition<
+  MrrDeclineInvestigationRequest,
+  InvestigationRecord
+> = {
+  kind: 'mrr_decline',
+  request: mrrDeclineRequestSchema,
+  record: mrrDeclineRecordSchema,
+  steps: [
+    'compare_mrr',
+    'get_mrr_movement',
+    'get_customer_mrr_movement',
+    'breakdown_mrr_by_plan',
+    'search_company_knowledge',
+  ],
+  maximumToolCalls: 5,
+  async run({ tools, runStep }, { month, permittedCustomerIds = [] }, viewer) {
+    const evidence: InvestigationEvidence[] = [];
+    const warnings: string[] = [];
+    const collect = <T>(result: ToolResult<T>) => {
+      evidence.push(...result.evidence);
+      warnings.push(...result.warnings);
+      return result;
+    };
+    const block = (warning: string, { error }: ToolResult<unknown>) => ({
+      status: 'blocked' as const,
+      evidence,
+      fields: { driverCustomerIds: [] },
+      warnings: unique([...warnings, warning]),
+      error,
+    });
+    const scope = {
+      month,
+      ...(permittedCustomerIds.length
+        ? { filters: { customerIds: permittedCustomerIds } }
+        : {}),
+    };
+
+    const comparison = collect(
+      await runStep('compare_mrr', () => tools.compareMrr(scope)),
+    );
+    if (!isUsable(comparison))
+      return block('mrr_comparison_unavailable', comparison);
+
+    const movement = collect(
+      await runStep('get_mrr_movement', () => tools.getMrrMovement(scope)),
+    );
+    if (!isUsable(movement) || !movement.value.reconciles)
+      return block('mrr_movement_not_reconciled', movement);
+
+    const customers = collect(
+      await runStep('get_customer_mrr_movement', () =>
+        tools.getCustomerMrrMovement({ ...scope, limit: 5 }),
+      ),
+    );
+    if (!isUsable(customers))
+      return block('customer_mrr_movement_unavailable', customers);
+    const driverCustomerIds = customers.value.rows
+      .filter((row) => row.mrrChangeEurCents < 0)
+      .map((row) => row.customerId);
+
+    const breakdown = collect(
+      await runStep('breakdown_mrr_by_plan', () =>
+        tools.breakdownMrr({ ...scope, groupBy: 'plan' }),
+      ),
+    );
+    if (!isUsable(breakdown) || !breakdown.value.reconciles)
+      warnings.push('mrr_breakdown_incomplete');
+
+    let documents: readonly InvestigationEvidence[] = [];
+    if (driverCustomerIds.length) {
+      const knowledge = collect(
+        await runStep(
+          'search_company_knowledge',
+          async () => {
+            const { hits, ...search } = await tools.searchCompanyKnowledge(
+              {
+                query: 'cancelled pricing payment support',
+                customerIds: driverCustomerIds,
+                limit: 5,
+              },
+              viewer ?? {
+                role: 'restricted',
+                customerIds: permittedCustomerIds,
+              },
+            );
+            return { ...search, evidence: hits.map((hit) => hit.evidence) };
+          },
+          'knowledge_search_unavailable',
+        ),
+      );
+      documents = knowledge.evidence;
+      if (knowledge.status !== 'ok')
+        warnings.push('knowledge_search_unavailable');
+    } else warnings.push('no_customer_loss_drivers');
+
+    return {
+      status: 'completed',
+      evidence,
+      roles: mrrRoles(
+        comparison.evidence,
+        movement.evidence,
+        customers.evidence,
+        breakdown.evidence,
+        documents,
+      ),
+      fields: { driverCustomerIds },
+      warnings: unique(warnings),
+    };
+  },
+};
+
+/** Names the evidence behind each part of an MRR answer, by the tool it came from. */
+function mrrRoles(
+  comparison: readonly InvestigationEvidence[],
+  movement: readonly InvestigationEvidence[],
+  customers: readonly InvestigationEvidence[],
+  breakdown: readonly InvestigationEvidence[],
+  documents: readonly InvestigationEvidence[],
+): MrrEvidenceRoles | undefined {
+  // Unlike the other tools, the MRR comparison returns the current query first.
+  const [current, previous, change] = comparison;
+  const reconciliation = comparisonRoles(movement);
+  const [customerMovement] = customers;
+  const [planBreakdown] = breakdown;
+  if (!current || !previous || !change || !reconciliation || !customerMovement)
+    return undefined;
+  return {
+    currentMrr: current.evidenceId,
+    previousMrr: previous.evidenceId,
+    change: change.evidenceId,
+    movement: reconciliation.calculation,
+    customerMovement: customerMovement.evidenceId,
+    ...(planBreakdown ? { planBreakdown: planBreakdown.evidenceId } : {}),
+    documents: documents.map((item) => item.evidenceId),
+  };
+}
+
+function unique(values: readonly string[]): readonly string[] {
+  return [...new Set(values)];
+}
 
 export type InvestigationAnswerResult =
   | { status: 'ok'; answer: InvestigationAnswer }

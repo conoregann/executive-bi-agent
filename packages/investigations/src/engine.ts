@@ -4,7 +4,9 @@ import type {
   InvestigationEvidence,
 } from '@executive-bi/schemas';
 import type {
+  InvestigationRecord,
   InvestigationStore,
+  KnowledgeViewer,
   MrrDeclineTools,
   StepFailureReporter,
   StoredRecord,
@@ -25,6 +27,54 @@ export type InvestigationSource = {
   evidence: readonly InvestigationEvidence[];
 };
 
+/** How a run ended, before it is stored. Blocked runs have no roles. */
+export type InvestigationOutcome = {
+  status: 'completed' | 'blocked';
+  evidence: readonly InvestigationEvidence[];
+  roles?: object | undefined;
+  /** Record fields found by the run. */
+  fields?: Readonly<Record<string, unknown>>;
+  warnings: readonly string[];
+  /** Why a run was blocked. It is returned to the caller, not stored. */
+  error?: string | undefined;
+};
+
+type RunStep = <T>(
+  step: string,
+  call: () => Promise<ToolResult<T>>,
+  failureWarning?: string,
+) => Promise<ToolResult<T>>;
+
+/** What a first investigation, which has no parent, adds to the engine. */
+export interface InvestigationDefinition<
+  Input extends {
+    investigationId: string;
+    month: string;
+    permittedCustomerIds?: readonly string[] | undefined;
+  },
+  Result extends InvestigationRecord,
+> {
+  kind: Result['kind'];
+  request: RequestSchema<Input>;
+  record: { parse(record: unknown): Result };
+  steps: Result['plan']['steps'];
+  maximumToolCalls: Result['plan']['maximumToolCalls'];
+  /** Runs the steps in order, and may stop early by returning `blocked`. */
+  run(
+    context: { tools: MrrDeclineTools; runStep: RunStep },
+    input: Input,
+    viewer: KnowledgeViewer | undefined,
+  ): Promise<InvestigationOutcome>;
+}
+
+type RequestSchema<Input> = {
+  safeParse(
+    input: unknown,
+  ):
+    | { success: true; data: Input }
+    | { success: false; error: { message: string } };
+};
+
 /** What one follow-up adds to the engine. It holds no state. */
 export interface FollowUpDefinition<
   Input extends { investigationId: string },
@@ -36,13 +86,7 @@ export interface FollowUpDefinition<
     record: StoredRecord,
     evidence: readonly InvestigationEvidence[],
   ): boolean;
-  request: {
-    safeParse(
-      input: unknown,
-    ):
-      | { success: true; data: Input }
-      | { success: false; error: { message: string } };
-  };
+  request: RequestSchema<Input>;
   /** Why this follow-up cannot serve a well-formed request, if it cannot. */
   rejects?(
     input: Input,
@@ -76,7 +120,7 @@ export interface FollowUpDefinition<
 }
 
 /**
- * Runs every investigation the same way: reserve the plan, run its step,
+ * Runs every investigation the same way: reserve the plan, run its steps,
  * reconcile the evidence, then store one immutable completed or blocked record.
  */
 export class InvestigationEngine {
@@ -85,6 +129,44 @@ export class InvestigationEngine {
     private readonly store: InvestigationStore,
     private readonly onStepFailure?: StepFailureReporter,
   ) {}
+
+  async start<
+    Input extends {
+      investigationId: string;
+      month: string;
+      permittedCustomerIds?: readonly string[] | undefined;
+    },
+    Result extends InvestigationRecord,
+  >(
+    definition: InvestigationDefinition<Input, Result>,
+    input: unknown,
+    viewer?: KnowledgeViewer,
+  ) {
+    const request = definition.request.safeParse(input);
+    if (!request.success)
+      return {
+        status: 'invalid_request' as const,
+        error: request.error.message,
+      };
+    const { investigationId, month, permittedCustomerIds = [] } = request.data;
+    const base = {
+      investigationId,
+      kind: definition.kind,
+      month,
+      permittedCustomerIds,
+      plan: planOf(investigationId, definition),
+    };
+    return this.execute(definition.record, base, () =>
+      definition.run(
+        {
+          tools: this.tools,
+          runStep: (...step) => this.runStep(...step),
+        },
+        request.data,
+        viewer,
+      ),
+    );
+  }
 
   /** The caller must already have checked access to the parent. */
   async followUp<
@@ -116,12 +198,41 @@ export class InvestigationEngine {
       kind: definition.kind,
       month: parent.record.month,
       permittedCustomerIds: parent.record.permittedCustomerIds,
-      plan: {
-        investigationId,
-        steps: definition.steps,
-        maximumToolCalls: definition.maximumToolCalls,
-      },
+      plan: planOf(investigationId, definition),
     };
+    return this.execute(definition.record, base, async () => {
+      const copied = definition.fromParent?.(parent);
+      const result = await this.runStep(definition.tool, () =>
+        definition.run(this.tools, parent, request.data),
+      );
+      const evidence = [...(copied?.evidence ?? []), ...result.evidence];
+      const ownRoles = comparisonRoles(result.evidence);
+      const completed: InvestigationOutcome = {
+        status: 'completed',
+        evidence,
+        roles: ownRoles && { ...ownRoles, ...copied?.roles },
+        warnings: result.warnings,
+      };
+      return isUsable(result) &&
+        definition.answer(
+          recordOf(definition.record, base, completed),
+          evidence,
+        ).status === 'ok'
+        ? completed
+        : {
+            status: 'blocked',
+            evidence,
+            warnings: [...result.warnings, definition.blockedWarning],
+          };
+    });
+  }
+
+  /** Reserves the plan before anything runs, then stores one final record. */
+  private async execute<Result extends StoredRecord>(
+    schema: { parse(record: unknown): Result },
+    base: { investigationId: string; plan: object },
+    run: () => Promise<InvestigationOutcome>,
+  ) {
     const accessToken = randomBytes(32).toString('base64url');
     if (
       !(await this.store.reserve(
@@ -130,37 +241,16 @@ export class InvestigationEngine {
       ))
     )
       return { status: 'conflict' as const };
-
-    const copied = definition.fromParent?.(parent);
-    const result = await this.runStep(definition.tool, () =>
-      definition.run(this.tools, parent, request.data),
-    );
-    const evidence = [...(copied?.evidence ?? []), ...result.evidence];
-    const evidenceIds = evidence.map((item) => item.evidenceId);
-    const ownRoles = comparisonRoles(result.evidence);
-    const completed = definition.record.parse({
-      ...base,
-      status: 'completed',
-      evidenceIds,
-      ...(ownRoles ? { evidenceRoles: { ...ownRoles, ...copied?.roles } } : {}),
-      warnings: result.warnings,
-    });
-    const record =
-      isUsable(result) && definition.answer(completed, evidence).status === 'ok'
-        ? completed
-        : definition.record.parse({
-            ...base,
-            status: 'blocked',
-            evidenceIds,
-            warnings: [...result.warnings, definition.blockedWarning],
-          });
+    const outcome = await run();
+    const record = recordOf(schema, base, outcome);
     deepFreeze(record);
-    await this.store.finalize(investigationId, record, evidence);
+    await this.store.finalize(base.investigationId, record, outcome.evidence);
     return {
       status: record.status,
       record,
       accessToken,
       warnings: record.warnings,
+      ...(outcome.error === undefined ? {} : { error: outcome.error }),
     };
   }
 
@@ -168,6 +258,7 @@ export class InvestigationEngine {
   async runStep<T>(
     step: string,
     call: () => Promise<ToolResult<T>>,
+    failureWarning = 'tool_execution_failed',
   ): Promise<ToolResult<T>> {
     try {
       return await call();
@@ -176,10 +267,32 @@ export class InvestigationEngine {
       return {
         status: 'data_unavailable',
         evidence: [],
-        warnings: ['tool_execution_failed'],
+        warnings: [failureWarning],
       };
     }
   }
+}
+
+function planOf(
+  investigationId: string,
+  { steps, maximumToolCalls }: { steps: unknown; maximumToolCalls: number },
+) {
+  return { investigationId, steps, maximumToolCalls };
+}
+
+function recordOf<Result>(
+  schema: { parse(record: unknown): Result },
+  base: object,
+  { status, evidence, roles, fields, warnings }: InvestigationOutcome,
+): Result {
+  return schema.parse({
+    ...base,
+    ...fields,
+    status,
+    evidenceIds: evidence.map((item) => item.evidenceId),
+    ...(roles ? { evidenceRoles: roles } : {}),
+    warnings,
+  });
 }
 
 /**

@@ -57,6 +57,25 @@ returns no hits. It becomes `blocked` when required metric evidence is
 unavailable or does not reconcile; it must not replace that evidence with a
 document narrative.
 
+## Shared engine
+
+The MRR investigation and its churn, country, and customer follow-ups run on the
+shared investigation engine. Each definition supplies only its request, steps,
+and record. A follow-up also supplies its permitted parent, its answer, and any
+parent evidence to copy. The engine:
+
+1. rejects a parent the definition does not permit, then an invalid or
+   unsupported request, before reserving anything;
+2. reserves the plan, so a used investigation ID conflicts before any tool runs;
+3. runs the tools, and treats a failure as unavailable data;
+4. for a follow-up, rebuilds the answer from the evidence, and blocks the record
+   if that fails;
+5. stores one immutable `completed` or `blocked` record with its evidence.
+
+The MRR investigation decides for itself when to stop, as described above. Its
+answer is checked when it is read or used as a parent, not before it is stored.
+Cross-source investigations follow the same rules in their own code.
+
 ## Follow-ups
 
 ### Shared rules
@@ -77,22 +96,6 @@ per-investigation bearer token. The token is issued once at creation and only
 its SHA-256 hash is stored. The plan is reserved before tool execution;
 terminal records and evidence are retained in PostgreSQL. See the
 [API contract](api-mrr-decline-contract.md) for routes and responses.
-
-### Shared engine
-
-The churn, country, and customer follow-ups run on the shared investigation
-engine. Each definition supplies only its permitted parent, request, tool,
-answer, and any parent evidence to copy. The engine:
-
-1. rejects a parent the definition does not permit, then an invalid or
-   unsupported request, before reserving anything;
-2. reserves the plan, so a used investigation ID conflicts before any tool runs;
-3. runs the tool, and treats a failure as unavailable data;
-4. rebuilds the answer from the evidence, and blocks the record if that
-   fails;
-5. stores one immutable `completed` or `blocked` record with its evidence.
-
-The other workflows follow the same rules in their own code.
 
 ### Country comparison
 

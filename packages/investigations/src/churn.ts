@@ -8,7 +8,7 @@ import {
   type ChurnFollowUpAnswer,
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
-import { synthesizeMrrDeclineAnswer } from './answer.js';
+import { synthesizeMrrDeclineAnswer } from './mrr.js';
 import type { FollowUpDefinition } from './engine.js';
 
 /** Measures customer churn for the month and customers of an MRR answer. */

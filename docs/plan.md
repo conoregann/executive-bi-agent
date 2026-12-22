@@ -91,7 +91,7 @@ the overhaul; later phases depend on it.
   - [x] Churn
   - [x] Country
   - [x] Customer
-  - [ ] MRR
+  - [x] MRR
   - [ ] Cross-source
 - [ ] **2.3 Link follow-ups to their parent.** Reference the parent's immutable
       evidence instead of copying and renaming it.
