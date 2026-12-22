@@ -22,9 +22,11 @@ export type ToolResult<T> = {
 
 type FollowUpRecord = Extract<StoredRecord, { parentInvestigationId: string }>;
 
+/** A stored investigation, with the one its record names as its parent. */
 export type InvestigationSource = {
   record: StoredRecord;
   evidence: readonly InvestigationEvidence[];
+  parent?: InvestigationSource | undefined;
 };
 
 /** How a run ended, before it is stored. Blocked runs have no roles. */
@@ -82,10 +84,7 @@ interface FollowUpBase<
 > {
   kind: Result['kind'];
   /** Whether a completed investigation can be extended by this follow-up. */
-  acceptsParent(
-    record: StoredRecord,
-    evidence: readonly InvestigationEvidence[],
-  ): boolean;
+  acceptsParent(parent: InvestigationSource): boolean;
   request: RequestSchema<Input>;
   /** Why this follow-up cannot serve a well-formed request, if it cannot. */
   rejects?(
@@ -111,17 +110,11 @@ export interface FollowUpDefinition<
     parent: InvestigationSource,
     input: Input,
   ): Promise<ToolResult<unknown>>;
-  /** Parent evidence to store with the child, and the roles it fills. */
-  fromParent?(parent: InvestigationSource):
-    | {
-        evidence: readonly InvestigationEvidence[];
-        roles: Readonly<Record<string, string>>;
-      }
-    | undefined;
   /** Rebuilds the answer. A result it rejects is stored as blocked. */
   answer(
     record: Result,
     evidence: readonly InvestigationEvidence[],
+    parent: InvestigationSource,
   ): { status: 'ok' | 'answer_unavailable' };
   blockedWarning: string;
 }
@@ -207,22 +200,21 @@ export class InvestigationEngine {
       plan: planOf(accepted.input.investigationId, definition),
     };
     return this.execute(definition.record, base, async () => {
-      const copied = definition.fromParent?.(parent);
       const result = await this.runStep(definition.tool, () =>
         definition.run(this.tools, parent, accepted.input),
       );
-      const evidence = [...(copied?.evidence ?? []), ...result.evidence];
-      const ownRoles = comparisonRoles(result.evidence);
+      const { evidence } = result;
       const completed: InvestigationOutcome = {
         status: 'completed',
         evidence,
-        roles: ownRoles && { ...ownRoles, ...copied?.roles },
+        roles: comparisonRoles(evidence),
         warnings: result.warnings,
       };
       return isUsable(result) &&
         definition.answer(
           recordOf(definition.record, base, completed),
           evidence,
+          parent,
         ).status === 'ok'
         ? completed
         : {
@@ -312,10 +304,7 @@ function accept<
   parent: InvestigationSource,
   input: unknown,
 ) {
-  if (
-    parent.record.status !== 'completed' ||
-    !definition.acceptsParent(parent.record, parent.evidence)
-  )
+  if (parent.record.status !== 'completed' || !definition.acceptsParent(parent))
     return { status: 'invalid_parent' as const };
   const request = definition.request.safeParse(input);
   if (!request.success)

@@ -591,6 +591,15 @@ test('country follow-up action show compared values and protected evidence on mo
     await page.locator('#evidence-detail').textContent(),
     /country_change/,
   );
+  await page.getByText('Country sources', { exact: true }).click();
+  await page
+    .getByRole('button', { name: /^Inspect parent MRR total / })
+    .first()
+    .click();
+  await page
+    .locator('#evidence-detail')
+    .getByText(/"mrrEurCents"/)
+    .waitFor({ state: 'attached' });
   assert.match(
     await page.getByRole('article').textContent(),
     /not churn or acquisition/,
@@ -750,6 +759,14 @@ test('cross-source journey retains country scope and cites operational records o
     .locator('#evidence-detail')
     .getByText(/synthetic_ops_query/)
     .waitFor();
+  await section.getByText('Retained revenue evidence', { exact: true }).click();
+  await section
+    .getByRole('button', { name: /^Inspect parent evidence calculation_/ })
+    .click();
+  await page
+    .locator('#evidence-detail')
+    .getByText(/"largestLosses"/)
+    .waitFor({ state: 'attached' });
   await page.screenshot({
     path: '/tmp/executive-bi-cross-source-mobile.png',
     fullPage: true,

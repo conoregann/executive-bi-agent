@@ -455,6 +455,17 @@ behavior(
       { investigationId: 'cross', question: CROSS_SOURCE },
       session,
     );
+    // Reads no documents itself, so only its parent's documents protect it.
+    const support = await followUp(
+      parent,
+      'cross-source-follow-ups',
+      {
+        investigationId: 'support',
+        question:
+          'Did those accounts have support escalations or declining usage?',
+      },
+      session,
+    );
     access.users.get('alice').role = 'restricted';
     await readAll(parent, session);
     use(
@@ -468,5 +479,6 @@ behavior(
     );
     await readAll(parent, session);
     await readAll(cross, session);
+    await readAll(support, session);
   },
 );

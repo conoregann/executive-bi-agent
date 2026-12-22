@@ -143,7 +143,6 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "cross_parent",
             "ops_crm",
             "ops_support",
             "ops_usage",
@@ -162,6 +161,69 @@
         "warnings": [
           "Operational records and documents show reported context and correlations, not established causes.",
           "CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context."
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/cross-source-follow-ups",
+      "headers": {
+        "content-type": "application/json",
+        "authorization": "Bearer <token 2>",
+        "x-session-token": "<token 1>"
+      },
+      "body": {
+        "investigationId": "support",
+        "question": "Did those accounts have support escalations or declining usage?"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "support",
+          "parentInvestigationId": "parent",
+          "kind": "mrr_cross_source",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [
+            "cust_acme"
+          ],
+          "customerIds": [
+            "cust_acme"
+          ],
+          "plan": {
+            "investigationId": "support",
+            "steps": [
+              "support",
+              "usage"
+            ],
+            "maximumToolCalls": 4,
+            "deadlineMs": 30000,
+            "planner": "deterministic"
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "ops_support",
+            "ops_usage"
+          ],
+          "warnings": [
+            "crm_not_requested",
+            "Operational records and documents show reported context and correlations, not established causes."
+          ],
+          "question": "Did those accounts have support escalations or declining usage?",
+          "hypotheses": [],
+          "modelStatus": "disabled",
+          "elapsedMs": 0
+        },
+        "accessToken": "<token 4>",
+        "warnings": [
+          "crm_not_requested",
+          "Operational records and documents show reported context and correlations, not established causes."
         ]
       }
     }
@@ -1053,25 +1115,6 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/cross/evidence/cross_parent",
-      "headers": {
-        "authorization": "Bearer <token 3>",
-        "x-session-token": "<token 1>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
       "path": "/investigations/cross/evidence/ops_crm",
       "headers": {
         "authorization": "Bearer <token 3>",
@@ -1132,6 +1175,82 @@
       "path": "/investigations/cross/evidence/cross_doc_0",
       "headers": {
         "authorization": "Bearer <token 3>",
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/support",
+      "headers": {
+        "authorization": "Bearer <token 4>",
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/support/answer",
+      "headers": {
+        "authorization": "Bearer <token 4>",
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/support/evidence/ops_support",
+      "headers": {
+        "authorization": "Bearer <token 4>",
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/support/evidence/ops_usage",
+      "headers": {
+        "authorization": "Bearer <token 4>",
         "x-session-token": "<token 1>"
       }
     },

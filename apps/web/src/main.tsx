@@ -323,6 +323,13 @@ function App() {
       if (version === evidenceRequest.current) setEvidenceBusy(false);
     }
   }
+  /** Shows evidence an answer already returned, so nothing is requested. */
+  function showEvidence(item: NonNullable<typeof evidence>) {
+    evidenceRequest.current++;
+    setEvidenceBusy(false);
+    setEvidenceError('');
+    setEvidence(item);
+  }
   async function followUp(question?: string) {
     const active = session.current;
     if (!active) return;
@@ -1241,6 +1248,16 @@ function App() {
                         Inspect country evidence {item.evidenceId}
                       </button>
                     ))}
+                    {followAnswer.parentEvidence.map((item) => (
+                      <button
+                        type="button"
+                        key={`parent-${item.evidenceId}`}
+                        onClick={() => showEvidence(item)}
+                        aria-controls="evidence-detail"
+                      >
+                        Inspect parent MRR total {item.evidenceId}
+                      </button>
+                    ))}
                   </div>
                 </details>
               </>
@@ -1597,14 +1614,21 @@ function App() {
                       <li key={index}>{text}</li>
                     ))}
                   </ul>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void inspect('cross_parent', crossSession.current)
-                    }
-                  >
-                    Inspect retained revenue and parent provenance
-                  </button>
+                  <details className="supporting-details nested-details">
+                    <summary>Retained revenue evidence</summary>
+                    <div className="source-actions">
+                      {crossAnswer.parentEvidence.map((item) => (
+                        <button
+                          type="button"
+                          key={item.evidenceId}
+                          onClick={() => showEvidence(item)}
+                          aria-controls="evidence-detail"
+                        >
+                          Inspect parent evidence {item.evidenceId}
+                        </button>
+                      ))}
+                    </div>
+                  </details>
                 </div>
               </div>
             )}

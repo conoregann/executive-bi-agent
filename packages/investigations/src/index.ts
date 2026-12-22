@@ -15,7 +15,12 @@ import type {
 } from '@executive-bi/schemas';
 import { churnFollowUp } from './churn.js';
 export { synthesizeChurnFollowUpAnswer } from './churn.js';
-import { hashToken, InvestigationEngine, type ToolResult } from './engine.js';
+import {
+  hashToken,
+  InvestigationEngine,
+  type InvestigationSource,
+  type ToolResult,
+} from './engine.js';
 import type {
   CustomerFollowUpRecord,
   CustomerFollowUpPlan,
@@ -231,11 +236,7 @@ export class MrrDeclineInvestigationService {
     investigationId: string,
     accessToken: string,
   ): Promise<
-    | {
-        status: 'ok';
-        record: StoredRecord;
-        evidence: readonly InvestigationEvidence[];
-      }
+    | ({ status: 'ok' } & InvestigationSource)
     | { status: 'not_found' | 'forbidden' }
   > {
     const stored = await this.store.get(investigationId);
@@ -247,7 +248,26 @@ export class MrrDeclineInvestigationService {
       !timingSafeEqual(suppliedHash, expectedHash)
     )
       return { status: 'forbidden' };
-    return { status: 'ok', record: stored.record, evidence: stored.evidence };
+    return {
+      status: 'ok',
+      ...(await this.withParent(stored.record, stored.evidence)),
+    };
+  }
+
+  /** Access to a child covers the immutable parents its answer relies on. */
+  private async withParent(
+    record: StoredRecord,
+    evidence: readonly InvestigationEvidence[],
+  ): Promise<InvestigationSource> {
+    if (!('parentInvestigationId' in record)) return { record, evidence };
+    const parent = await this.store.get(record.parentInvestigationId);
+    return {
+      record,
+      evidence,
+      parent:
+        parent?.record &&
+        (await this.withParent(parent.record, parent.evidence)),
+    };
   }
 
   async getFollowUpContext(

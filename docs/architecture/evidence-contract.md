@@ -35,8 +35,31 @@ are still checked on every read. A missing or mismatched required role makes the
 answer unavailable. A mismatched chart or document role removes only that chart
 or excerpt.
 
+## Parent evidence
+
+A follow-up stores only the evidence it gathered. Its `parentInvestigationId`
+links to the parent, whose stored record and evidence never change. Reading a
+follow-up also reads every investigation above it; if one is missing or no longer
+matches, the answer is unavailable.
+
+Country, customer, and cross-source answers return the parent evidence they rely
+on as `parentEvidence`, under the parent's own evidence IDs. An evidence ID is
+unique only within its investigation, so identify parent evidence by
+`parentInvestigationId` and evidence ID together. The follow-up's evidence route
+serves only its own evidence.
+
+| Follow-up    | `parentEvidence`                       |
+| ------------ | -------------------------------------- |
+| Country      | The parent's previous and current MRR  |
+| Customer     | All evidence of the country comparison |
+| Cross-source | All evidence of the parent             |
+
+## Blocked and older records
+
 Blocked records have no roles. Records saved before roles existed stay readable,
-but their answers are unavailable; start a new investigation instead.
+but their answers are unavailable. Country and customer follow-ups saved with
+copies of their parent's evidence cannot be read, and requests for them return
+`503`. In both cases, start a new investigation instead.
 
 ## Claim classes
 

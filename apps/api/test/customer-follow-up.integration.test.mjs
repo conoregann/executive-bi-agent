@@ -231,6 +231,8 @@ test('synthetic retained contribution tampering prevents an answer', async () =>
     const originalGet = store.get.bind(store);
     store.get = async (id) => {
       const found = await originalGet(id);
+      if (mode === 'parent' && id === 'country')
+        found.record.month = '2026-09-01';
       if (id !== 'accounts') return found;
       const query = found.evidence.find(
         (item) => item.scope.metric === 'customer_country_mrr',
@@ -242,10 +244,6 @@ test('synthetic retained contribution tampering prevents an answer', async () =>
       if (mode === 'total') calc.content.currentMrrEurCents += 1;
       if (mode === 'rank') calc.content.largestLosses = [];
       if (mode === 'offset') calc.content.positiveOffsetsEurCents += 1;
-      if (mode === 'parent')
-        found.evidence.find(
-          (item) => item.source === 'investigation_snapshot',
-        ).content.record.month = '2026-09-01';
       return found;
     };
     assert.equal(
@@ -348,7 +346,7 @@ test('synthetic unusable country evidence retains a blocked child without tools'
   const original = store.get.bind(store);
   store.get = async (id) => {
     const stored = await original(id);
-    if (id === 'country') stored.evidence[0].content.mrrEurCents = 1;
+    if (id === 'country') stored.evidence[0].content.totalMrrEurCents = 1;
     return stored;
   };
   const response = await child(
@@ -364,10 +362,7 @@ test('synthetic unusable country evidence retains a blocked child without tools'
     'parent_evidence_unavailable',
     'customer_contributions_unavailable_or_not_reconciled',
   ]);
-  // Only the copied parent evidence and its snapshot: no metric tool ran.
-  const parent = await original('country');
-  assert.deepEqual(record.evidenceIds, [
-    ...parent.record.evidenceIds.map((id) => `country_${id}`),
-    'country_snapshot',
-  ]);
+  // No metric tool ran, and the parent's evidence is linked, not copied.
+  assert.deepEqual(record.evidenceIds, []);
+  assert.equal(record.parentInvestigationId, 'country');
 });
