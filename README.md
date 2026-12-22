@@ -117,3 +117,6 @@ If both are set, Gemini is used unless `INVESTIGATION_MODEL_PROVIDER=openai`.
 | [Architecture](docs/architecture/README.md)      | How the system works today           |
 | [Metric catalog](docs/metrics/metric-catalog.md) | How each metric is defined           |
 | [Contributing](CONTRIBUTING.md)                  | How to make and check a change       |
+| [Security](SECURITY.md)                          | How to report a vulnerability        |
+
+Released under the [MIT licence](LICENSE).
