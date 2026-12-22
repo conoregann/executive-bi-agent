@@ -1,19 +1,19 @@
 import {
-  customerFollowUpRequestSchema,
-  churnFollowUpRequestSchema,
-  churnFollowUpResponseSchema,
   churnFollowUpAnswerSchema,
-  customerFollowUpResponseSchema,
-  customerFollowUpAnswerSchema,
-  countryFollowUpRequestSchema,
-  countryFollowUpResponseSchema,
+  churnFollowUpRequestSchema,
   countryFollowUpAnswerSchema,
-  resolveQuestionRequestSchema,
-  resolveQuestionResponseSchema,
+  countryFollowUpRequestSchema,
+  crossSourceAnswerSchema,
+  crossSourceRequestSchema,
+  customerFollowUpAnswerSchema,
+  customerFollowUpRequestSchema,
   investigationAnswerSchema,
   investigationEvidenceSchema,
+  investigationResponseSchema,
   mrrDeclineRequestSchema,
-  mrrDeclineResponseSchema,
+  resolveQuestionRequestSchema,
+  resolveQuestionResponseSchema,
+  type InvestigationResponse,
 } from '@executive-bi/schemas';
 
 let sessionToken: string | undefined;
@@ -73,6 +73,48 @@ export async function readJson(response: Response): Promise<unknown> {
     );
   return body;
 }
+async function postJson(path: string, body: unknown): Promise<unknown> {
+  const response = await sessionFetch(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    cache: 'no-store',
+  });
+  return readJson(response);
+}
+
+type StoredRecord = InvestigationResponse['record'];
+
+/** Accepts only an investigation of the kind that was requested. */
+function parseInvestigation<Kind extends StoredRecord['kind']>(
+  json: unknown,
+  kind: Kind,
+  failure: string,
+) {
+  const parsed = investigationResponseSchema.safeParse(json);
+  if (!parsed.success || parsed.data.record.kind !== kind)
+    throw new Error(failure);
+  return {
+    ...parsed.data,
+    record: parsed.data.record as Extract<StoredRecord, { kind: Kind }>,
+  };
+}
+
+const followUpsPath = (id: string) =>
+  `/v1/investigations/${encodeURIComponent(id)}/follow-ups`;
+
+/** Reads the answer, which is undefined when the evidence is insufficient. */
+async function getAnswer(id: string): Promise<unknown> {
+  const response = await sessionFetch(
+    `/v1/investigations/${encodeURIComponent(id)}/answer`,
+    { cache: 'no-store' },
+  );
+  const body = await readJson(response);
+  return body && typeof body === 'object' && 'answer' in body
+    ? body.answer
+    : undefined;
+}
+
 export async function startInvestigation(month: string, customers: string) {
   const ids = customers
     .split(',')
@@ -89,36 +131,19 @@ export async function startInvestigation(month: string, customers: string) {
   });
   if (!request.success)
     throw new Error('Choose a valid month and at most 50 unique customer IDs.');
-  const response = await sessionFetch('/v1/investigations/mrr-decline', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(request.data),
-    cache: 'no-store',
-  });
-  const parsed = mrrDeclineResponseSchema.safeParse(await readJson(response));
-  if (!parsed.success)
-    throw new Error(
-      'The service returned an invalid response. Please try again.',
-    );
-  const result = parsed.data;
-  if (result.status === 'invalid_request') throw new Error(result.error);
-  return result;
+  return parseInvestigation(
+    await postJson('/v1/investigations', request.data),
+    'mrr_decline',
+    'The service returned an invalid response. Please try again.',
+  );
 }
 export async function readAnswer(id: string) {
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { cache: 'no-store' },
-  );
-  const body = await readJson(response);
-  if (response.status === 422)
+  const answer = await getAnswer(id);
+  if (answer === undefined)
     throw new Error(
       'The stored evidence is insufficient for an executive answer.',
     );
-  const parsed = investigationAnswerSchema.safeParse(
-    body && typeof body === 'object' && 'answer' in body
-      ? body.answer
-      : undefined,
-  );
+  const parsed = investigationAnswerSchema.safeParse(answer);
   if (!parsed.success)
     throw new Error(
       'The service returned an invalid answer. Please try again.',
@@ -156,24 +181,14 @@ export async function resolveQuestion(question: string) {
 }
 
 export async function startCountryFollowUp(id: string, question?: string) {
-  const body = countryFollowUpRequestSchema.parse({
-    investigationId: crypto.randomUUID(),
-    ...(question === undefined
-      ? { action: 'breakdown_mrr_by_country' }
-      : { question }),
-  });
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/country-follow-ups`,
-    {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    },
+  const json = await postJson(
+    followUpsPath(id),
+    countryFollowUpRequestSchema.parse({
+      kind: 'mrr_country_follow_up',
+      investigationId: crypto.randomUUID(),
+      question,
+    }),
   );
-  const json = await readJson(response);
   if (
     json &&
     typeof json === 'object' &&
@@ -185,68 +200,36 @@ export async function startCountryFollowUp(id: string, question?: string) {
         ? 'Only “Break that down by country” is supported. Start a new investigation for different dates, metrics or filters.'
         : 'A completed parent investigation with usable evidence is required.',
     );
-  const parsed = countryFollowUpResponseSchema.safeParse(json);
+  return parseInvestigation(
+    json,
+    'mrr_country_follow_up',
+    'The service returned an invalid follow-up. Please try again.',
+  );
+}
+export async function readCountryFollowUpAnswer(id: string) {
+  const parsed = countryFollowUpAnswerSchema.safeParse(await getAnswer(id));
   if (!parsed.success)
-    throw new Error(
-      'The service returned an invalid follow-up. Please try again.',
-    );
+    throw new Error('Retained country evidence is insufficient for an answer.');
   return parsed.data;
 }
+
 export async function startChurnFollowUp(id: string) {
   const body = churnFollowUpRequestSchema.parse({
+    kind: 'customer_churn_follow_up',
     investigationId: crypto.randomUUID(),
-    action: 'get_customer_churn_rate',
   });
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/customer-churn-follow-ups`,
-    {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    },
+  return parseInvestigation(
+    await postJson(followUpsPath(id), body),
+    'customer_churn_follow_up',
+    'The service returned an invalid churn follow-up.',
   );
-  const parsed = churnFollowUpResponseSchema.safeParse(
-    await readJson(response),
-  );
-  if (!parsed.success)
-    throw new Error('The service returned an invalid churn follow-up.');
-  return parsed.data;
 }
 export async function readChurnFollowUpAnswer(id: string) {
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    {
-      cache: 'no-store',
-    },
-  );
-  const body = await readJson(response);
-  const parsed = churnFollowUpAnswerSchema.safeParse(
-    body && typeof body === 'object' && 'answer' in body
-      ? body.answer
-      : undefined,
-  );
+  const parsed = churnFollowUpAnswerSchema.safeParse(await getAnswer(id));
   if (!parsed.success)
     throw new Error(
       'Retained customer churn evidence is insufficient for an answer.',
     );
-  return parsed.data;
-}
-export async function readCountryFollowUpAnswer(id: string) {
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { cache: 'no-store' },
-  );
-  const body = await readJson(response);
-  const parsed = countryFollowUpAnswerSchema.safeParse(
-    body && typeof body === 'object' && 'answer' in body
-      ? body.answer
-      : undefined,
-  );
-  if (!parsed.success)
-    throw new Error('Retained country evidence is insufficient for an answer.');
   return parsed.data;
 }
 
@@ -255,40 +238,18 @@ export async function startCustomerFollowUp(
   country: string | null,
 ) {
   const body = customerFollowUpRequestSchema.parse({
+    kind: 'mrr_customer_follow_up',
     investigationId: crypto.randomUUID(),
     country,
   });
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/customer-follow-ups`,
-    {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(body),
-      cache: 'no-store',
-    },
+  return parseInvestigation(
+    await postJson(followUpsPath(id), body),
+    'mrr_customer_follow_up',
+    'Customer drill-down unavailable. A completed country comparison is required.',
   );
-  const parsed = customerFollowUpResponseSchema.safeParse(
-    await readJson(response),
-  );
-  if (!parsed.success)
-    throw new Error(
-      'Customer drill-down unavailable. A completed country comparison is required.',
-    );
-  return parsed.data;
 }
 export async function readCustomerFollowUpAnswer(id: string) {
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { cache: 'no-store' },
-  );
-  const body = await readJson(response);
-  const parsed = customerFollowUpAnswerSchema.safeParse(
-    body && typeof body === 'object' && 'answer' in body
-      ? body.answer
-      : undefined,
-  );
+  const parsed = customerFollowUpAnswerSchema.safeParse(await getAnswer(id));
   if (!parsed.success)
     throw new Error(
       'Retained customer evidence is insufficient for an answer.',
@@ -297,38 +258,21 @@ export async function readCustomerFollowUpAnswer(id: string) {
 }
 
 export async function investigateCrossSource(id: string, question: string) {
-  const {
-    crossSourceRequestSchema,
-    crossSourceResponseSchema,
-    crossSourceAnswerSchema,
-  } = await import('@executive-bi/schemas');
-  const request = crossSourceRequestSchema.parse({
+  const body = crossSourceRequestSchema.parse({
+    kind: 'mrr_cross_source',
     investigationId: crypto.randomUUID(),
     question,
   });
-  const response = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(id)}/cross-source-follow-ups`,
-    {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-      },
-      body: JSON.stringify(request),
-      cache: 'no-store',
-    },
+  const { status, record, warnings } = parseInvestigation(
+    await postJson(followUpsPath(id), body),
+    'mrr_cross_source',
+    'The service returned an invalid cross-source follow-up.',
   );
-  const child = crossSourceResponseSchema.parse(await readJson(response));
-  if (child.status === 'blocked')
-    throw new Error(`Investigation blocked: ${child.warnings.join(' ')}`);
-  const answerResponse = await sessionFetch(
-    `/v1/investigations/${encodeURIComponent(child.record.investigationId)}/answer`,
-    {
-      cache: 'no-store',
-    },
-  );
-  const body = (await readJson(answerResponse)) as { answer: unknown };
+  if (status === 'blocked')
+    throw new Error(`Investigation blocked: ${warnings.join(' ')}`);
+  const { investigationId } = record;
   return {
-    answer: crossSourceAnswerSchema.parse(body.answer),
-    investigationId: child.record.investigationId,
+    answer: crossSourceAnswerSchema.parse(await getAnswer(investigationId)),
+    investigationId,
   };
 }

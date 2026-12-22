@@ -4,16 +4,21 @@ import {
   countryFollowUpRequestSchema,
   countryMrrComparisonSchema,
 } from '../dist/index.js';
-test('follow-up requests cannot provide new scope or ambiguously mix input modes', () => {
+test('follow-up requests name their kind and cannot provide new scope', () => {
   const input = {
     investigationId: 'country',
-    action: 'breakdown_mrr_by_country',
+    kind: 'mrr_country_follow_up',
   };
-  assert.equal(countryFollowUpRequestSchema.safeParse(input).success, true);
+  for (const value of [
+    input,
+    { ...input, question: 'Break that down by country' },
+  ])
+    assert.equal(countryFollowUpRequestSchema.safeParse(value).success, true);
   for (const value of [
     { ...input, month: '2026-08-01' },
     { ...input, permittedCustomerIds: ['another'] },
-    { ...input, question: 'Break that down by country' },
+    { ...input, action: 'breakdown_mrr_by_country' },
+    { ...input, kind: 'mrr_customer_follow_up' },
     { investigationId: 'country' },
   ])
     assert.equal(countryFollowUpRequestSchema.safeParse(value).success, false);

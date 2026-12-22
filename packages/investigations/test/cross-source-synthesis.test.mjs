@@ -76,10 +76,11 @@ async function run(hypotheses) {
     'synthetic_admin',
   );
   assert.equal(parent.status, 'completed');
-  const child = await service.startCrossSourceFollowUp(
+  const child = await service.followUp(
     'synthetic_parent',
     'synthetic_admin',
     {
+      kind: 'mrr_cross_source',
       investigationId: 'synthetic_child',
       question: 'Investigate revenue losses across sources',
     },

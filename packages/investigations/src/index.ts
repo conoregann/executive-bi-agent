@@ -2,7 +2,8 @@ import {
   crossSourceFollowUp,
   type CrossSourceDependencies,
 } from './cross-source.js';
-export { readCrossSourceAnswer } from './cross-source.js';
+import { readCrossSourceAnswer } from './cross-source.js';
+export { readCrossSourceAnswer };
 import type {
   CrossSourceRecord,
   CrossSourcePlan,
@@ -13,10 +14,11 @@ import type {
   ChurnFollowUpRecord,
   ChurnFollowUpPlan,
 } from '@executive-bi/schemas';
-import { churnFollowUp } from './churn.js';
-export { synthesizeChurnFollowUpAnswer } from './churn.js';
+import { churnFollowUp, synthesizeChurnFollowUpAnswer } from './churn.js';
+export { synthesizeChurnFollowUpAnswer };
 import {
   InvestigationEngine,
+  type FollowUpRecord,
   type InvestigationSource,
   type ToolResult,
 } from './engine.js';
@@ -26,15 +28,16 @@ import type {
   CountryFollowUpRecord,
   CountryFollowUpPlan,
 } from '@executive-bi/schemas';
-import { customerFollowUp } from './customer.js';
-export { synthesizeCustomerFollowUpAnswer } from './customer.js';
-import { countryFollowUp } from './country.js';
-export { synthesizeCountryFollowUpAnswer } from './country.js';
-import { mrrDecline } from './mrr.js';
-export {
-  synthesizeMrrDeclineAnswer,
-  type InvestigationAnswerResult,
-} from './mrr.js';
+import {
+  customerFollowUp,
+  synthesizeCustomerFollowUpAnswer,
+} from './customer.js';
+export { synthesizeCustomerFollowUpAnswer };
+import { countryFollowUp, synthesizeCountryFollowUpAnswer } from './country.js';
+export { synthesizeCountryFollowUpAnswer };
+import { mrrDecline, synthesizeMrrDeclineAnswer } from './mrr.js';
+export { synthesizeMrrDeclineAnswer };
+export type { InvestigationAnswerResult } from './mrr.js';
 export type KnowledgeViewer = {
   role: 'admin' | 'restricted';
   customerIds: readonly string[];
@@ -119,18 +122,18 @@ export interface InvestigationRecord {
   driverCustomerIds: readonly string[];
 }
 
-export interface MrrDeclineInvestigationResult {
-  status: 'completed' | 'blocked' | 'invalid_request';
-  record?: InvestigationRecord;
-  warnings: readonly string[];
-  error?: string;
-}
-
-export interface FollowUpContextResult {
-  status: 'ok' | 'not_found' | 'scope_mismatch';
-  record?: InvestigationRecord;
-  error?: string;
-}
+/** What starting or continuing an investigation returns. */
+export type InvestigationResult =
+  | {
+      status: 'completed' | 'blocked';
+      record: StoredRecord;
+      warnings: readonly string[];
+      error?: string;
+    }
+  | {
+      status: 'invalid_request' | 'unsupported' | 'invalid_parent' | 'conflict';
+      error?: string;
+    };
 
 export type StoredRecord =
   | ChurnFollowUpRecord
@@ -205,6 +208,29 @@ export class InMemoryInvestigationStore implements InvestigationStore {
 export class MrrDeclineInvestigationService {
   private readonly engine: InvestigationEngine;
 
+  /** Every follow-up a caller can request, by the kind of record it stores. */
+  private readonly followUps: Record<
+    FollowUpRecord['kind'],
+    (
+      parent: InvestigationSource,
+      input: unknown,
+      viewer: KnowledgeViewer,
+    ) => Promise<InvestigationResult>
+  > = {
+    customer_churn_follow_up: (parent, input) =>
+      this.engine.followUp(churnFollowUp, parent, input),
+    mrr_country_follow_up: (parent, input) =>
+      this.engine.followUp(countryFollowUp, parent, input),
+    mrr_customer_follow_up: (parent, input) =>
+      this.engine.followUp(customerFollowUp, parent, input),
+    mrr_cross_source: (parent, input, viewer) =>
+      this.engine.plannedFollowUp(
+        crossSourceFollowUp(this.crossSource, viewer),
+        parent,
+        input,
+      ),
+  };
+
   constructor(
     tools: MrrDeclineTools,
     private readonly store: InvestigationStore = new InMemoryInvestigationStore(),
@@ -218,17 +244,8 @@ export class MrrDeclineInvestigationService {
     input: unknown,
     viewer: KnowledgeViewer,
     ownerId: string,
-  ): Promise<MrrDeclineInvestigationResult> {
-    const result = await this.engine.start(mrrDecline, input, viewer, ownerId);
-    if (result.status === 'conflict')
-      return {
-        status: 'invalid_request',
-        warnings: [],
-        error: 'investigationId has already been used.',
-      };
-    return result.status === 'invalid_request'
-      ? { ...result, warnings: [] }
-      : result;
+  ): Promise<InvestigationResult> {
+    return this.engine.start(mrrDecline, input, viewer, ownerId);
   }
 
   /** Another user's investigation looks the same as one that does not exist. */
@@ -263,75 +280,44 @@ export class MrrDeclineInvestigationService {
     };
   }
 
-  async getFollowUpContext(
-    investigationId: string,
-    userId: string,
-    month: string,
-    permittedCustomerIds: readonly string[],
-  ): Promise<FollowUpContextResult> {
-    const found = await this.getInvestigation(investigationId, userId);
-    if (found.status !== 'ok') {
-      return {
-        status: 'not_found',
-        error: 'No completed investigation exists for investigationId.',
-      };
-    }
-    if (
-      found.record.status !== 'completed' ||
-      found.record.kind !== 'mrr_decline'
-    )
-      return { status: 'not_found' };
-    if (
-      found.record.month !== month ||
-      !sameScope(found.record.permittedCustomerIds, permittedCustomerIds)
-    )
-      return { status: 'scope_mismatch' };
-    return { status: 'ok', record: found.record };
-  }
-
-  async startChurnFollowUp(parentId: string, userId: string, input: unknown) {
-    const parent = await this.getInvestigation(parentId, userId);
-    if (parent.status !== 'ok') return { status: 'not_found' as const };
-    return this.engine.followUp(churnFollowUp, parent, input);
-  }
-
-  async startCountryFollowUp(parentId: string, userId: string, input: unknown) {
-    const parent = await this.getInvestigation(parentId, userId);
-    if (parent.status !== 'ok') return { status: 'not_found' as const };
-    return this.engine.followUp(countryFollowUp, parent, input);
-  }
-
-  async startCustomerFollowUp(
-    parentId: string,
-    userId: string,
-    input: unknown,
-  ) {
-    const parent = await this.getInvestigation(parentId, userId);
-    if (parent.status !== 'ok') return { status: 'not_found' as const };
-    return this.engine.followUp(customerFollowUp, parent, input);
-  }
-
-  async startCrossSourceFollowUp(
+  /** Continues a completed investigation with the kind the input names. */
+  async followUp(
     parentId: string,
     userId: string,
     input: unknown,
     viewer: KnowledgeViewer,
-  ) {
+  ): Promise<InvestigationResult | { status: 'not_found' }> {
     const parent = await this.getInvestigation(parentId, userId);
-    if (parent.status !== 'ok') return { status: 'not_found' as const };
-    return this.engine.plannedFollowUp(
-      crossSourceFollowUp(this.crossSource, viewer),
+    if (parent.status !== 'ok') return parent;
+    const kind =
+      typeof input === 'object' && input !== null && 'kind' in input
+        ? input.kind
+        : undefined;
+    if (typeof kind !== 'string' || !Object.hasOwn(this.followUps, kind))
+      return {
+        status: 'invalid_request',
+        error: `Choose a follow-up kind: ${Object.keys(this.followUps).join(', ')}.`,
+      };
+    return this.followUps[kind as FollowUpRecord['kind']](
       parent,
       input,
+      viewer,
     );
   }
 }
 
-function sameScope(left: readonly string[], right: readonly string[]): boolean {
-  return (
-    left.length === right.length &&
-    new Set(left).size === left.length &&
-    new Set(right).size === right.length &&
-    left.every((id) => right.includes(id))
-  );
+/** Rebuilds an answer from retained evidence. No tool runs on a read. */
+export function readAnswer({ record, evidence, parent }: InvestigationSource) {
+  switch (record.kind) {
+    case 'mrr_decline':
+      return synthesizeMrrDeclineAnswer(record, evidence);
+    case 'customer_churn_follow_up':
+      return synthesizeChurnFollowUpAnswer(record, evidence);
+    case 'mrr_country_follow_up':
+      return synthesizeCountryFollowUpAnswer(record, evidence, parent);
+    case 'mrr_customer_follow_up':
+      return synthesizeCustomerFollowUpAnswer(record, evidence, parent);
+    case 'mrr_cross_source':
+      return readCrossSourceAnswer(record, evidence, parent);
+  }
 }

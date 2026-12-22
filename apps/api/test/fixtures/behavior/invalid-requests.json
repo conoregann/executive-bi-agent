@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -69,7 +69,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -140,7 +140,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -154,8 +154,7 @@
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "invalid_request",
-        "warnings": [],
+        "status": "conflict",
         "error": "investigationId has already been used."
       }
     }
@@ -163,7 +162,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -178,7 +177,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "[\n  {\n    \"validation\": \"regex\",\n    \"code\": \"invalid_string\",\n    \"message\": \"Invalid\",\n    \"path\": [\n      \"month\"\n    ]\n  }\n]"
       }
     }
@@ -186,7 +184,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -202,7 +200,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "[\n  {\n    \"code\": \"unrecognized_keys\",\n    \"keys\": [\n      \"sql\"\n    ],\n    \"path\": [],\n    \"message\": \"Unrecognized key(s) in object: 'sql'\"\n  }\n]"
       }
     }
@@ -210,7 +207,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -225,7 +222,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "[\n  {\n    \"validation\": \"regex\",\n    \"code\": \"invalid_string\",\n    \"message\": \"Invalid\",\n    \"path\": [\n      \"investigationId\"\n    ]\n  }\n]"
       }
     }
@@ -233,7 +229,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -249,7 +245,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "[\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"array\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"Array must contain at least 1 element(s)\",\n    \"path\": [\n      \"permittedCustomerIds\"\n    ]\n  }\n]"
       }
     }
@@ -257,7 +252,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -269,7 +264,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "Request body must contain valid JSON."
       }
     }
@@ -277,7 +271,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "text/plain"
       },
@@ -289,7 +283,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "Content-Type must be application/json."
       }
     }
@@ -297,7 +290,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -309,7 +302,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "Request body exceeds 16 KiB."
       }
     }
@@ -317,7 +309,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {}
     },
     "response": {
@@ -431,53 +423,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/scoped/follow-up-context",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "month": "2026-08-01",
-        "permittedCustomerIds": [
-          "cust_riviera"
-        ]
-      }
-    },
-    "response": {
-      "status": 403,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "scope_mismatch",
-        "error": "Follow-up scope must match the original investigation."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/country-follow-ups",
-      "headers": {}
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/country-follow-ups",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
+        "kind": "mrr_country_follow_up",
         "investigationId": "countries",
-        "action": "breakdown_mrr_by_country",
         "month": "2026-07-01"
       }
     },
@@ -493,28 +445,38 @@
   },
   {
     "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/customer-follow-ups",
-      "headers": {}
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_country_follow_up",
+        "investigationId": "countries",
+        "permittedCustomerIds": [
+          "cust_riviera"
+        ]
+      }
     },
     "response": {
-      "status": 404,
+      "status": 400,
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "not_found",
-        "error": "Resource not found."
+        "status": "invalid_request",
+        "error": "[\n  {\n    \"code\": \"unrecognized_keys\",\n    \"keys\": [\n      \"permittedCustomerIds\"\n    ],\n    \"path\": [],\n    \"message\": \"Unrecognized key(s) in object: 'permittedCustomerIds'\"\n  }\n]"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/scoped/customer-follow-ups",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "mrr_customer_follow_up",
         "investigationId": "customers",
         "country": "DE",
         "month": "2026-07-01"
@@ -531,30 +493,39 @@
   },
   {
     "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/customer-churn-follow-ups",
-      "headers": {}
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_customer_follow_up",
+        "investigationId": "customers",
+        "country": "DE",
+        "permittedCustomerIds": [
+          "cust_riviera"
+        ]
+      }
     },
     "response": {
-      "status": 404,
+      "status": 422,
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "not_found",
-        "error": "Resource not found."
+        "status": "invalid_parent"
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/scoped/customer-churn-follow-ups",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "customer_churn_follow_up",
         "investigationId": "churn",
-        "action": "get_customer_churn_rate",
         "month": "2026-07-01"
       }
     },
@@ -570,8 +541,83 @@
   },
   {
     "request": {
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "customer_churn_follow_up",
+        "investigationId": "churn",
+        "permittedCustomerIds": [
+          "cust_riviera"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "[\n  {\n    \"code\": \"unrecognized_keys\",\n    \"keys\": [\n      \"permittedCustomerIds\"\n    ],\n    \"path\": [],\n    \"message\": \"Unrecognized key(s) in object: 'permittedCustomerIds'\"\n  }\n]"
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_cross_source",
+        "investigationId": "cross",
+        "question": "Investigate revenue losses across sources",
+        "month": "2026-07-01"
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "Choose a supported cross-source follow-up; changed scope requires a new investigation."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_cross_source",
+        "investigationId": "cross",
+        "question": "Investigate revenue losses across sources",
+        "permittedCustomerIds": [
+          "cust_riviera"
+        ]
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "Choose a supported cross-source follow-up; changed scope requires a new investigation."
+      }
+    }
+  },
+  {
+    "request": {
       "method": "GET",
-      "path": "/investigations/scoped/cross-source-follow-ups",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {}
     },
     "response": {
@@ -587,14 +633,12 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/scoped/cross-source-follow-ups",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "cross",
-        "question": "Investigate revenue losses across sources",
-        "month": "2026-07-01"
+        "investigationId": "unknown-kind"
       }
     },
     "response": {
@@ -603,7 +647,51 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "error": "Choose a supported cross-source follow-up; changed scope requires a new investigation."
+        "error": "Choose a follow-up kind: customer_churn_follow_up, mrr_country_follow_up, mrr_customer_follow_up, mrr_cross_source."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_decline",
+        "investigationId": "unknown-kind"
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "Choose a follow-up kind: customer_churn_follow_up, mrr_country_follow_up, mrr_customer_follow_up, mrr_cross_source."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/scoped/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "constructor",
+        "investigationId": "unknown-kind"
+      }
+    },
+    "response": {
+      "status": 400,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "invalid_request",
+        "error": "Choose a follow-up kind: customer_churn_follow_up, mrr_country_follow_up, mrr_customer_follow_up, mrr_cross_source."
       }
     }
   },

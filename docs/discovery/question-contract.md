@@ -38,7 +38,7 @@ as investigation evidence or used as authorization.
 ### Follow-ups
 
 A completed MRR-decline investigation supports “Break that down by
-country” and “Compare Germany with the UK” through the authenticated country-follow-up endpoint, with an optional
+country” and “Compare Germany with the UK” through the authenticated [follow-up endpoint](../architecture/api-mrr-decline-contract.md#follow-ups), with an optional
 single terminal `.`, `!` or `?`, case-insensitive and outer whitespace trimmed.
 It executes both months at the parent's exact customer scope. The standalone
 question resolver remains for new investigations and does not infer parent

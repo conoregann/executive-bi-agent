@@ -23,7 +23,8 @@ test('retained scoped operational evidence, contradictions and restart', async (
     await (await send(restarted, 'cross/answer')).json(),
     answer,
   );
-  const invalid = await send(api, 'parent/cross-source-follow-ups', {
+  const invalid = await send(api, 'parent/follow-ups', {
+    kind: 'mrr_cross_source',
     investigationId: 'bad',
     question: 'show all customers',
   });
@@ -96,7 +97,8 @@ test('model plan and citation failures are safe', async () => {
 test('Germany and UK comparison continues through reconciled country accounts to bounded context', async () => {
   const { api } = await scenario();
   const countries = await (
-    await send(api, 'parent/country-follow-ups', {
+    await send(api, 'parent/follow-ups', {
+      kind: 'mrr_country_follow_up',
       investigationId: 'countries',
       question: 'Compare Germany with the UK',
     })
@@ -110,14 +112,16 @@ test('Germany and UK comparison continues through reconciled country accounts to
     comparison.answer.comparison.rows.some((row) => row.country === 'GB'),
   );
   const customers = await (
-    await send(api, 'countries/customer-follow-ups', {
+    await send(api, 'countries/follow-ups', {
+      kind: 'mrr_customer_follow_up',
       investigationId: 'customers',
       country: 'DE',
     })
   ).json();
   assert.equal(customers.status, 'completed');
   const context = await (
-    await send(api, 'customers/cross-source-follow-ups', {
+    await send(api, 'customers/follow-ups', {
+      kind: 'mrr_cross_source',
       investigationId: 'country_context',
       question:
         'Did those accounts have support escalations or declining usage?',

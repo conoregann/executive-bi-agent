@@ -36,7 +36,7 @@ async function investigations({ restart = false } = {}) {
   );
   const start = async (path, body) => {
     const response = await api.fetch(
-      new Request(`http://api.test/v1/investigations/${path}`, {
+      new Request(`http://api.test/v1/investigations${path && `/${path}`}`, {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
@@ -50,19 +50,20 @@ async function investigations({ restart = false } = {}) {
         await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
       );
   };
-  await start('mrr-decline', {
+  await start('', {
     investigationId: 'parent',
     month: '2026-08-01',
   });
-  await start('parent/customer-churn-follow-ups', {
+  await start('parent/follow-ups', {
+    kind: 'customer_churn_follow_up',
     investigationId: 'churn',
-    action: 'get_customer_churn_rate',
   });
-  await start('parent/country-follow-ups', {
+  await start('parent/follow-ups', {
+    kind: 'mrr_country_follow_up',
     investigationId: 'country',
-    action: 'breakdown_mrr_by_country',
   });
-  await start('country/customer-follow-ups', {
+  await start('country/follow-ups', {
+    kind: 'mrr_customer_follow_up',
     investigationId: 'accounts',
     country: 'DE',
   });

@@ -12,7 +12,7 @@ import type {
   CountryFollowUpAnswer,
   CustomerFollowUpAnswer,
   ChurnFollowUpAnswer,
-  MrrDeclineApiResponse,
+  InvestigationResponse,
   OperationalRecord,
 } from '@executive-bi/schemas';
 import {
@@ -99,8 +99,13 @@ function EvidenceLinks({ children }: { children: ReactNode }) {
   );
 }
 
+type MrrRecord = Extract<
+  InvestigationResponse['record'],
+  { kind: 'mrr_decline' }
+>;
+
 type HistoryEntry = {
-  record: Extract<MrrDeclineApiResponse, { record: unknown }>['record'];
+  record: MrrRecord;
   answer: InvestigationAnswer;
   customers: string;
   churnAnswer?: ChurnFollowUpAnswer;
@@ -169,8 +174,7 @@ function App() {
   const [customers, setCustomers] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [record, setRecord] =
-    useState<Extract<MrrDeclineApiResponse, { record: unknown }>['record']>();
+  const [record, setRecord] = useState<MrrRecord>();
   const [answer, setAnswer] = useState<InvestigationAnswer>();
   const [evidence, setEvidence] =
     useState<Awaited<ReturnType<typeof readEvidence>>>();

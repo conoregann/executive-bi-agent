@@ -9,7 +9,7 @@ import { InMemoryInvestigationStore } from '@executive-bi/investigations';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 function request(path, body) {
-  return new Request(`http://api.test/v1/investigations/${path}`, {
+  return new Request(`http://api.test/v1/investigations${path && `/${path}`}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       'content-type': 'application/json',
@@ -19,7 +19,7 @@ function request(path, body) {
 }
 async function parent(api, id = 'parent', scope) {
   const response = await api.fetch(
-    request('mrr-decline', {
+    request('', {
       investigationId: id,
       month: '2026-08-01',
       ...(scope ? { permittedCustomerIds: scope } : {}),
@@ -36,9 +36,9 @@ test('synthetic churn follow-up retains 1 / 4 = 25% with inspectable evidence', 
   );
   await parent(api);
   const response = await api.fetch(
-    request('parent/customer-churn-follow-ups', {
+    request('parent/follow-ups', {
+      kind: 'customer_churn_follow_up',
       investigationId: 'churn',
-      action: 'get_customer_churn_rate',
     }),
   );
   assert.equal(response.status, 201);
@@ -74,7 +74,7 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
     [
       {
         investigationId: 'override',
-        action: 'get_customer_churn_rate',
+        kind: 'customer_churn_follow_up',
         month: '2026-07-01',
       },
       400,
@@ -82,23 +82,22 @@ test('synthetic churn follow-up inherits exact customer scope and rejects overri
     [
       {
         investigationId: 'override-scope',
-        action: 'get_customer_churn_rate',
+        kind: 'customer_churn_follow_up',
         permittedCustomerIds: ['cust_acme'],
       },
       400,
     ],
   ]) {
     assert.equal(
-      (await api.fetch(request('scoped/customer-churn-follow-ups', body)))
-        .status,
+      (await api.fetch(request('scoped/follow-ups', body))).status,
       status,
     );
     assert.equal(await store.get(body.investigationId), undefined);
   }
   const response = await api.fetch(
-    request('scoped/customer-churn-follow-ups', {
+    request('scoped/follow-ups', {
+      kind: 'customer_churn_follow_up',
       investigationId: 'scoped-churn',
-      action: 'get_customer_churn_rate',
     }),
   );
   assert.equal(response.status, 201);
@@ -139,9 +138,9 @@ test('synthetic retained churn evidence tampering blocks answers', async () => {
   await parent(api);
   await (
     await api.fetch(
-      request('parent/customer-churn-follow-ups', {
+      request('parent/follow-ups', {
+        kind: 'customer_churn_follow_up',
         investigationId: 'churn',
-        action: 'get_customer_churn_rate',
       }),
     )
   ).json();
@@ -192,9 +191,9 @@ test('synthetic unavailable monthly snapshot retains a blocked churn child', asy
     ),
   );
   const response = await changed.fetch(
-    request('parent/customer-churn-follow-ups', {
+    request('parent/follow-ups', {
+      kind: 'customer_churn_follow_up',
       investigationId: 'blocked-churn',
-      action: 'get_customer_churn_rate',
     }),
   );
   assert.equal(response.status, 422);

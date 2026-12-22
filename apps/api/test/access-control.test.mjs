@@ -51,7 +51,7 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
   assert.equal(
     (
       await api.fetch(
-        json('/investigations/mrr-decline', {
+        json('/investigations', {
           investigationId: 'anon',
           month: '2026-08-01',
         }),
@@ -65,7 +65,7 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
     (
       await api.fetch(
         json(
-          '/investigations/mrr-decline',
+          '/investigations',
           {
             investigationId: 'changed',
             month: '2026-08-01',
@@ -79,7 +79,7 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
   );
   const started = await api.fetch(
     json(
-      '/investigations/mrr-decline',
+      '/investigations',
       { investigationId: 'alice-scope', month: '2026-08-01' },
       { 'x-session-token': alice },
     ),
@@ -101,7 +101,8 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
   assert.equal(
     (
       await api.fetch(
-        new Request(base + path + '/country-follow-ups', {
+        new Request(base + path + '/follow-ups', {
+          kind: 'mrr_country_follow_up',
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -109,7 +110,7 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
           },
           body: JSON.stringify({
             investigationId: 'stolen-child',
-            action: 'breakdown_mrr_by_country',
+            kind: 'mrr_country_follow_up',
           }),
         }),
       )
@@ -118,7 +119,8 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
   );
   assert.equal(await store.get('stolen-child'), undefined);
   const child = await api.fetch(
-    new Request(base + path + '/country-follow-ups', {
+    new Request(base + path + '/follow-ups', {
+      kind: 'mrr_country_follow_up',
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -126,7 +128,7 @@ test('identity scope survives omitted filters, changed IDs, follow-ups and revoc
       },
       body: JSON.stringify({
         investigationId: 'alice-child',
-        action: 'breakdown_mrr_by_country',
+        kind: 'mrr_country_follow_up',
       }),
     }),
   );
@@ -179,7 +181,7 @@ test('retained admin document evidence is hidden after a role downgrade', async 
   const session = (await login.json()).sessionToken;
   const started = await api.fetch(
     json(
-      '/investigations/mrr-decline',
+      '/investigations',
       {
         investigationId: 'admin-document',
         month: '2026-08-01',
@@ -227,7 +229,7 @@ test('retained citations fail closed after the source document is reclassified',
   ).sessionToken;
   const started = await api.fetch(
     json(
-      '/investigations/mrr-decline',
+      '/investigations',
       {
         investigationId: 'reclassified-document',
         month: '2026-08-01',
@@ -280,7 +282,7 @@ test('every investigation route requires a session, and every stored one its own
   );
   const start = { investigationId: 'parent', month: '2026-08-01' };
   const { record } = await (
-    await signedIn(api).fetch(json('/investigations/mrr-decline', start))
+    await signedIn(api).fetch(json('/investigations', start))
   ).json();
   const path = '/investigations/parent';
   const child = { investigationId: 'child' };
@@ -289,27 +291,16 @@ test('every investigation route requires a session, and every stored one its own
     (route) => () => new Request(base + path + route),
   );
   const followUps = [
-    [
-      'follow-up-context',
-      { month: '2026-08-01', permittedCustomerIds: ['cust_acme'] },
-    ],
-    ['country-follow-ups', { ...child, action: 'breakdown_mrr_by_country' }],
-    ['customer-follow-ups', { ...child, country: 'DE' }],
-    [
-      'customer-churn-follow-ups',
-      { ...child, action: 'get_customer_churn_rate' },
-    ],
-    [
-      'cross-source-follow-ups',
-      { ...child, question: 'Investigate revenue losses across sources' },
-    ],
-  ].map(
-    ([route, body]) =>
-      () =>
-        json(`${path}/${route}`, body),
-  );
+    { kind: 'mrr_country_follow_up' },
+    { kind: 'mrr_customer_follow_up', country: 'DE' },
+    { kind: 'customer_churn_follow_up' },
+    {
+      kind: 'mrr_cross_source',
+      question: 'Investigate revenue losses across sources',
+    },
+  ].map((body) => () => json(`${path}/follow-ups`, { ...child, ...body }));
   for (const request of [
-    () => json('/investigations/mrr-decline', { ...start, ...child }),
+    () => json('/investigations', { ...start, ...child }),
     () => json('/investigations/resolve-question', { question: 'Why?' }),
     ...reads,
     ...followUps,

@@ -147,16 +147,6 @@ test('runs the fixed MRR-decline plan with scoped evidence and retained context'
       },
     ],
   ]);
-
-  const context = await service.getFollowUpContext(
-    'investigation_2026_08',
-    'synthetic_admin',
-    '2026-08-01',
-    ['cust_churn', 'cust_contract'],
-  );
-  assert.equal(context.status, 'ok');
-  assert.deepEqual(context.record, result.record);
-  assert.equal(fixture.calls.length, 5);
 });
 
 test('blocks on unreconciled movement without looking for a convenient narrative', async () => {
@@ -254,12 +244,11 @@ test('rejects malformed and duplicate requests before starting tools', async () 
     admin,
     'synthetic_admin',
   );
-  assert.equal(duplicate.status, 'invalid_request');
+  assert.equal(duplicate.status, 'conflict');
   assert.match(duplicate.error ?? '', /already been used/);
   assert.equal(fixture.calls.length, 5);
   assert.equal(
-    (await service.getFollowUpContext('missing', 'missing', '2026-08-01', []))
-      .status,
+    (await service.followUp('missing', 'missing', {}, admin)).status,
     'not_found',
   );
 });
@@ -291,39 +280,26 @@ test('retains evidence across service instances and enforces owner and exact fol
     (await service.getInvestigation('persistent-context', 'other')).status,
     'not_found',
   );
-  assert.equal(
-    (
-      await service.getFollowUpContext(
-        'persistent-context',
-        'synthetic_admin',
-        '2026-08-01',
-        [],
-      )
-    ).status,
-    'scope_mismatch',
-  );
-  assert.equal(
-    (
-      await service.getFollowUpContext(
-        'persistent-context',
-        'synthetic_admin',
-        '2026-07-01',
-        ['cust_churn'],
-      )
-    ).status,
-    'scope_mismatch',
-  );
-  assert.equal(
-    (
-      await service.getFollowUpContext(
-        'persistent-context',
-        'synthetic_admin',
-        '2026-08-01',
-        ['cust_churn'],
-      )
-    ).status,
-    'ok',
-  );
+  assert.equal(found.record.month, '2026-08-01');
+  assert.deepEqual(found.record.permittedCustomerIds, ['cust_churn']);
+  const continueWith = (userId, change) =>
+    service.followUp(
+      'persistent-context',
+      userId,
+      {
+        kind: 'customer_churn_follow_up',
+        investigationId: 'child',
+        ...change,
+      },
+      admin,
+    );
+  for (const kind of [undefined, 'mrr_decline', 'constructor'])
+    assert.match(
+      (await continueWith('synthetic_admin', { kind })).error,
+      /Choose a follow-up kind/,
+    );
+  assert.equal((await continueWith('other')).status, 'not_found');
+  assert.equal(await store.get('child'), undefined);
   assert.equal(fixture.calls.length, 5);
 });
 
@@ -355,14 +331,14 @@ test('reserves an ID before tools and blocks safely when a tool throws', async (
   );
   assert.equal(
     (
-      await service.getFollowUpContext(
+      await service.followUp(
         'failed-tool',
         'synthetic_admin',
-        '2026-08-01',
-        [],
+        { kind: 'customer_churn_follow_up', investigationId: 'child' },
+        admin,
       )
     ).status,
-    'not_found',
+    'invalid_parent',
   );
   const duplicate = await new MrrDeclineInvestigationService(
     fixture.tools,
@@ -372,7 +348,7 @@ test('reserves an ID before tools and blocks safely when a tool throws', async (
     admin,
     'synthetic_admin',
   );
-  assert.equal(duplicate.status, 'invalid_request');
+  assert.equal(duplicate.status, 'conflict');
 });
 
 test('composes trusted metric and knowledge capabilities without generated claims', async () => {

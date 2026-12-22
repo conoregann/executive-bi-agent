@@ -61,7 +61,7 @@ const start = { investigationId: SECRET, month: '2026-08-01' };
 
 test('each request logs its ID, route template, status, and duration only', async (t) => {
   const { base, post, logged } = await serve(t, await api());
-  const started = await post('/v1/investigations/mrr-decline', start);
+  const started = await post('/v1/investigations', start);
   const { record } = await started.json();
   const evidence = `/v1/investigations/${SECRET}/evidence/${record.evidenceIds[0]}`;
   await fetch(base + evidence);
@@ -77,7 +77,7 @@ test('each request logs its ID, route template, status, and duration only', asyn
       status,
     ]),
     [
-      ['request', 'POST', '/v1/investigations/mrr-decline', 201],
+      ['request', 'POST', '/v1/investigations', 201],
       ['request', 'GET', '/v1/investigations/:id/evidence/:evidenceId', 200],
       ['request', 'GET', '/v1/investigations/:id/answer', 200],
       ['request', 'POST', '/v1/investigations/resolve-question', 200],
@@ -127,7 +127,7 @@ test('a failure hidden behind a blocked investigation is traceable', async (t) =
       ),
     ),
   );
-  const response = await post('/v1/investigations/mrr-decline', start);
+  const response = await post('/v1/investigations', start);
   assert.equal(response.status, 422);
   const [failure] = await logged(2);
   assert.equal(failure.event, 'step_failed');
@@ -155,14 +155,12 @@ test('source and model failures behind a partial answer are traceable', async (t
       },
     ),
   );
-  await post('/v1/investigations/mrr-decline', start);
-  const response = await post(
-    `/v1/investigations/${SECRET}/cross-source-follow-ups`,
-    {
-      investigationId: 'cross',
-      question: 'Investigate revenue losses across sources',
-    },
-  );
+  await post('/v1/investigations', start);
+  const response = await post(`/v1/investigations/${SECRET}/follow-ups`, {
+    kind: 'mrr_cross_source',
+    investigationId: 'cross',
+    question: 'Investigate revenue losses across sources',
+  });
   assert.equal(response.status, 201);
   await logged(4);
   assert.deepEqual(
@@ -184,7 +182,7 @@ test('an operational query failure keeps its database code', async (t) => {
     t,
     signedIn(createMrrDeclineApi(dependencies, new MemoryAccess(), store)),
   );
-  await source.post('/v1/investigations/mrr-decline', start);
+  await source.post('/v1/investigations', start);
   const { post, logged } = await serve(
     t,
     signedIn(
@@ -199,7 +197,8 @@ test('an operational query failure keeps its database code', async (t) => {
       ),
     ),
   );
-  await post(`/v1/investigations/${SECRET}/cross-source-follow-ups`, {
+  await post(`/v1/investigations/${SECRET}/follow-ups`, {
+    kind: 'mrr_cross_source',
     investigationId: 'cross',
     question: 'What evidence supports a pricing-related explanation?',
   });

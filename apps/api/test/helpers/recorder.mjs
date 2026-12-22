@@ -62,13 +62,13 @@ export async function createRecorder(t, initialApi) {
       api = next;
     },
     start: (investigationId, options = {}, session) =>
-      send('/investigations/mrr-decline', {
+      send('/investigations', {
         body: { investigationId, month: '2026-08-01', ...options },
         session,
       }),
-    followUp: (parent, route, body, session) =>
-      send(`/investigations/${parent.record.investigationId}/${route}`, {
-        body,
+    followUp: (parent, kind, body, session) =>
+      send(`/investigations/${parent.record.investigationId}/follow-ups`, {
+        body: { kind, ...body },
         session,
       }),
     readAnswer: ({ record }, session) =>

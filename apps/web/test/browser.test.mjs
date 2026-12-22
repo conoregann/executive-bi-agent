@@ -309,7 +309,7 @@ test('scoped answer preserves scope, mobile width and keyboard access', async (t
 });
 test('service and evidence failures are recoverable without stale evidence', async (t) => {
   const page = await pageForTest(t);
-  await page.route('**/v1/investigations/mrr-decline', (route) =>
+  await page.route('**/v1/investigations', (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
   );
   await page
@@ -319,7 +319,7 @@ test('service and evidence failures are recoverable without stale evidence', asy
     .getByRole('status')
     .filter({ hasText: 'service unavailable' })
     .waitFor();
-  await page.unroute('**/v1/investigations/mrr-decline');
+  await page.unroute('**/v1/investigations');
   await complete(page);
   await page.route('**/evidence/**', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
@@ -617,7 +617,7 @@ test('synthetic country account drill-down shows cited contributions from its ow
   });
   await action.waitFor();
   const createPromise = page.waitForResponse((response) =>
-    response.url().endsWith('/customer-follow-ups'),
+    response.url().endsWith('/follow-ups'),
   );
   await action.click();
   const created = await (await createPromise).json();
@@ -666,7 +666,7 @@ test('synthetic country account drill-down shows cited contributions from its ow
     .click();
   await action.waitFor();
   assert.equal(await table.count(), 0);
-  await page.route('**/customer-follow-ups', (route) =>
+  await page.route('**/follow-ups', (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
   );
   await action.click();
@@ -690,7 +690,7 @@ test('synthetic account drill-down announces empty losses and retained blocked r
   await section
     .getByText('No negative customer contributions in this country.')
     .waitFor();
-  await page.route('**/customer-follow-ups', async (route) => {
+  await page.route('**/follow-ups', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     body.status = 'blocked';

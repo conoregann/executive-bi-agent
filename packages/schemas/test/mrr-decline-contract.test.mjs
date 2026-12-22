@@ -3,7 +3,7 @@ import test from 'node:test';
 
 import {
   mrrDeclineRequestSchema,
-  mrrDeclineResponseSchema,
+  investigationResponseSchema,
 } from '../dist/index.js';
 
 test('accepts only the narrow MRR-decline request shape', () => {
@@ -33,7 +33,7 @@ test('accepts only the narrow MRR-decline request shape', () => {
 });
 
 test('requires a retained investigation record for terminal API results', () => {
-  const parsed = mrrDeclineResponseSchema.safeParse({
+  const parsed = investigationResponseSchema.safeParse({
     status: 'completed',
     record: {
       investigationId: 'august-decline',
@@ -61,7 +61,7 @@ test('requires a retained investigation record for terminal API results', () => 
 
   assert.equal(parsed.success, true);
   assert.equal(
-    mrrDeclineResponseSchema.safeParse({ status: 'completed', warnings: [] })
+    investigationResponseSchema.safeParse({ status: 'completed', warnings: [] })
       .success,
     false,
   );

@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -700,31 +700,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/all-customers/follow-up-context",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "month": "2026-08-01",
-        "permittedCustomerIds": [
-          "cust_acme"
-        ]
-      }
-    },
-    "response": {
-      "status": 403,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "scope_mismatch",
-        "error": "Follow-up scope must match the original investigation."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -1399,76 +1375,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/one-customer/follow-up-context",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "month": "2026-08-01",
-        "permittedCustomerIds": [
-          "cust_acme"
-        ]
-      }
-    },
-    "response": {
-      "status": 200,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "ok",
-        "record": {
-          "investigationId": "one-customer",
-          "kind": "mrr_decline",
-          "month": "2026-08-01",
-          "permittedCustomerIds": [
-            "cust_acme"
-          ],
-          "plan": {
-            "investigationId": "one-customer",
-            "steps": [
-              "compare_mrr",
-              "get_mrr_movement",
-              "get_customer_mrr_movement",
-              "breakdown_mrr_by_plan",
-              "search_company_knowledge"
-            ],
-            "maximumToolCalls": 5
-          },
-          "status": "completed",
-          "evidenceIds": [
-            "metric_9",
-            "metric_10",
-            "calculation_11",
-            "metric_12",
-            "metric_13",
-            "calculation_14",
-            "metric_15",
-            "metric_16",
-            "knowledge_2"
-          ],
-          "evidenceRoles": {
-            "currentMrr": "metric_9",
-            "previousMrr": "metric_10",
-            "change": "calculation_11",
-            "movement": "calculation_14",
-            "customerMovement": "metric_15",
-            "planBreakdown": "metric_16",
-            "documents": [
-              "knowledge_2"
-            ]
-          },
-          "warnings": [],
-          "driverCustomerIds": [
-            "cust_acme"
-          ]
-        }
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },

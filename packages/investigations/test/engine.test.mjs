@@ -138,7 +138,7 @@ test('a used investigation ID conflicts without running or changing the first', 
   const { store, calls, start } = setup();
   await start();
   const first = await store.get('child');
-  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.equal((await start()).status, 'conflict');
   assert.equal(calls.length, 1);
   assert.deepEqual(await store.get('child'), first);
 });
@@ -292,7 +292,7 @@ test('a first investigation reserves its plan, then stores what its run returns'
   assert.deepEqual(stored.evidence, items);
   assert.throws(() => result.record.warnings.push('other'), TypeError);
 
-  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.equal((await start()).status, 'conflict');
   assert.equal(seen.length, 1);
 });
 
@@ -401,7 +401,7 @@ test('a planned follow-up chooses its steps, reserves them, then runs', async ()
   });
   assert.deepEqual((await store.get('child')).record, result.record);
 
-  assert.deepEqual(await start(), { status: 'conflict' });
+  assert.equal((await start()).status, 'conflict');
   assert.deepEqual(
     order.map(([stage]) => stage),
     ['prepare', 'run', 'prepare'],

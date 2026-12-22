@@ -46,7 +46,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -68,7 +68,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 1>"
@@ -145,7 +145,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
@@ -171,7 +171,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
@@ -240,14 +240,14 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
       },
       "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "countries"
       }
     },
     "response": {
@@ -292,12 +292,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/countries/customer-follow-ups",
+      "path": "/investigations/countries/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
       },
       "body": {
+        "kind": "mrr_customer_follow_up",
         "investigationId": "customers",
         "country": "DE"
       }
@@ -344,14 +345,14 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/customer-churn-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
       },
       "body": {
-        "investigationId": "churn",
-        "action": "get_customer_churn_rate"
+        "kind": "customer_churn_follow_up",
+        "investigationId": "churn"
       }
     },
     "response": {
@@ -395,12 +396,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/cross-source-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
       },
       "body": {
+        "kind": "mrr_cross_source",
         "investigationId": "cross",
         "question": "Investigate revenue losses across sources"
       }
@@ -1979,14 +1981,14 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 3>"
       },
       "body": {
-        "investigationId": "stolen",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "stolen"
       }
     },
     "response": {
@@ -2353,14 +2355,14 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"
       },
       "body": {
-        "investigationId": "after-revocation",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "after-revocation"
       }
     },
     "response": {
@@ -2376,7 +2378,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json",
         "x-session-token": "<token 2>"

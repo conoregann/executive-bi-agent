@@ -102,7 +102,7 @@ the overhaul; later phases depend on it.
   - [x] Remove investigation tokens from the API, web app, and database.
 - [x] **2.5 Harden sessions.** Throttle sign-in, equalize unknown-user timing,
       revoke sessions on sign-out, and test and remove expired ones.
-- [ ] **2.6 Unify the API.** Use one route to start an investigation, one to
+- [x] **2.6 Unify the API.** Use one route to start an investigation, one to
       follow up, and shared routes to read answers and evidence.
 - [ ] **2.7 Shrink the contracts.** Replace per-workflow contracts with one each
       for investigations, evidence, access, and metrics. Move intended behavior

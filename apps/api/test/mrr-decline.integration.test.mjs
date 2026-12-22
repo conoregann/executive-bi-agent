@@ -10,7 +10,7 @@ import {
 } from '../dist/index.js';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
-const endpoint = 'http://api.test/v1/investigations/mrr-decline';
+const endpoint = 'http://api.test/v1/investigations';
 
 test('synthetic partial month blocks the API and retains source coverage evidence', async () => {
   const dependencies = await loadSyntheticMrrDeclineDependencies();
@@ -56,7 +56,7 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
   assert.deepEqual(dependencies.documents[1]?.customerIds, ['cust_acme']);
 
   await withServer(async (baseUrl) => {
-    const response = await fetch(`${baseUrl}/v1/investigations/mrr-decline`, {
+    const response = await fetch(`${baseUrl}/v1/investigations`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -92,32 +92,28 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
     assert.equal(evidenceBody.evidence.evidenceId, evidenceId);
     assert.ok(evidenceBody.evidence.source);
     assert.ok(evidenceBody.evidence.freshness);
-    const followUp = await fetch(
-      `${baseUrl}/v1/investigations/august-decline/follow-up-context`,
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
+    // A follow-up keeps the period and customers, and cannot change either.
+    for (const change of [
+      { month: '2026-07-01' },
+      { permittedCustomerIds: ['cust_acme', 'cust_riviera'] },
+    ]) {
+      const changed = await fetch(
+        `${baseUrl}/v1/investigations/august-decline/follow-ups`,
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            kind: 'customer_churn_follow_up',
+            investigationId: 'changed-scope',
+            ...change,
+          }),
         },
-        body: JSON.stringify({
-          month: '2026-08-01',
-          permittedCustomerIds: ['cust_acme', 'cust_riviera'],
-        }),
-      },
-    );
-    assert.equal(followUp.status, 200);
-    assert.deepEqual((await followUp.json()).record, body.record);
-    const broader = await fetch(
-      `${baseUrl}/v1/investigations/august-decline/follow-up-context`,
-      {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({ month: '2026-08-01' }),
-      },
-    );
-    assert.equal(broader.status, 403);
+      );
+      assert.equal(changed.status, 400);
+      assert.equal((await changed.json()).status, 'invalid_request');
+    }
+    const missing = await fetch(`${baseUrl}/v1/investigations/changed-scope`);
+    assert.equal(missing.status, 404);
   });
 });
 
@@ -152,7 +148,7 @@ test('returns a contract-valid conflict for a reused investigation ID', async ()
   assert.equal(first.status, 201);
   assert.equal(duplicate.status, 409);
   const body = await duplicate.json();
-  assert.equal(body.status, 'invalid_request');
+  assert.equal(body.status, 'conflict');
   assert.match(body.error, /already been used/);
 });
 
