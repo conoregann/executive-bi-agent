@@ -19,13 +19,29 @@ recreate the container; its data is kept.
 
 | Command           | Use                                                             |
 | ----------------- | --------------------------------------------------------------- |
-| `pnpm db:up`      | Start PostgreSQL. A new volume is created and seeded.           |
-| `pnpm db:migrate` | Bring an existing volume up to date. Safe to repeat.            |
+| `pnpm db:up`      | Start PostgreSQL. A new volume is empty.                        |
+| `pnpm db:migrate` | Apply migrations that have not run yet. Safe to repeat.         |
+| `pnpm db:seed`    | Load the synthetic company. Keeps rows that already exist.      |
 | `pnpm db:verify`  | Check schema, fixtures, reconciliation, and reader permissions. |
+| `pnpm db:test`    | Test migrations in a temporary database; yours is not used.     |
 | `pnpm db:logs`    | Follow the database log.                                        |
 | `pnpm db:down`    | Stop PostgreSQL and keep its data.                              |
 
-Files in `init/` run automatically only when the volume is first created.
+A new volume needs `db:up`, `db:migrate`, then `db:seed`. After pulling an update,
+run `db:migrate`.
+
+## Migrations
+
+Files in `migrations/` define the schema and run in name order. Each runs once, in
+its own transaction, and is recorded in `public.schema_migrations`. If one fails,
+its changes are undone and later ones do not run.
+
+To change the schema, add the next numbered file. Never edit an applied one:
+`db:migrate` compares checksums and refuses to continue. Company data belongs in
+`seed.sql`, not in a migration.
+
+Databases created before migrations were recorded are recognized and upgraded in
+place. Those without user accounts are too old and must be reseeded.
 
 ## Layers
 
@@ -68,11 +84,13 @@ When changing data:
 | `DATABASE_URL is required`                             | Load `.env` in the API terminal: `set -a; source .env; set +a`.                                                           |
 | Connection refused                                     | Wait until `docker compose ps` reports healthy, then check the port.                                                      |
 | Password authentication failed                         | The volume keeps its original password. Changing `.env` does not update it; use the original or alter the role.           |
+| Investigations are blocked and `raw` tables are empty  | Run `pnpm db:seed`.                                                                                                       |
 | A relation does not exist                              | Run `pnpm db:migrate`.                                                                                                    |
 | Every new investigation returns `503` after an update  | Run `pnpm db:migrate`. Saved investigations are kept.                                                                     |
 | An investigation is blocked with `422`                 | Required analytics were unavailable or did not reconcile. There is no fixture fallback.                                   |
 | The API returns `503`                                  | Open `/health/ready`, then find the response's `X-Request-Id` in the API output.                                          |
 | Only older country or customer follow-ups return `503` | They were saved with copies of their parent's evidence and cannot be read. Start a new investigation, or reseed as below. |
 
-To reseed from scratch, stop the service and remove the `postgres_data` volume.
+To reseed from scratch, stop the service, remove the `postgres_data` volume, and run
+the three commands for a new volume.
 This permanently deletes local users and investigations.

@@ -9,9 +9,10 @@ schema and fixture contract, not an application query layer.
   customer-level MRR movement semantics and exact reconciliation checks.
 - Do not add production endpoints, real credentials, destructive reset commands,
   or a path that grants generated SQL write access.
-- Keep initialization idempotent where PostgreSQL permits it; document any
-  first-volume-only behavior in the nearest README.
+- Change the schema only by adding a numbered file to `postgres/migrations`.
+  Never edit one that has been merged, and never put company data in one.
+- Keep `seed.sql` synthetic and safe to repeat.
 
-Run `pnpm db:verify` after edits to initialization SQL, verification SQL, or
-seed-dependent schema. Update the database guide or metric catalog if a durable
+Run `pnpm db:verify` and `pnpm db:test` after edits to migrations, seeds, or
+verification SQL. Update the database guide or metric catalog if a durable
 schema boundary changes.

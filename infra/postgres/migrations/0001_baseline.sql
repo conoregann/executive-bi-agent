@@ -1,6 +1,8 @@
-CREATE SCHEMA IF NOT EXISTS raw;
-CREATE SCHEMA IF NOT EXISTS staging;
-CREATE SCHEMA IF NOT EXISTS analytics;
+-- The schema as it stood before migrations were recorded. Databases created
+-- earlier already have it, so migrate.sh records it for them without running it.
+CREATE SCHEMA raw;
+CREATE SCHEMA staging;
+CREATE SCHEMA analytics;
 
 CREATE TABLE raw.source_snapshots (
   source TEXT PRIMARY KEY,
@@ -195,3 +197,80 @@ SELECT
   COUNT(*) FILTER (WHERE movement_type = 'churn') AS churned_customers
 FROM analytics.customer_mrr_movement_monthly
 GROUP BY month;
+
+CREATE SCHEMA app;
+
+CREATE TABLE app.investigations (
+    investigation_id text PRIMARY KEY CHECK (investigation_id ~ '^[A-Za-z0-9_-]{1,100}$'),
+    plan jsonb NOT NULL,
+    access_token_hash text NOT NULL CHECK (access_token_hash ~ '^[0-9a-f]{64}$'),
+    record jsonb,
+    evidence jsonb NOT NULL DEFAULT '[]'::jsonb,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    finalized_at timestamptz,
+    CONSTRAINT investigation_terminal_pair CHECK ((record IS NULL) = (finalized_at IS NULL))
+);
+
+REVOKE ALL ON SCHEMA app FROM PUBLIC;
+REVOKE ALL ON app.investigations FROM PUBLIC;
+
+-- Dedicated reader for the local synthetic analytics dataset only.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'executive_bi_analytics') THEN
+    CREATE ROLE executive_bi_analytics LOGIN PASSWORD 'synthetic_analytics_local_only';
+  END IF;
+END
+$$;
+ALTER ROLE executive_bi_analytics SET default_transaction_read_only = on;
+ALTER ROLE executive_bi_analytics SET statement_timeout = '5s';
+GRANT USAGE ON SCHEMA analytics TO executive_bi_analytics;
+GRANT SELECT ON analytics.subscription_month, analytics.subscription_month_freshness, analytics.subscription_month_coverage TO executive_bi_analytics;
+
+-- Synthetic source-shaped operational records; fixed analytics reader only.
+CREATE TABLE raw.operational_coverage (
+ source text NOT NULL CHECK (source IN ('crm','support','usage')),
+ month date NOT NULL CHECK (month = date_trunc('month', month)::date),
+ status text NOT NULL CHECK (status IN ('complete','incomplete','unavailable','stale')),
+ freshness timestamptz NOT NULL,
+ PRIMARY KEY (source, month)
+);
+CREATE VIEW analytics.operational_coverage AS
+SELECT source, month, status, freshness FROM raw.operational_coverage;
+GRANT SELECT ON analytics.operational_coverage TO executive_bi_analytics;
+CREATE TABLE raw.operational_records (
+ record_id text PRIMARY KEY,
+ record jsonb NOT NULL CHECK (record->>'source' IN ('crm','support','usage')),
+ label text NOT NULL DEFAULT 'synthetic' CHECK (label = 'synthetic')
+);
+CREATE VIEW staging.operational_records AS
+SELECT record_id, record->>'customerId' AS customer_id, record->>'source' AS source,
+ (record->>'month')::date AS month, record
+FROM raw.operational_records;
+CREATE VIEW analytics.operational_records AS
+SELECT record_id, customer_id, source, month, record FROM staging.operational_records;
+GRANT SELECT ON analytics.operational_records TO executive_bi_analytics;
+
+-- One-company local identities. Credentials and grants are provisioned by an operator.
+CREATE TABLE app.users (
+  user_id text PRIMARY KEY CHECK (user_id ~ '^[A-Za-z0-9_-]{1,100}$'),
+  username text NOT NULL UNIQUE,
+  password_hash text NOT NULL,
+  role text NOT NULL CHECK (role IN ('admin', 'restricted')),
+  active boolean NOT NULL DEFAULT true
+);
+CREATE TABLE app.user_customer_scopes (
+  user_id text NOT NULL REFERENCES app.users(user_id) ON DELETE CASCADE,
+  customer_id text NOT NULL,
+  PRIMARY KEY (user_id, customer_id)
+);
+CREATE TABLE app.sessions (
+  token_hash text PRIMARY KEY CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+  user_id text NOT NULL REFERENCES app.users(user_id) ON DELETE CASCADE,
+  expires_at timestamptz NOT NULL
+);
+CREATE TABLE app.investigation_owners (
+  investigation_id text PRIMARY KEY REFERENCES app.investigations(investigation_id),
+  user_id text NOT NULL REFERENCES app.users(user_id)
+);
+REVOKE ALL ON app.users, app.user_customer_scopes, app.sessions, app.investigation_owners FROM PUBLIC;
