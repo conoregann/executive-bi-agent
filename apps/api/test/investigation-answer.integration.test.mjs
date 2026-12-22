@@ -18,7 +18,7 @@ async function syntheticInvestigation(options = {}) {
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
   const created = await api.fetch(
-    new Request('http://api.test/v1/investigations/mrr-decline', {
+    new Request('http://api.test/v1/investigations', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -206,7 +206,7 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
     }));
   const api = signedIn(createMrrDeclineApi(dependencies, new MemoryAccess()));
   const created = await api.fetch(
-    new Request('http://api.test/v1/investigations/mrr-decline', {
+    new Request('http://api.test/v1/investigations', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
@@ -232,36 +232,23 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
   assert.doesNotMatch(result.answer.answer.text, /fell|declined|%|Infinity/);
 });
 
-test('an answer-named investigation or evidence ID retains its original route meaning', async () => {
+test('an investigation or evidence ID named after a route keeps its own meaning', async () => {
   const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
-  const created = await api.fetch(
-    new Request('http://api.test/v1/investigations/mrr-decline', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ investigationId: 'answer', month: '2026-08-01' }),
-    }),
-  );
-  const body = await created.json();
-  const record = await api.fetch(
-    new Request('http://api.test/v1/investigations/answer'),
-  );
-  assert.deepEqual((await record.json()).record, body.record);
-  assert.equal(
-    (
-      await api.fetch(
-        new Request('http://api.test/v1/investigations/answer/evidence/answer'),
-      )
-    ).status,
-    404,
-  );
-  assert.equal(
-    (
-      await api.fetch(
-        new Request('http://api.test/v1/investigations/answer/answer'),
-      )
-    ).status,
-    200,
-  );
+  const base = 'http://api.test/v1/investigations';
+  for (const id of ['answer', 'follow-ups']) {
+    const created = await api.fetch(
+      new Request(base, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ investigationId: id, month: '2026-08-01' }),
+      }),
+    );
+    const { record } = await created.json();
+    const read = (path) => api.fetch(new Request(`${base}/${id}${path}`));
+    assert.deepEqual((await (await read('')).json()).record, record);
+    assert.equal((await read(`/evidence/${id}`)).status, 404);
+    assert.equal((await read('/answer')).status, 200);
+  }
 });
 
 test('synthetic chart copies immutable plan evidence and fails closed independently', async () => {

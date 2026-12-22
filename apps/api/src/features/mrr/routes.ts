@@ -1,24 +1,14 @@
 import {
-  readCrossSourceAnswer,
-  MrrDeclineInvestigationService,
-  synthesizeMrrDeclineAnswer,
-  synthesizeCountryFollowUpAnswer,
-  synthesizeCustomerFollowUpAnswer,
-  synthesizeChurnFollowUpAnswer,
-  type InvestigationRecord,
+  readAnswer,
+  type InvestigationResult,
+  type MrrDeclineInvestigationService,
 } from '@executive-bi/investigations';
 import {
-  crossSourceResponseSchema,
-  churnFollowUpResponseSchema,
-  mrrDeclineRequestSchema,
-  countryFollowUpResponseSchema,
-  customerFollowUpResponseSchema,
-  countryFollowUpFailureSchema,
-  storedInvestigationRecordSchema,
-  followUpContextRequestSchema,
   investigationEvidenceSchema,
-  mrrDeclineResponseSchema,
-  type MrrDeclineApiResponse,
+  investigationFailureSchema,
+  investigationResponseSchema,
+  mrrDeclineRequestSchema,
+  storedInvestigationRecordSchema,
 } from '@executive-bi/schemas';
 import { resolveQuestion } from './resolve-question.js';
 import { resolveQuestionRequestSchema } from '@executive-bi/schemas';
@@ -39,24 +29,22 @@ import {
   type AccessStore,
   type UserAccess,
 } from '../../access.js';
-const MRR_DECLINE_PATH = '/v1/investigations/mrr-decline';
+const INVESTIGATIONS_PATH = '/v1/investigations';
 const QUESTION_PATH = '/v1/investigations/resolve-question';
 const SESSIONS_PATH = '/v1/sessions';
 const STORED_PATH =
-  /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/follow-up-context|\/country-follow-ups|\/customer-follow-ups|\/customer-churn-follow-ups|\/cross-source-follow-ups|\/answer)?$/u;
+  /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/(follow-ups|answer))?$/u;
 
 /** Names a path without its IDs, which callers choose. */
 export function routeTemplate(pathname: string): string | undefined {
-  if ([SESSIONS_PATH, MRR_DECLINE_PATH, QUESTION_PATH].includes(pathname))
+  if ([SESSIONS_PATH, INVESTIGATIONS_PATH, QUESTION_PATH].includes(pathname))
     return pathname;
   const match = STORED_PATH.exec(pathname);
   if (!match) return undefined;
-  const [, id, evidenceId] = match;
-  return `/v1/investigations/:id${
-    evidenceId === undefined
-      ? pathname.slice(`/v1/investigations/${id}`.length)
-      : '/evidence/:evidenceId'
-  }`;
+  const [, , evidenceId, action] = match;
+  if (evidenceId !== undefined)
+    return '/v1/investigations/:id/evidence/:evidenceId';
+  return `/v1/investigations/:id${action === undefined ? '' : `/${action}`}`;
 }
 
 export class MrrDeclineApi {
@@ -90,9 +78,8 @@ export class MrrDeclineApi {
       return Response.json(resolveQuestion(parsed.data.question));
     }
     const detail = STORED_PATH.exec(pathname);
-    if (detail && pathname !== MRR_DECLINE_PATH)
-      return this.fetchStored(request, user, detail[1]!, detail[2]);
-    if (request.method !== 'POST' || pathname !== MRR_DECLINE_PATH) {
+    if (detail) return this.fetchStored(request, user, detail);
+    if (request.method !== 'POST' || pathname !== INVESTIGATIONS_PATH) {
       return Response.json(
         { status: 'not_found', error: 'Route not found.' },
         { status: 404 },
@@ -117,26 +104,7 @@ export class MrrDeclineApi {
       viewerFor(user),
       user.userId,
     );
-    if (result.status === 'invalid_request') {
-      return validatedResponse(
-        {
-          status: 'invalid_request',
-          warnings: [],
-          error: result.error ?? 'Invalid request.',
-        },
-        result.error?.includes('already been used') ? 409 : 400,
-      );
-    }
-
-    return validatedResponse(
-      {
-        status: result.status,
-        record: toApiRecord(result.record!),
-        warnings: [...result.warnings],
-        ...(result.error === undefined ? {} : { error: result.error }),
-      },
-      result.status === 'completed' ? 201 : 422,
-    );
+    return resultResponse(result);
   }
 
   private async login(request: Request): Promise<Response> {
@@ -190,12 +158,11 @@ export class MrrDeclineApi {
   private async fetchStored(
     request: Request,
     user: UserAccess,
-    investigationId: string,
-    evidenceId?: string,
+    path: RegExpExecArray,
   ): Promise<Response> {
-    const pathname = new URL(request.url).pathname;
+    const [, investigationId, evidenceId, action] = path;
     const found = await this.investigation.getInvestigation(
-      investigationId,
+      investigationId!,
       user.userId,
     );
     if (
@@ -211,121 +178,25 @@ export class MrrDeclineApi {
       )
     )
       return notFound();
-    const crossSource = pathname.endsWith('/cross-source-follow-ups');
-    const churnFollowUp = pathname.endsWith('/customer-churn-follow-ups');
-    const customerFollowUp = pathname.endsWith('/customer-follow-ups');
-    const countryFollowUp = pathname.endsWith('/country-follow-ups');
-    const followUp = pathname.endsWith('/follow-up-context');
-    if (
-      request.method !==
-      (followUp ||
-      countryFollowUp ||
-      customerFollowUp ||
-      churnFollowUp ||
-      crossSource
-        ? 'POST'
-        : 'GET')
-    )
-      return notFound();
-    if (countryFollowUp || customerFollowUp || churnFollowUp || crossSource) {
-      if (!request.headers.get('content-type')?.includes('application/json'))
-        return invalidResponse('Content-Type must be application/json.');
-      const body = await parseJson(request);
-      if (!body.ok) return invalidResponse(body.error);
-      const result = churnFollowUp
-        ? await this.investigation.startChurnFollowUp(
-            investigationId,
-            user.userId,
-            body.value,
-          )
-        : crossSource
-          ? await this.investigation.startCrossSourceFollowUp(
-              investigationId,
-              user.userId,
-              body.value,
-              viewerFor(user),
-            )
-          : customerFollowUp
-            ? await this.investigation.startCustomerFollowUp(
-                investigationId,
-                user.userId,
-                body.value,
-              )
-            : await this.investigation.startCountryFollowUp(
-                investigationId,
-                user.userId,
-                body.value,
-              );
-      if (result.status === 'not_found') return notFound();
-      if (result.status === 'completed' || result.status === 'blocked')
-        return Response.json(
-          (churnFollowUp
-            ? churnFollowUpResponseSchema
-            : crossSource
-              ? crossSourceResponseSchema
-              : customerFollowUp
-                ? customerFollowUpResponseSchema
-                : countryFollowUpResponseSchema
-          ).parse(result),
-          {
-            status: result.status === 'completed' ? 201 : 422,
-          },
-        );
-      return Response.json(countryFollowUpFailureSchema.parse(result), {
-        status:
-          result.status === 'conflict'
-            ? 409
-            : result.status === 'invalid_request'
-              ? 400
-              : 422,
-      });
-    }
+    const followUp = action === 'follow-ups';
+    if (request.method !== (followUp ? 'POST' : 'GET')) return notFound();
     if (followUp) {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
       const body = await parseJson(request);
       if (!body.ok) return invalidResponse(body.error);
-      const parsed = followUpContextRequestSchema.safeParse(body.value);
-      if (!parsed.success) return invalidResponse(parsed.error.message);
-      const context = await this.investigation.getFollowUpContext(
-        investigationId,
+      const result = await this.investigation.followUp(
+        investigationId!,
         user.userId,
-        parsed.data.month,
-        parsed.data.permittedCustomerIds,
+        body.value,
+        viewerFor(user),
       );
-      if (context.status === 'scope_mismatch')
-        return Response.json(
-          {
-            status: 'scope_mismatch',
-            error: 'Follow-up scope must match the original investigation.',
-          },
-          { status: 403 },
-        );
-      if (context.status !== 'ok') return notFound();
-      return Response.json({
-        status: 'ok',
-        record: toApiRecord(context.record!),
-      });
+      return result.status === 'not_found'
+        ? notFound()
+        : resultResponse(result);
     }
-    if (pathname === `/v1/investigations/${investigationId}/answer`) {
-      const result =
-        found.record.kind === 'mrr_cross_source'
-          ? readCrossSourceAnswer(found.record, found.evidence, found.parent)
-          : found.record.kind === 'customer_churn_follow_up'
-            ? synthesizeChurnFollowUpAnswer(found.record, found.evidence)
-            : found.record.kind === 'mrr_decline'
-              ? synthesizeMrrDeclineAnswer(found.record, found.evidence)
-              : found.record.kind === 'mrr_country_follow_up'
-                ? synthesizeCountryFollowUpAnswer(
-                    found.record,
-                    found.evidence,
-                    found.parent,
-                  )
-                : synthesizeCustomerFollowUpAnswer(
-                    found.record,
-                    found.evidence,
-                    found.parent,
-                  );
+    if (action === 'answer') {
+      const result = readAnswer(found);
       return Response.json(result, {
         status: result.status === 'ok' ? 200 : 422,
       });
@@ -413,41 +284,24 @@ function notFound(): Response {
 }
 
 function invalidResponse(error: string): Response {
-  return validatedResponse(
-    { status: 'invalid_request', warnings: [], error },
-    400,
-  );
+  return resultResponse({ status: 'invalid_request', error });
 }
 
-function toApiRecord(record: InvestigationRecord) {
-  return {
-    ...record,
-    permittedCustomerIds: [...record.permittedCustomerIds],
-    plan: {
-      ...record.plan,
-      steps: [...record.plan.steps] as [
-        'compare_mrr',
-        'get_mrr_movement',
-        'get_customer_mrr_movement',
-        'breakdown_mrr_by_plan',
-        'search_company_knowledge',
-      ],
-    },
-    evidenceIds: [...record.evidenceIds],
-    warnings: [...record.warnings],
-    driverCustomerIds: [...record.driverCustomerIds],
-  };
-}
+const RESULT_STATUS: Record<InvestigationResult['status'], number> = {
+  completed: 201,
+  blocked: 422,
+  invalid_request: 400,
+  unsupported: 422,
+  invalid_parent: 422,
+  conflict: 409,
+};
 
-function validatedResponse(
-  body: MrrDeclineApiResponse,
-  status: number,
-): Response {
-  const parsed = mrrDeclineResponseSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new Error(
-      `MRR-decline response contract violation: ${parsed.error.message}`,
-    );
-  }
-  return Response.json(parsed.data, { status });
+function resultResponse(result: InvestigationResult): Response {
+  const schema =
+    'record' in result
+      ? investigationResponseSchema
+      : investigationFailureSchema;
+  return Response.json(schema.parse(result), {
+    status: RESULT_STATUS[result.status],
+  });
 }

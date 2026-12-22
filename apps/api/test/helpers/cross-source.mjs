@@ -11,7 +11,7 @@ const snapshot = JSON.parse(
 );
 export async function send(api, path, body) {
   return api.fetch(
-    new Request(`http://test/v1/investigations/${path}`, {
+    new Request(`http://test/v1/investigations${path && `/${path}`}`, {
       method: body ? 'POST' : 'GET',
       headers: {
         'content-type': 'application/json',
@@ -38,14 +38,15 @@ export async function scenario(
     ),
   );
   const parent = await (
-    await send(api, 'mrr-decline', {
+    await send(api, '', {
       investigationId: 'parent',
       month: '2026-08-01',
       ...(scope ? { permittedCustomerIds: scope } : {}),
     })
   ).json();
   const child = await (
-    await send(api, 'parent/cross-source-follow-ups', {
+    await send(api, 'parent/follow-ups', {
+      kind: 'mrr_cross_source',
       investigationId: 'cross',
       question,
     })

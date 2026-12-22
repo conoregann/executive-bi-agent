@@ -40,7 +40,7 @@ const samples = [];
 for (let index = 0; index < warmup + runs; index += 1) {
   const investigationId = `synthetic_performance_${index}`;
   const startedAt = performance.now();
-  await read(201, `${base}/mrr-decline`, {
+  await read(201, base, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ investigationId, month: '2026-08-01' }),

@@ -9,8 +9,8 @@ account-health score, or causal conclusion is exposed.
 
 ## Request and scope
 
-`POST /v1/investigations/:id/cross-source-follow-ups` requires ownership of
-the parent and a new `investigationId`. Its strict `question` accepts:
+A [follow-up](api-mrr-decline-contract.md#follow-ups) of kind `mrr_cross_source`
+requires ownership of the parent and a new `investigationId`. Its strict `question` accepts:
 
 - `Investigate revenue losses across sources`
 - `Did those accounts have support escalations or declining usage?`

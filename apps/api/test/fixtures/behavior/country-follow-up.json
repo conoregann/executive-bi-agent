@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -69,13 +69,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "countries"
       }
     },
     "response": {
@@ -585,11 +585,12 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "mrr_country_follow_up",
         "investigationId": "by-question",
         "question": "Break that down by country"
       }
@@ -634,11 +635,12 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "mrr_country_follow_up",
         "investigationId": "unsupported",
         "question": "Break that down by region"
       }
@@ -656,13 +658,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "countries"
       }
     },
     "response": {
@@ -670,14 +672,15 @@
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "conflict"
+        "status": "conflict",
+        "error": "investigationId has already been used."
       }
     }
   },
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -748,13 +751,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/scoped/country-follow-ups",
+      "path": "/investigations/scoped/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "scoped-countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "scoped-countries"
       }
     },
     "response": {
@@ -1190,13 +1193,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/parent/country-follow-ups",
+      "path": "/investigations/parent/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "blocked-countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "blocked-countries"
       }
     },
     "response": {

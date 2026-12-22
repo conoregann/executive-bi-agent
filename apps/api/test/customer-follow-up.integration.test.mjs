@@ -10,7 +10,7 @@ import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 const admin = { role: 'admin', customerIds: [] };
 function request(path, body) {
-  return new Request(`http://api.test/v1/investigations/${path}`, {
+  return new Request(`http://api.test/v1/investigations${path && `/${path}`}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       'content-type': 'application/json',
@@ -26,7 +26,7 @@ async function setup(scope) {
   );
   const root = await (
     await api.fetch(
-      request('mrr-decline', {
+      request('', {
         investigationId: 'root',
         month: '2026-08-01',
         ...(scope ? { permittedCustomerIds: scope } : {}),
@@ -35,9 +35,9 @@ async function setup(scope) {
   ).json();
   const country = await (
     await api.fetch(
-      request('root/country-follow-ups', {
+      request('root/follow-ups', {
+        kind: 'mrr_country_follow_up',
         investigationId: 'country',
-        action: 'breakdown_mrr_by_country',
       }),
     )
   ).json();
@@ -46,7 +46,8 @@ async function setup(scope) {
 }
 async function child(api, id = 'accounts', selection = 'DE') {
   return api.fetch(
-    request('country/customer-follow-ups', {
+    request('country/follow-ups', {
+      kind: 'mrr_customer_follow_up',
       investigationId: id,
       country: selection,
     }),
@@ -98,7 +99,8 @@ test('synthetic country to customers reconciles and reads after restart without 
   assert.equal(
     (
       await api.fetch(
-        request('accounts/customer-follow-ups', {
+        request('accounts/follow-ups', {
+          kind: 'mrr_customer_follow_up',
           investigationId: 'recursive',
           country: 'DE',
         }),
@@ -111,23 +113,37 @@ test('synthetic scope, invalid country and overrides cannot reserve a child', as
   const { api, store } = await setup(['cust_acme']);
   for (const [path, body, status] of [
     [
-      'root/customer-follow-ups',
-      { investigationId: 'invalid', country: 'DE' },
+      'root/follow-ups',
+      {
+        kind: 'mrr_customer_follow_up',
+        investigationId: 'invalid',
+        country: 'DE',
+      },
       422,
     ],
     [
-      'country/customer-follow-ups',
-      { investigationId: 'invalid', country: 'XX' },
-      400,
-    ],
-    [
-      'country/customer-follow-ups',
-      { investigationId: 'invalid', country: 'DE', month: '2026-09-01' },
-      400,
-    ],
-    [
-      'country/customer-follow-ups',
+      'country/follow-ups',
       {
+        kind: 'mrr_customer_follow_up',
+        investigationId: 'invalid',
+        country: 'XX',
+      },
+      400,
+    ],
+    [
+      'country/follow-ups',
+      {
+        kind: 'mrr_customer_follow_up',
+        investigationId: 'invalid',
+        country: 'DE',
+        month: '2026-09-01',
+      },
+      400,
+    ],
+    [
+      'country/follow-ups',
+      {
+        kind: 'mrr_customer_follow_up',
         investigationId: 'invalid',
         country: 'DE',
         permittedCustomerIds: ['outside'],
@@ -272,10 +288,15 @@ test('synthetic customer tools run only after reservation; invalid parents and s
     admin,
     'synthetic_admin',
   );
-  await service.startCountryFollowUp('root', 'synthetic_admin', {
-    investigationId: 'country',
-    action: 'breakdown_mrr_by_country',
-  });
+  await service.followUp(
+    'root',
+    'synthetic_admin',
+    {
+      investigationId: 'country',
+      kind: 'mrr_country_follow_up',
+    },
+    admin,
+  );
   for (const [parent, userId, input] of [
     ['root', 'synthetic_admin', { investigationId: 'bad', country: 'DE' }],
     [
@@ -290,14 +311,24 @@ test('synthetic customer tools run only after reservation; invalid parents and s
       { investigationId: 'bad', country: 'DE', filters: {} },
     ],
   ]) {
-    await service.startCustomerFollowUp(parent, userId, input);
+    await service.followUp(
+      parent,
+      userId,
+      { kind: 'mrr_customer_follow_up', ...input },
+      admin,
+    );
     assert.equal(await store.get('bad'), undefined);
     assert.equal(calls, 0);
   }
-  const result = await service.startCustomerFollowUp(
+  const result = await service.followUp(
     'country',
     'synthetic_admin',
-    { investigationId: 'accounts', country: 'DE' },
+    {
+      kind: 'mrr_customer_follow_up',
+      investigationId: 'accounts',
+      country: 'DE',
+    },
+    admin,
   );
   assert.equal(result.status, 'completed');
   assert.equal(calls, 1);
@@ -309,10 +340,16 @@ test('synthetic customer tools run only after reservation; invalid parents and s
   };
   assert.equal(
     (
-      await service.startCustomerFollowUp('country', 'synthetic_admin', {
-        investigationId: 'bad',
-        country: 'DE',
-      })
+      await service.followUp(
+        'country',
+        'synthetic_admin',
+        {
+          kind: 'mrr_customer_follow_up',
+          investigationId: 'bad',
+          country: 'DE',
+        },
+        admin,
+      )
     ).status,
     'invalid_parent',
   );

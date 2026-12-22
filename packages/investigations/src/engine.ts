@@ -19,7 +19,10 @@ export type ToolResult<T> = {
   error?: string;
 };
 
-type FollowUpRecord = Extract<StoredRecord, { parentInvestigationId: string }>;
+export type FollowUpRecord = Extract<
+  StoredRecord,
+  { parentInvestigationId: string }
+>;
 
 /** A stored investigation, with the one its record names as its parent. */
 export type InvestigationSource = {
@@ -260,7 +263,10 @@ export class InvestigationEngine {
     run: () => Promise<InvestigationOutcome>,
   ) {
     if (!(await this.store.reserve(base.plan as Result['plan'], ownerId)))
-      return { status: 'conflict' as const };
+      return {
+        status: 'conflict' as const,
+        error: 'investigationId has already been used.',
+      };
     const outcome = await run();
     const record = recordOf(schema, base, outcome);
     deepFreeze(record);

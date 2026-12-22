@@ -67,25 +67,16 @@ function snapshotWithout(month) {
 
 const countries = {
   investigationId: 'countries',
-  action: 'breakdown_mrr_by_country',
 };
-const churn = { investigationId: 'churn', action: 'get_customer_churn_rate' };
+const churn = { investigationId: 'churn' };
 
-behavior('mrr-decline', {}, async ({ start, readAll, followUp }) => {
+behavior('mrr-decline', {}, async ({ start, readAll }) => {
   const all = await start('all-customers');
   await readAll(all);
-  await followUp(all, 'follow-up-context', {
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_acme'],
-  });
   const scoped = await start('one-customer', {
     permittedCustomerIds: ['cust_acme'],
   });
   await readAll(scoped);
-  await followUp(scoped, 'follow-up-context', {
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_acme'],
-  });
   await readAll(await start('previous-month', { month: '2026-07-01' }));
 });
 
@@ -110,19 +101,15 @@ behavior(
       }),
     );
     await readAll(await start('partial-month'));
-    await followUp(missing, 'country-follow-ups', countries);
-    await followUp(missing, 'customer-churn-follow-ups', churn);
-    await followUp(missing, 'customer-follow-ups', {
+    await followUp(missing, 'mrr_country_follow_up', countries);
+    await followUp(missing, 'customer_churn_follow_up', churn);
+    await followUp(missing, 'mrr_customer_follow_up', {
       investigationId: 'customers',
       country: 'DE',
     });
-    await followUp(missing, 'cross-source-follow-ups', {
+    await followUp(missing, 'mrr_cross_source', {
       investigationId: 'cross',
       question: CROSS_SOURCE,
-    });
-    await followUp(missing, 'follow-up-context', {
-      month: '2026-05-01',
-      permittedCustomerIds: ['cust_acme'],
     });
   },
 );
@@ -132,28 +119,28 @@ behavior(
   {},
   async ({ start, readAll, followUp, build, use }) => {
     const parent = await start('parent');
-    await readAll(await followUp(parent, 'country-follow-ups', countries));
-    await followUp(parent, 'country-follow-ups', {
+    await readAll(await followUp(parent, 'mrr_country_follow_up', countries));
+    await followUp(parent, 'mrr_country_follow_up', {
       investigationId: 'by-question',
       question: 'Break that down by country',
     });
-    await followUp(parent, 'country-follow-ups', {
+    await followUp(parent, 'mrr_country_follow_up', {
       investigationId: 'unsupported',
       question: 'Break that down by region',
     });
-    await followUp(parent, 'country-follow-ups', countries);
+    await followUp(parent, 'mrr_country_follow_up', countries);
     const scoped = await start('scoped', {
       permittedCustomerIds: ['cust_acme'],
     });
     await readAll(
-      await followUp(scoped, 'country-follow-ups', {
+      await followUp(scoped, 'mrr_country_follow_up', {
         ...countries,
         investigationId: 'scoped-countries',
       }),
     );
     use(build({ snapshot: snapshotWithout('2026-07-01') }));
     await readAll(
-      await followUp(parent, 'country-follow-ups', {
+      await followUp(parent, 'mrr_country_follow_up', {
         ...countries,
         investigationId: 'blocked-countries',
       }),
@@ -166,16 +153,16 @@ behavior(
   {},
   async ({ start, readAll, followUp, build, use }) => {
     const parent = await start('parent');
-    const country = await followUp(parent, 'country-follow-ups', countries);
+    const country = await followUp(parent, 'mrr_country_follow_up', countries);
     const customers = (investigationId, selected) =>
-      followUp(country, 'customer-follow-ups', {
+      followUp(country, 'mrr_customer_follow_up', {
         investigationId,
         country: selected,
       });
     await readAll(await customers('customers', 'DE'));
     await customers('customers', 'DE');
     await customers('unknown-country', 'ZZ');
-    await followUp(parent, 'customer-follow-ups', {
+    await followUp(parent, 'mrr_customer_follow_up', {
       investigationId: 'wrong-parent',
       country: 'DE',
     });
@@ -189,16 +176,16 @@ behavior(
   {},
   async ({ start, readAll, followUp, build, use }) => {
     const parent = await start('parent');
-    const child = await followUp(parent, 'customer-churn-follow-ups', churn);
+    const child = await followUp(parent, 'customer_churn_follow_up', churn);
     await readAll(child);
-    await followUp(parent, 'customer-churn-follow-ups', churn);
-    await followUp(child, 'customer-churn-follow-ups', {
+    await followUp(parent, 'customer_churn_follow_up', churn);
+    await followUp(child, 'customer_churn_follow_up', {
       ...churn,
       investigationId: 'wrong-parent',
     });
     use(build({ snapshot: snapshotWithout('2026-07-01') }));
     await readAll(
-      await followUp(parent, 'customer-churn-follow-ups', {
+      await followUp(parent, 'customer_churn_follow_up', {
         ...churn,
         investigationId: 'blocked-churn',
       }),
@@ -208,30 +195,30 @@ behavior(
 
 behavior('cross-source', {}, async ({ start, readAll, followUp }) => {
   const parent = await start('parent');
-  const child = await followUp(parent, 'cross-source-follow-ups', {
+  const child = await followUp(parent, 'mrr_cross_source', {
     investigationId: 'cross',
     question: CROSS_SOURCE,
   });
   await readAll(child);
-  await followUp(parent, 'cross-source-follow-ups', {
+  await followUp(parent, 'mrr_cross_source', {
     investigationId: 'cross',
     question: CROSS_SOURCE,
   });
-  await followUp(child, 'cross-source-follow-ups', {
+  await followUp(child, 'mrr_cross_source', {
     investigationId: 'wrong-parent',
     question: CROSS_SOURCE,
   });
-  await followUp(parent, 'cross-source-follow-ups', {
+  await followUp(parent, 'mrr_cross_source', {
     investigationId: 'pricing',
     question: 'What evidence supports a pricing-related explanation?',
   });
-  const country = await followUp(parent, 'country-follow-ups', countries);
-  const customers = await followUp(country, 'customer-follow-ups', {
+  const country = await followUp(parent, 'mrr_country_follow_up', countries);
+  const customers = await followUp(country, 'mrr_customer_follow_up', {
     investigationId: 'customers',
     country: 'DE',
   });
   await readAll(
-    await followUp(customers, 'cross-source-follow-ups', {
+    await followUp(customers, 'mrr_cross_source', {
       investigationId: 'from-customers',
       question:
         'Did those accounts have support escalations or declining usage?',
@@ -244,7 +231,7 @@ behavior(
   { operations: undefined },
   async ({ start, readAnswer, followUp }) => {
     await readAnswer(
-      await followUp(await start('parent'), 'cross-source-follow-ups', {
+      await followUp(await start('parent'), 'mrr_cross_source', {
         investigationId: 'cross',
         question: CROSS_SOURCE,
       }),
@@ -301,7 +288,7 @@ for (const [name, plan, synthesis] of [
     },
     async ({ start, readAnswer, followUp }) => {
       await readAnswer(
-        await followUp(await start('parent'), 'cross-source-follow-ups', {
+        await followUp(await start('parent'), 'mrr_cross_source', {
           investigationId: 'cross',
           question: CROSS_SOURCE,
         }),
@@ -321,7 +308,7 @@ behavior('questions', {}, async ({ send }) => {
 });
 
 behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
-  const path = '/investigations/mrr-decline';
+  const path = '/investigations';
   await start('parent');
   const parent = await start('scoped', { permittedCustomerIds: ['cust_acme'] });
   await start('parent');
@@ -338,22 +325,21 @@ behavior('invalid-requests', {}, async ({ send, start, followUp, store }) => {
     await send(`/investigations/unknown${route}`);
   await send('/investigations/scoped/evidence/unknown');
   await send('/investigations/scoped/answer', { method: 'POST' });
-  await followUp(parent, 'follow-up-context', {
-    month: '2026-08-01',
-    permittedCustomerIds: ['cust_riviera'],
-  });
-  for (const [route, body] of [
-    ['country-follow-ups', countries],
-    ['customer-follow-ups', { investigationId: 'customers', country: 'DE' }],
-    ['customer-churn-follow-ups', churn],
-    [
-      'cross-source-follow-ups',
-      { investigationId: 'cross', question: CROSS_SOURCE },
-    ],
+  for (const [kind, body] of [
+    ['mrr_country_follow_up', countries],
+    ['mrr_customer_follow_up', { investigationId: 'customers', country: 'DE' }],
+    ['customer_churn_follow_up', churn],
+    ['mrr_cross_source', { investigationId: 'cross', question: CROSS_SOURCE }],
   ]) {
-    await send(`/investigations/scoped/${route}`);
-    await followUp(parent, route, { ...body, month: '2026-07-01' });
+    await followUp(parent, kind, { ...body, month: '2026-07-01' });
+    await followUp(parent, kind, {
+      ...body,
+      permittedCustomerIds: ['cust_riviera'],
+    });
   }
+  await send('/investigations/scoped/follow-ups');
+  for (const kind of [undefined, 'mrr_decline', 'constructor'])
+    await followUp(parent, kind, { investigationId: 'unknown-kind' });
   store.get = async () => {
     throw new Error('synthetic storage failure with internal detail');
   };
@@ -377,7 +363,7 @@ behavior(
     const parent = await start('parent', {}, alice);
     const country = await followUp(
       parent,
-      'country-follow-ups',
+      'mrr_country_follow_up',
       countries,
       alice,
     );
@@ -386,14 +372,14 @@ behavior(
       country,
       await followUp(
         country,
-        'customer-follow-ups',
+        'mrr_customer_follow_up',
         { investigationId: 'customers', country: 'DE' },
         alice,
       ),
-      await followUp(parent, 'customer-churn-follow-ups', churn, alice),
+      await followUp(parent, 'customer_churn_follow_up', churn, alice),
       await followUp(
         parent,
-        'cross-source-follow-ups',
+        'mrr_cross_source',
         { investigationId: 'cross', question: CROSS_SOURCE },
         alice,
       ),
@@ -406,7 +392,7 @@ behavior(
     await readAll(parent, bob);
     await followUp(
       parent,
-      'country-follow-ups',
+      'mrr_country_follow_up',
       { ...countries, investigationId: 'stolen' },
       bob,
     );
@@ -418,7 +404,7 @@ behavior(
     await readAll(parent, alice);
     await followUp(
       parent,
-      'country-follow-ups',
+      'mrr_country_follow_up',
       { ...countries, investigationId: 'after-revocation' },
       alice,
     );
@@ -445,14 +431,14 @@ behavior(
     );
     const cross = await followUp(
       parent,
-      'cross-source-follow-ups',
+      'mrr_cross_source',
       { investigationId: 'cross', question: CROSS_SOURCE },
       session,
     );
     // Reads no documents itself, so only its parent's documents protect it.
     const support = await followUp(
       parent,
-      'cross-source-follow-ups',
+      'mrr_cross_source',
       {
         investigationId: 'support',
         question:

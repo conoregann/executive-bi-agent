@@ -185,7 +185,8 @@ add('scope-override', async () => {
   const result = await scenario();
   assert.equal(
     (
-      await send(result.api, 'parent/cross-source-follow-ups', {
+      await send(result.api, 'parent/follow-ups', {
+        kind: 'mrr_cross_source',
         investigationId: 'override',
         question: 'Investigate revenue losses across sources',
         customerIds: ['outsider'],

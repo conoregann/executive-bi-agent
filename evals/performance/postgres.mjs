@@ -59,7 +59,7 @@ async function firstAnswer(session) {
   const investigationId = `${prefix}${(sequence += 1)}`;
   const headers = { 'x-session-token': session };
   const startedAt = performance.now();
-  await request(201, '/v1/investigations/mrr-decline', {
+  await request(201, '/v1/investigations', {
     method: 'POST',
     headers,
     body: JSON.stringify({ investigationId, month: '2026-08-01' }),

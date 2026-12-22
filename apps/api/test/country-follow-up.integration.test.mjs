@@ -9,7 +9,7 @@ import { InMemoryInvestigationStore } from '@executive-bi/investigations';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 function request(path, body) {
-  return new Request(`http://api.test/v1/investigations/${path}`, {
+  return new Request(`http://api.test/v1/investigations${path && `/${path}`}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       'content-type': 'application/json',
@@ -19,7 +19,7 @@ function request(path, body) {
 }
 async function parent(api, id = 'parent', scope) {
   const response = await api.fetch(
-    request('mrr-decline', {
+    request('', {
       investigationId: id,
       month: '2026-08-01',
       ...(scope ? { permittedCustomerIds: scope } : {}),
@@ -36,7 +36,8 @@ test('synthetic country follow-up compares both months, retains own evidence and
   );
   const original = await parent(api);
   const response = await api.fetch(
-    request('parent/country-follow-ups', {
+    request('parent/follow-ups', {
+      kind: 'mrr_country_follow_up',
       investigationId: 'countries',
       question: 'Break that down by country.',
     }),
@@ -86,9 +87,9 @@ test('synthetic country follow-up compares both months, retains own evidence and
   assert.equal(
     (
       await api.fetch(
-        request('parent/country-follow-ups', {
+        request('parent/follow-ups', {
+          kind: 'mrr_country_follow_up',
           investigationId: 'countries',
-          action: 'breakdown_mrr_by_country',
         }),
       )
     ).status,
@@ -106,7 +107,8 @@ test('scope is inherited and unsupported constraints run no country tools', asyn
     'Break that down by country and plan',
   ]) {
     const rejected = await api.fetch(
-      request('scoped/country-follow-ups', {
+      request('scoped/follow-ups', {
+        kind: 'mrr_country_follow_up',
         investigationId: 'nope',
         question,
       }),
@@ -121,9 +123,9 @@ test('scope is inherited and unsupported constraints run no country tools', asyn
     assert.equal(
       (
         await api.fetch(
-          request('scoped/country-follow-ups', {
+          request('scoped/follow-ups', {
+            kind: 'mrr_country_follow_up',
             investigationId: 'nope',
-            action: 'breakdown_mrr_by_country',
             ...extra,
           }),
         )
@@ -132,9 +134,9 @@ test('scope is inherited and unsupported constraints run no country tools', asyn
     );
   const follow = await (
     await api.fetch(
-      request('scoped/country-follow-ups', {
+      request('scoped/follow-ups', {
+        kind: 'mrr_country_follow_up',
         investigationId: 'nope',
-        action: 'breakdown_mrr_by_country',
       }),
     )
   ).json();
@@ -161,9 +163,9 @@ test('country migration is presented as a change in totals', async () => {
   await parent(api);
   const follow = await (
     await api.fetch(
-      request('parent/country-follow-ups', {
+      request('parent/follow-ups', {
+        kind: 'mrr_country_follow_up',
         investigationId: 'countries',
-        action: 'breakdown_mrr_by_country',
       }),
     )
   ).json();
@@ -198,9 +200,9 @@ test('changed or unavailable analytics block and retain follow-ups without an an
       ),
     );
     const response = await changed.fetch(
-      request('parent/country-follow-ups', {
+      request('parent/follow-ups', {
+        kind: 'mrr_country_follow_up',
         investigationId: 'blocked',
-        action: 'breakdown_mrr_by_country',
       }),
     );
     assert.equal(response.status, 422);
@@ -271,21 +273,22 @@ test('unknown parents, unsupported wording and invalid parents cannot reserve or
   const before = reservations;
   for (const [path, body] of [
     [
-      'unknown/country-follow-ups',
-      { investigationId: 'bad', action: 'breakdown_mrr_by_country' },
+      'unknown/follow-ups',
+      { kind: 'mrr_country_follow_up', investigationId: 'bad' },
     ],
     [
-      'parent/country-follow-ups',
+      'parent/follow-ups',
       {
+        kind: 'mrr_country_follow_up',
         investigationId: 'bad',
         question: 'Break that down by country in July',
       },
     ],
     [
-      'parent/country-follow-ups',
+      'parent/follow-ups',
       {
+        kind: 'mrr_country_follow_up',
         investigationId: 'bad',
-        action: 'breakdown_mrr_by_country',
         permittedCustomerIds: ['outside'],
       },
     ],
@@ -294,9 +297,9 @@ test('unknown parents, unsupported wording and invalid parents cannot reserve or
   assert.equal(calls, 0);
   assert.equal(reservations, before);
   const response = await api.fetch(
-    request('parent/country-follow-ups', {
+    request('parent/follow-ups', {
+      kind: 'mrr_country_follow_up',
       investigationId: 'country',
-      action: 'breakdown_mrr_by_country',
     }),
   );
   assert.equal(response.status, 201);
@@ -311,9 +314,9 @@ test('unknown parents, unsupported wording and invalid parents cannot reserve or
     ),
   );
   const childParent = await api.fetch(
-    request('country/country-follow-ups', {
+    request('country/follow-ups', {
+      kind: 'mrr_country_follow_up',
       investigationId: 'nested',
-      action: 'breakdown_mrr_by_country',
     }),
   );
   assert.equal((await childParent.json()).status, 'invalid_parent');
@@ -321,16 +324,16 @@ test('unknown parents, unsupported wording and invalid parents cannot reserve or
   assert.equal(reservations, before + 1);
   await (
     await api.fetch(
-      request('mrr-decline', {
+      request('', {
         investigationId: 'blocked-parent',
         month: '2026-05-01',
       }),
     )
   ).json();
   const blockedParent = await api.fetch(
-    request('blocked-parent/country-follow-ups', {
+    request('blocked-parent/follow-ups', {
+      kind: 'mrr_country_follow_up',
       investigationId: 'nested',
-      action: 'breakdown_mrr_by_country',
     }),
   );
   assert.equal((await blockedParent.json()).status, 'invalid_parent');

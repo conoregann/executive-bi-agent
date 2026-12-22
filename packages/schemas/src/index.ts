@@ -105,44 +105,7 @@ export const investigationEvidenceSchema = z
 /** The one evidence shape, from the tool that produces it to the answer. */
 export type InvestigationEvidence = z.infer<typeof investigationEvidenceSchema>;
 
-export const followUpContextRequestSchema = z
-  .object({
-    month: calendarMonth,
-    permittedCustomerIds: z
-      .array(z.string().trim().min(1))
-      .max(50)
-      .refine(
-        (ids) => new Set(ids).size === ids.length,
-        'Customer IDs must be unique.',
-      )
-      .default([]),
-  })
-  .strict();
-
-const completedOrBlockedResponseSchema = z
-  .object({
-    status: z.enum(['completed', 'blocked']),
-    record: mrrDeclineRecordSchema,
-    warnings: z.array(z.string().min(1)),
-    error: z.string().min(1).optional(),
-  })
-  .strict();
-
-const invalidRequestResponseSchema = z
-  .object({
-    status: z.literal('invalid_request'),
-    warnings: z.array(z.string().min(1)),
-    error: z.string().min(1),
-  })
-  .strict();
-
-export const mrrDeclineResponseSchema = z.union([
-  completedOrBlockedResponseSchema,
-  invalidRequestResponseSchema,
-]);
-
 export type MrrDeclineApiRequest = z.infer<typeof mrrDeclineRequestSchema>;
-export type MrrDeclineApiResponse = z.infer<typeof mrrDeclineResponseSchema>;
 
 const answerClaimSchema = z
   .object({
@@ -329,20 +292,17 @@ export const resolveQuestionResponseSchema = z.discriminatedUnion('status', [
 
 export const countryFollowUpRequestSchema = z
   .object({
+    kind: z.literal('mrr_country_follow_up'),
     investigationId: opaqueIdentifier,
-    action: z.literal('breakdown_mrr_by_country').optional(),
+    /** Optional wording, which must ask for nothing beyond this follow-up. */
     question: z.string().trim().min(1).max(1000).optional(),
   })
-  .strict()
-  .refine(
-    (value) => (value.action !== undefined) !== (value.question !== undefined),
-    'Provide exactly one action or question.',
-  );
+  .strict();
 
 export const churnFollowUpRequestSchema = z
   .object({
+    kind: z.literal('customer_churn_follow_up'),
     investigationId: opaqueIdentifier,
-    action: z.literal('get_customer_churn_rate'),
   })
   .strict();
 export const customerChurnRateSchema = z
@@ -401,13 +361,6 @@ export const churnFollowUpAnswerSchema = z
       z.string().min(1),
     ]),
     evidence: z.array(investigationEvidenceSchema).length(3),
-    warnings: z.array(z.string().min(1)),
-  })
-  .strict();
-export const churnFollowUpResponseSchema = z
-  .object({
-    status: z.enum(['completed', 'blocked']),
-    record: churnFollowUpRecordSchema,
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -532,31 +485,13 @@ export const countryFollowUpAnswerSchema = z
       ) && new Set(value.sourceEvidenceIds).size === 3,
     'Country values require inspectable query and calculation evidence.',
   );
-export const countryFollowUpResponseSchema = z
-  .object({
-    status: z.enum(['completed', 'blocked']),
-    record: countryFollowUpRecordSchema,
-    warnings: z.array(z.string().min(1)),
-  })
-  .strict();
-export const countryFollowUpFailureSchema = z
-  .object({
-    status: z.enum([
-      'invalid_request',
-      'unsupported',
-      'invalid_parent',
-      'conflict',
-    ]),
-    error: z.string().min(1).optional(),
-  })
-  .strict();
-
 export type CountryFollowUpRecord = z.infer<typeof countryFollowUpRecordSchema>;
 export type CountryFollowUpAnswer = z.infer<typeof countryFollowUpAnswerSchema>;
 export type CountryFollowUpPlan = z.infer<typeof countryFollowUpPlanSchema>;
 
 export const customerFollowUpRequestSchema = z
   .object({
+    kind: z.literal('mrr_customer_follow_up'),
     investigationId: opaqueIdentifier,
     country: z
       .string()
@@ -706,9 +641,6 @@ export const customerFollowUpAnswerSchema = z
       ),
     'Contributions require query and calculation citations.',
   );
-export const customerFollowUpResponseSchema = countryFollowUpResponseSchema
-  .extend({ record: customerFollowUpRecordSchema })
-  .strict();
 export type CustomerFollowUpRecord = z.infer<
   typeof customerFollowUpRecordSchema
 >;
@@ -777,6 +709,7 @@ export type OperationalSource = z.infer<typeof operationalSourceSchema>;
 
 export const crossSourceRequestSchema = z
   .object({
+    kind: z.literal('mrr_cross_source'),
     investigationId: opaqueIdentifier,
     question: z.enum([
       'Investigate revenue losses across sources',
@@ -836,14 +769,6 @@ export const crossSourceRecordSchema = z
   .strict();
 export type CrossSourceRecord = z.infer<typeof crossSourceRecordSchema>;
 export type CrossSourcePlan = z.infer<typeof crossSourcePlanSchema>;
-export const crossSourceResponseSchema = z
-  .object({
-    status: z.enum(['completed', 'blocked']),
-    record: crossSourceRecordSchema,
-    warnings: z.array(z.string()),
-  })
-  .strict();
-
 export const storedInvestigationRecordSchema = z.union([
   mrrDeclineRecordSchema,
   churnFollowUpRecordSchema,
@@ -851,6 +776,30 @@ export const storedInvestigationRecordSchema = z.union([
   customerFollowUpRecordSchema,
   crossSourceRecordSchema,
 ]);
+
+/** Every investigation that ran, whether it was started or followed up. */
+export const investigationResponseSchema = z
+  .object({
+    status: z.enum(['completed', 'blocked']),
+    record: storedInvestigationRecordSchema,
+    warnings: z.array(z.string().min(1)),
+    error: z.string().min(1).optional(),
+  })
+  .strict();
+export type InvestigationResponse = z.infer<typeof investigationResponseSchema>;
+
+/** Every request that was refused before anything ran. */
+export const investigationFailureSchema = z
+  .object({
+    status: z.enum([
+      'invalid_request',
+      'unsupported',
+      'invalid_parent',
+      'conflict',
+    ]),
+    error: z.string().min(1).optional(),
+  })
+  .strict();
 
 export const crossSourceAnswerSchema = z
   .object({

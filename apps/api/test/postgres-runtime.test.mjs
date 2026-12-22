@@ -25,7 +25,7 @@ test('analytics failure returns a safe HTTP failure without fixture fallback', a
   await once(server, 'listening');
   try {
     const response = await fetch(
-      `http://127.0.0.1:${server.address().port}/v1/investigations/mrr-decline`,
+      `http://127.0.0.1:${server.address().port}/v1/investigations`,
       {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

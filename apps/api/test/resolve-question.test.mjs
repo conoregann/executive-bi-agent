@@ -72,7 +72,7 @@ test('HTTP resolution validates input, never creates a record, and feeds the cit
   assert.equal(resolved.status, 'resolved');
   assert.equal(resolved.accessToken, undefined);
   const response = await api.fetch(
-    new Request('http://api.test/v1/investigations/mrr-decline', {
+    new Request('http://api.test/v1/investigations', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

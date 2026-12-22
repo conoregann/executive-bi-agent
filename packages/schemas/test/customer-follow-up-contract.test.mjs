@@ -8,6 +8,7 @@ test('synthetic customer drill-down boundary accepts explicit country only and r
   for (const country of ['DE', null])
     assert.equal(
       customerFollowUpRequestSchema.safeParse({
+        kind: 'mrr_customer_follow_up',
         investigationId: 'accounts',
         country,
       }).success,
@@ -22,6 +23,7 @@ test('synthetic customer drill-down boundary accepts explicit country only and r
   ])
     assert.equal(
       customerFollowUpRequestSchema.safeParse({
+        kind: 'mrr_customer_follow_up',
         investigationId: 'accounts',
         country: 'DE',
         ...extra,
@@ -29,8 +31,10 @@ test('synthetic customer drill-down boundary accepts explicit country only and r
       false,
     );
   assert.equal(
-    customerFollowUpRequestSchema.safeParse({ investigationId: 'accounts' })
-      .success,
+    customerFollowUpRequestSchema.safeParse({
+      kind: 'mrr_customer_follow_up',
+      investigationId: 'accounts',
+    }).success,
     false,
   );
 });

@@ -20,7 +20,7 @@ customer access is resolved from the authenticated user.
 
 ## Start an investigation
 
-`POST /v1/investigations/mrr-decline` requires `application/json` and accepts:
+`POST /v1/investigations` requires `application/json` and accepts:
 
 ```json
 {
@@ -35,103 +35,74 @@ calendar value, and `permittedCustomerIds` is optional but must contain 1–50
 unique IDs when provided. These are requested filters, not access grants. The server intersects them with the active user scope and rejects out-of-scope IDs. Unknown fields are rejected before the investigation
 runs. See the [user access contract](user-access-contract.md).
 
-Successful responses return the immutable investigation record, its ordered
-five-step plan, evidence IDs, drivers, and warnings. A completed investigation
-returns `201`; an evidence-blocked investigation returns `422`; invalid input
-returns a contract-valid `400`; and a reused investigation ID returns `409`.
+The record holds the ordered five-step plan, evidence IDs, drivers, and warnings.
+See [responses](#responses) for each outcome.
 
 ## Read an investigation
 
 All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes
 serve only the investigation's [owner](user-access-contract.md#investigation-ownership):
 
-- `GET /v1/investigations/:investigationId` returns the terminal record.
+- `GET /v1/investigations/:investigationId` returns the terminal record,
+  including the month and customer scope that follow-ups inherit.
 - `GET /v1/investigations/:investigationId/answer` returns the cited executive
   answer for completed investigations, or `422` when required evidence is
   insufficient. See the [answer contract](investigation-answer-contract.md).
 - `GET /v1/investigations/:investigationId/evidence/:evidenceId` returns one
   source-backed evidence item, including scope, freshness, integrity and
   supporting values or excerpt.
-- `POST /v1/investigations/:investigationId/follow-up-context` accepts JSON
-  `{ "month": "2026-08-01", "permittedCustomerIds": ["cust_acme"] }` and
-  returns the completed record only when month and customer scope exactly
-  match the stored request. It does not run tools.
 
 ## Follow-ups
 
-### Customer churn
+`POST /v1/investigations/:investigationId/follow-ups` continues a completed
+investigation. The body names the `kind` of follow-up and a new
+`investigationId`, plus only the fields that kind defines:
 
-`POST /v1/investigations/:investigationId/customer-churn-follow-ups` accepts
-exactly `{ "investigationId": "august-churn", "action": "get_customer_churn_rate" }`
-for a completed MRR-decline parent. Month and customer scope
-are inherited and cannot be overridden. Unknown fields return `400`; invalid
-parents return `422`; reused child IDs return `409`. Success returns `201`
-with a retained child record. Missing or invalid metric
-evidence returns a retained `422 blocked` child. The child's record, answer,
-and evidence use the existing authenticated GET routes. A completed answer
-includes churned and starting customer counts, nullable rate, two query IDs,
-and linked calculation evidence; retained reads validate it without analytics.
-
-### Country comparison
-
-`POST /v1/investigations/:investigationId/country-follow-ups` continues a
-completed MRR-decline parent and accepts exactly one input
-mode, plus a new opaque child `investigationId`:
+| `kind`                     | Parent                             | Other fields                                    | Contract                                               |
+| -------------------------- | ---------------------------------- | ----------------------------------------------- | ------------------------------------------------------ |
+| `customer_churn_follow_up` | MRR decline                        | None                                            | [Customer churn](customer-churn-follow-up-contract.md) |
+| `mrr_country_follow_up`    | MRR decline                        | Optional `question`                             | [Investigation](investigation-contract.md)             |
+| `mrr_customer_follow_up`   | Country comparison                 | `country`: a retained row, `null` if unassigned | [Investigation](investigation-contract.md)             |
+| `mrr_cross_source`         | MRR decline or customer drill-down | `question`                                      | [Cross-source](cross-source-investigation-contract.md) |
 
 ```json
 {
-  "investigationId": "august-countries",
-  "action": "breakdown_mrr_by_country"
+  "kind": "mrr_customer_follow_up",
+  "investigationId": "august-accounts",
+  "country": "DE"
 }
 ```
 
-Alternatively, provide `question: "Break that down by country"` instead of
-`action`. Matching is case-insensitive, trims outer whitespace and permits one
-terminal period, exclamation mark or question mark. Unmatched wording returns
-`422 unsupported`; no constraints are discarded. Unknown fields or both/neither
-input modes return `400 invalid_request`. No caller-provided month or scope is
-accepted. Authentication failures use the existing `401`/`404` outcomes.
-Non-completed parents, child parents or insufficient parent evidence return
-`422 invalid_parent`. Reused child IDs return `409 conflict`.
+The month and customer scope come from the parent. A request that states either,
+or any other unknown field, returns `400` before anything runs. The optional
+country `question` must match the
+[supported wording](../discovery/question-contract.md); anything else returns
+`422 unsupported`, so no constraint is silently dropped.
 
-Success returns `201 completed`, or `422 blocked`, with `record`
-and `warnings`, validated by `countryFollowUpResponseSchema`. The child record
-includes `parentInvestigationId`, kind `mrr_country_follow_up`, inherited scope,
-its two-step plan, evidence IDs, warnings and terminal state. Existing record,
-answer and evidence GET routes serve the child. Records use the existing JSON persistence table; no
-migration is required.
+The child is an investigation of its own, stored with
+`parentInvestigationId`, and uses the same read routes. Those reads validate
+retained evidence without analytics, including after a restart.
 
-### Customer drill-down
+## Responses
 
-`POST /v1/investigations/:id/customer-follow-ups` requires a completed country
-comparison and a strict JSON body
-`{ "investigationId": "opaque-child-id", "country": "DE" }`. `country: null`
-selects an existing unassigned row. Dates, scope, filters and question text are
-not accepted. Only country comparisons can parent this one additional level.
+Starting and following up return the same shapes:
 
-Responses are `201 completed` or `422 blocked`, with a retained
-`customerFollowUpRecordSchema` and warnings. A blocked
-child has no answer. Invalid bodies or unknown countries return `400`;
-unsupported parent kinds/states return `422 invalid_parent`; reused child IDs
-return `409 conflict`. A missing session returns `401`, and unknown IDs or
-another user's investigation return `404`, before reservation or execution.
+| Status            | HTTP  | Body                                                        |
+| ----------------- | ----- | ----------------------------------------------------------- |
+| `completed`       | `201` | `record` and `warnings`                                     |
+| `blocked`         | `422` | `record` and `warnings`; the record is kept, with no answer |
+| `invalid_request` | `400` | `error`                                                     |
+| `unsupported`     | `422` | `error`                                                     |
+| `invalid_parent`  | `422` | Nothing else; the parent is the wrong kind or not completed |
+| `conflict`        | `409` | `error`; the investigation ID is already used               |
 
-The existing authenticated record, answer and evidence routes support customer
-children. Answers validate the retained country snapshot and the new customer
-queries/calculation, including exact totals and customer scope. Invalid evidence
-returns `422 answer_unavailable`. Reads require only app persistence, including
-after restart. Storage uses the existing JSON record/evidence columns; no SQL
-schema migration is needed, and existing records remain readable.
-
-### Cross-source context
-
-See the [cross-source contract](cross-source-investigation-contract.md).
+Only `completed` and `blocked` store anything. Ownership is checked before the
+body, so another user's investigation returns `404` whatever is sent.
 
 ## Errors and limits
 
 Missing or expired sessions return `401`; unknown IDs, missing evidence, and
-another user's investigations return indistinguishable `404` responses. Scope
-mismatch returns `403` only to the owner. JSON request bodies are limited to 16 KiB.
+another user's investigations return indistinguishable `404` responses. JSON request bodies are limited to 16 KiB.
 
 A request whose URL, host, method, or headers cannot be parsed returns `400`
 before routing or authentication. Losing an idle database connection does not

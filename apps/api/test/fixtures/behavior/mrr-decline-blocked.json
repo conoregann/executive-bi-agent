@@ -2,7 +2,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -147,7 +147,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -292,7 +292,7 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/mrr-decline",
+      "path": "/investigations",
       "headers": {
         "content-type": "application/json"
       },
@@ -437,13 +437,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/no-data/country-follow-ups",
+      "path": "/investigations/no-data/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
+        "kind": "mrr_country_follow_up",
+        "investigationId": "countries"
       }
     },
     "response": {
@@ -458,13 +458,13 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/no-data/customer-churn-follow-ups",
+      "path": "/investigations/no-data/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
-        "investigationId": "churn",
-        "action": "get_customer_churn_rate"
+        "kind": "customer_churn_follow_up",
+        "investigationId": "churn"
       }
     },
     "response": {
@@ -479,11 +479,12 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/no-data/customer-follow-ups",
+      "path": "/investigations/no-data/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "mrr_customer_follow_up",
         "investigationId": "customers",
         "country": "DE"
       }
@@ -500,11 +501,12 @@
   {
     "request": {
       "method": "POST",
-      "path": "/investigations/no-data/cross-source-follow-ups",
+      "path": "/investigations/no-data/follow-ups",
       "headers": {
         "content-type": "application/json"
       },
       "body": {
+        "kind": "mrr_cross_source",
         "investigationId": "cross",
         "question": "Investigate revenue losses across sources"
       }
@@ -515,30 +517,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_parent"
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/no-data/follow-up-context",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "month": "2026-05-01",
-        "permittedCustomerIds": [
-          "cust_acme"
-        ]
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
       }
     }
   }

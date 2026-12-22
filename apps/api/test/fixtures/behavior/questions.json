@@ -108,7 +108,6 @@
       "cacheControl": "no-store",
       "body": {
         "status": "invalid_request",
-        "warnings": [],
         "error": "[\n  {\n    \"code\": \"too_small\",\n    \"minimum\": 1,\n    \"type\": \"string\",\n    \"inclusive\": true,\n    \"exact\": false,\n    \"message\": \"String must contain at least 1 character(s)\",\n    \"path\": [\n      \"question\"\n    ]\n  }\n]"
       }
     }

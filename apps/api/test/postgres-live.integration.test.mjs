@@ -58,7 +58,7 @@ test(
         ),
       );
       const response = await first.fetch(
-        new Request('http://api.test/v1/investigations/mrr-decline', {
+        new Request('http://api.test/v1/investigations', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
@@ -73,7 +73,7 @@ test(
         await createSyntheticMrrDeclineApi(new MemoryAccess()),
       );
       const fixtureResponse = await fixture.fetch(
-        new Request('http://api.test/v1/investigations/mrr-decline', {
+        new Request('http://api.test/v1/investigations', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
@@ -162,7 +162,7 @@ test(
     const parentId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const childId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const request = (id, body) =>
-      new Request(`http://api.test/v1/investigations/${id}`, {
+      new Request(`http://api.test/v1/investigations${id && `/${id}`}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
@@ -179,7 +179,7 @@ test(
         ),
       );
       const created = await first.fetch(
-        request('mrr-decline', {
+        request('', {
           investigationId: parentId,
           month: '2026-08-01',
           permittedCustomerIds: ['cust_acme'],
@@ -188,9 +188,9 @@ test(
       assert.equal(created.status, 201);
       const parent = await created.json();
       const followResponse = await first.fetch(
-        request(`${parentId}/country-follow-ups`, {
+        request(`${parentId}/follow-ups`, {
+          kind: 'mrr_country_follow_up',
           investigationId: childId,
-          action: 'breakdown_mrr_by_country',
         }),
       );
       assert.equal(followResponse.status, 201);
@@ -242,7 +242,7 @@ test(
     const countryId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const childId = `synthetic_${randomUUID().replaceAll('-', '')}`;
     const request = (id, body) =>
-      new Request(`http://api.test/v1/investigations/${id}`, {
+      new Request(`http://api.test/v1/investigations${id && `/${id}`}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
@@ -259,7 +259,7 @@ test(
         ),
       );
       const created = await first.fetch(
-        request('mrr-decline', {
+        request('', {
           investigationId: parentId,
           month: '2026-08-01',
           permittedCustomerIds: ['cust_acme'],
@@ -268,14 +268,15 @@ test(
       assert.equal(created.status, 201);
       const parent = await created.json();
       const followResponse = await first.fetch(
-        request(`${parentId}/country-follow-ups`, {
+        request(`${parentId}/follow-ups`, {
+          kind: 'mrr_country_follow_up',
           investigationId: countryId,
-          action: 'breakdown_mrr_by_country',
         }),
       );
       assert.equal(followResponse.status, 201);
       const accounts = await first.fetch(
-        request(`${countryId}/customer-follow-ups`, {
+        request(`${countryId}/follow-ups`, {
+          kind: 'mrr_customer_follow_up',
           investigationId: childId,
           country: 'DE',
         }),
@@ -328,7 +329,7 @@ test(
     const id = `test_cross_${randomUUID().replaceAll('-', '')}`,
       childId = `${id}_child`;
     const request = (path, body) =>
-      new Request(`http://api.test/v1/investigations/${path}`, {
+      new Request(`http://api.test/v1/investigations${path && `/${path}`}`, {
         method: body ? 'POST' : 'GET',
         headers: {
           'content-type': 'application/json',
@@ -346,7 +347,7 @@ test(
       );
       await (
         await api.fetch(
-          request('mrr-decline', {
+          request('', {
             investigationId: id,
             month: '2026-08-01',
             permittedCustomerIds: ['cust_acme'],
@@ -355,7 +356,8 @@ test(
       ).json();
       const created = await (
         await api.fetch(
-          request(`${id}/cross-source-follow-ups`, {
+          request(`${id}/follow-ups`, {
+            kind: 'mrr_cross_source',
             investigationId: childId,
             question: 'Investigate revenue losses across sources',
           }),
