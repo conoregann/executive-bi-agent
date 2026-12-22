@@ -53,6 +53,30 @@ distance is excluded and the API competed with the test for the processor. It
 covers the first answer only, not follow-ups, documents at scale, or models.
 Fifteen seconds is too short to rule out a slow memory leak.
 
+## With 200 customers
+
+Measured on 22 December 2026 on the application code at commit `d1afcb9`, with 200
+synthetic customers over 20 months. Same method and computer as the
+[starting point with PostgreSQL](#starting-point-with-postgresql); each figure is
+the worst of three runs of `pnpm eval:postgres`.
+
+| Measure                        | One user | 50 users at once | Target          |
+| ------------------------------ | -------- | ---------------- | --------------- |
+| First answer, half of requests | 17.7 ms  | 289 ms           | —               |
+| First answer, 95% of requests  | 21.6 ms  | 336 ms           | Within 1,000 ms |
+| First answer, 99% of requests  | 25.4 ms  | 366 ms           | —               |
+| Failed requests                | 0        | 0                | 0               |
+| Answers per second             | —        | 171              | —               |
+| API memory, highest            | 104 MB   | 164 MB           | —               |
+
+The speed and load targets are met, so nothing was optimized. Compared with five
+customers, one user waits about 5 ms longer. Under load, the API gives 60% fewer
+answers per second, and the slowest 5% take about twice as long. The code also
+changed between the two measurements, so the difference is not only data size.
+
+The limits of the starting point apply here too: network distance is excluded, and
+only first answers for August 2026 were measured.
+
 ## Starting point with a live model
 
 Measured on 21 December 2026 on the application code at commit `ce13f06`, with
@@ -90,13 +114,12 @@ right.
 
 ## Not measured yet
 
-| Measure                               | Plan item    |
-| ------------------------------------- | ------------ |
-| Final answer speed, load, and memory  | 8.2          |
-| Answer speed with about 200 customers | 3.5          |
-| Live model accuracy and variation     | 5.5          |
-| Availability and recovery time        | 6.4          |
-| Accessibility audit                   | Phase 4, 8.1 |
+| Measure                              | Plan item    |
+| ------------------------------------ | ------------ |
+| Final answer speed, load, and memory | 8.2          |
+| Live model accuracy and variation    | 5.5          |
+| Availability and recovery time       | 6.4          |
+| Accessibility audit                  | Phase 4, 8.1 |
 
 ## Measuring a live model
 
