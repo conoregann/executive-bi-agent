@@ -62,7 +62,7 @@ version), pnpm 10, and Docker.
 ```bash
 pnpm install && pnpm build
 [ -f .env ] || cp .env.example .env
-docker compose up --detach --wait db && pnpm db:migrate
+docker compose up --detach --wait db && pnpm db:migrate && pnpm db:seed
 ```
 
 **2. Create a user and start the API.**

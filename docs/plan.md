@@ -114,7 +114,7 @@ with no new route, store, or access code.
 
 ## Phase 3: Make the company believable
 
-- [ ] **3.1 Version the database.** Use ordered, recorded migrations and keep
+- [x] **3.1 Version the database.** Use ordered, recorded migrations and keep
       schema changes separate from synthetic seeds.
 - [ ] **3.2 Generate the company.** Create about 200 customers from January 2025
       with a fixed seed. One generator feeds PostgreSQL and the fixtures.

@@ -26,7 +26,9 @@ jobs:
       - run: pnpm build
       - run: docker compose up --detach --wait db
       - run: pnpm db:migrate
+      - run: pnpm db:seed
       - run: pnpm db:verify
+      - run: pnpm db:test
       - run: pnpm test
         env:
           DATABASE_URL: postgres://executive_bi:executive_bi_local_only@127.0.0.1:5433/executive_bi
