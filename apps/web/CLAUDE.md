@@ -4,8 +4,31 @@ This folder owns the React/Vite presentation of the bounded synthetic MRR workfl
 
 - Keep the interface unbranded. Use plain product language, short labels, and no promotional or generic AI copy.
 - Prioritize the result: reporting period and scope, answer, drivers, breakdown, then supporting context. Put provenance, limitations, and the retained plan within easy reach without giving every detail equal visual weight.
-- Apply a consistent grid, aligned edges, deliberate spacing, restrained color, clear type hierarchy, and strong text contrast. Prefer connected, borderless result sections separated by thin grey rules; reserve solid black rules for major boundaries. Use neutral greys, and rely on spacing and scale before bold weight. Keep small text comfortably readable and use consistent, softly rounded controls. Negative movement must remain distinguishable by text as well as color.
-- Keep the request panel on the left. A quiet control in the header must fully collapse and restore the panel without losing entered form state; collapsed fields must leave the keyboard and accessibility tree.
+- Follow the [answer mockup](../../docs/design/answer.html) and the design below for new and rebuilt screens. Existing screens change with plan items 4.2 to 4.7.
 - Design for desktop and narrow screens. Inputs, tables, citations, disclosures, statuses, and focus states must remain usable with a keyboard and screen reader.
 - Keep Tailwind CSS in the Vite pipeline. Prefer existing React, semantic HTML, and small local styles; add libraries only when they solve a demonstrated need.
 - Preserve exact scope, deterministic values, inspectable citations, token handling, and honest blocked or unavailable states. Synthetic fixtures and source records retain their provenance. The UI formats trusted values; it never computes metrics or invents explanations.
+
+## Design
+
+The page reads like an audited ledger: state the answer, then let the reader trace any figure to its source. The traced figure is the one bold element, so keep everything around it quiet.
+
+| Token     | Value     | Use                                                        |
+| --------- | --------- | ---------------------------------------------------------- |
+| `--ink`   | `#17233a` | Text, primary button, chart lines                          |
+| `--muted` | `#56627a` | Labels and notes                                           |
+| `--edge`  | `#7d899f` | Control borders and the dotted underline of a figure       |
+| `--rule`  | `#d8dee8` | Lines between rows                                         |
+| `--desk`  | `#f2f5f9` | The evidence trail only                                    |
+| `--loss`  | `#b4232c` | Losses, always with a minus sign                           |
+| `--gain`  | `#1d5fbf` | Gains, always with a plus sign                             |
+| `--mark`  | `#ffe27a` | The figure being traced, wherever it appears; nothing else |
+
+- **Type.** Instrument Sans throughout. Sizes are 14, 16, and 20 px, plus one headline of 32–52 px. Use tabular figures wherever amounts line up. Use sentence case, never all capitals.
+- **Spacing.** 4, 8, 16, 24, 40, and 64 px. Separate sections with space and rows with rules. Do not put content in cards. Controls have 6 px corners and are at least 40 px high.
+- **Question.** Month and customers are controls inside a sentence at the top of the page.
+- **Order.** Answer, movement, customers, reasons, what is unknown, trend. Each heading states the finding. Offer the next question under the finding it extends.
+- **Figures.** A figure with evidence is a button with a dotted underline. Selecting it opens its trail: answer, calculation, query, source. The trail sits beside the answer from 1041 px and becomes a bottom sheet below that, closed by a button or Escape, which returns focus to the figure.
+- **Movement chart.** Bars extend from a shared zero line, losses left and gains right, each with its amount. Do not draw monthly totals on the same scale, because they hide the changes.
+- **Trend chart.** One line with its first, highest, and latest values labelled. Break it where a month has no complete data, and say so.
+- **Amounts.** Write `€1,670`, with a real minus sign for losses. Write months as words.

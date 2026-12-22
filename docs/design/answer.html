@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why did MRR change in August 2026?</title>
+    <!-- Design reference for plan item 4.1. Synthetic data. Not application code. -->
+    <style>
+      @font-face {
+        font-family: 'Instrument Sans Variable';
+        font-weight: 400 700;
+        src: url('../../apps/web/node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2')
+          format('woff2');
+      }
+      :root {
+        --ink: #17233a;
+        --muted: #56627a;
+        --rule: #d8dee8;
+        --edge: #7d899f;
+        --desk: #f2f5f9;
+        --paper: #ffffff;
+        --loss: #b4232c;
+        --gain: #1d5fbf;
+        --mark: #ffe27a;
+
+        --text-s: 0.875rem;
+        --text-m: 1rem;
+        --text-l: 1.25rem;
+        --text-xl: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
+
+        --space-1: 4px;
+        --space-2: 8px;
+        --space-3: 16px;
+        --space-4: 24px;
+        --space-5: 40px;
+        --space-6: 64px;
+        --round: 6px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          400 var(--text-m) / 1.5 'Instrument Sans Variable',
+          'Avenir Next',
+          sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ol,
+      ul,
+      dl,
+      dd {
+        margin: 0;
+        padding: 0;
+      }
+      button {
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gain);
+        outline-offset: 2px;
+      }
+      .number,
+      td,
+      .sum {
+        font-variant-numeric: tabular-nums;
+      }
+      .loss {
+        color: var(--loss);
+      }
+      .gain {
+        color: var(--gain);
+      }
+      .muted {
+        color: var(--muted);
+      }
+
+      /* The question */
+      .ask {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+        padding: var(--space-3) var(--space-5);
+        border-bottom: 1px solid var(--rule);
+      }
+      .ask-text {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .phrase {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        white-space: nowrap;
+      }
+      .pick,
+      .primary,
+      .plain {
+        min-height: 40px;
+        border-radius: var(--round);
+      }
+      .pick {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0 12px;
+        border: 1px solid var(--edge);
+        background: var(--paper);
+        font-weight: 600;
+      }
+      .pick::after {
+        width: 7px;
+        height: 7px;
+        margin-top: -4px;
+        border: solid currentcolor;
+        border-width: 0 1.5px 1.5px 0;
+        content: '';
+        transform: rotate(45deg);
+      }
+      .primary {
+        padding: 0 var(--space-3);
+        border: 0;
+        color: var(--paper);
+        background: var(--ink);
+        font-weight: 600;
+      }
+      .plain {
+        padding: 0 var(--space-2);
+        border: 0;
+        background: none;
+      }
+      .ask nav {
+        margin-left: auto;
+      }
+
+      /* Answer beside its trail */
+      .page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 400px;
+        min-height: calc(100vh - 73px);
+      }
+      main {
+        width: 100%;
+        max-width: 960px;
+        padding: var(--space-6) var(--space-5);
+      }
+      h1 {
+        font-size: var(--text-xl);
+        font-weight: 550;
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .rate {
+        font-kerning: none;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+      h2 {
+        font-size: var(--text-l);
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+      }
+      h3 {
+        font-size: var(--text-m);
+        font-weight: 600;
+      }
+      .lede {
+        max-width: 60ch;
+        margin-top: var(--space-3);
+        font-size: var(--text-l);
+        line-height: 1.45;
+      }
+      section {
+        margin-top: var(--space-6);
+      }
+      section > p {
+        max-width: 65ch;
+        margin-top: var(--space-1);
+      }
+
+      /* A figure that opens its trail */
+      .figure {
+        margin: 0 -0.12em;
+        padding: 0 0.12em;
+        border: 0;
+        border-radius: 3px;
+        background: none;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: inherit;
+        line-height: inherit;
+        text-decoration: underline;
+        text-decoration-color: var(--edge);
+        text-decoration-style: dotted;
+        text-decoration-thickness: max(1.5px, 0.045em);
+        text-underline-offset: 0.18em;
+        white-space: nowrap;
+      }
+      h1 .figure {
+        margin: 0;
+      }
+      .figure:hover {
+        text-decoration-color: currentcolor;
+      }
+      .figure[aria-expanded='true'],
+      mark {
+        color: inherit;
+        background: var(--mark);
+        text-decoration-color: transparent;
+      }
+      mark {
+        padding: 0 0.2em;
+        border-radius: 3px;
+      }
+
+      /* Movement: gains and losses from a zero line */
+      .movement {
+        display: grid;
+        gap: var(--space-2);
+        margin-top: var(--space-4);
+        list-style: none;
+      }
+      .movement li {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr) 84px;
+        gap: var(--space-3);
+        align-items: center;
+      }
+      .movement .name small {
+        display: block;
+        color: var(--muted);
+        font-size: var(--text-s);
+      }
+      .movement .figure {
+        justify-self: end;
+        font-weight: 600;
+      }
+      /* Zero sits at --zero; one unit is the width of EUR 100. */
+      .track {
+        position: relative;
+        height: 28px;
+        --zero: 71.4%;
+        --unit: 2.31%;
+      }
+      .track::before {
+        position: absolute;
+        top: -13px;
+        bottom: -13px;
+        left: var(--zero);
+        width: 1px;
+        background: var(--ink);
+        content: '';
+      }
+      .track i {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        width: calc(var(--size) * var(--unit));
+      }
+      .track .down {
+        right: calc(100% - var(--zero));
+        background: var(--loss);
+      }
+      .track .up {
+        left: var(--zero);
+        background: var(--gain);
+      }
+      .movement .total {
+        margin-top: var(--space-2);
+        padding-top: var(--space-3);
+        border-top: 1px solid var(--rule);
+        font-weight: 600;
+      }
+
+      /* Customers */
+      table {
+        width: 100%;
+        margin-top: var(--space-3);
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 12px var(--space-3) 12px 0;
+        border-bottom: 1px solid var(--rule);
+        font-weight: 400;
+        text-align: left;
+        vertical-align: baseline;
+      }
+      thead th {
+        color: var(--muted);
+        font-size: var(--text-s);
+      }
+      tbody th {
+        font-weight: 600;
+      }
+      .amount {
+        padding-right: 0;
+        text-align: right;
+      }
+      td.amount .figure {
+        font-weight: 600;
+      }
+      .next {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--space-2);
+        margin-top: var(--space-3);
+      }
+      .next button {
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 1px solid var(--edge);
+        border-radius: var(--round);
+        background: var(--paper);
+        text-align: left;
+      }
+      .next button:hover,
+      .pick:hover {
+        background: var(--desk);
+      }
+
+      /* What each source says */
+      .accounts {
+        margin-top: var(--space-3);
+      }
+      .accounts div {
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        gap: var(--space-1) var(--space-3);
+        padding: 12px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .accounts dt {
+        color: var(--muted);
+      }
+      .limits {
+        max-width: 65ch;
+        padding-left: 1.2em;
+      }
+      .limits li {
+        margin-top: var(--space-2);
+      }
+
+      /* Twenty months, with a gap where data is missing */
+      .trend {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin-top: var(--space-3);
+        overflow: visible;
+      }
+      .trend text {
+        fill: var(--muted);
+        font-size: 14px;
+      }
+      .trend .strong {
+        fill: var(--ink);
+        font-weight: 600;
+      }
+
+      /* The trail */
+      .trail {
+        padding: var(--space-5) var(--space-4);
+        background: var(--desk);
+      }
+      .trail-body {
+        position: sticky;
+        top: var(--space-5);
+      }
+      .trail header {
+        display: flex;
+        gap: var(--space-3);
+        align-items: start;
+        justify-content: space-between;
+      }
+      .close {
+        display: none;
+      }
+      .steps {
+        margin-top: var(--space-4);
+        list-style: none;
+      }
+      .steps li {
+        position: relative;
+        padding: 0 0 var(--space-4) var(--space-4);
+      }
+      .steps li::before {
+        position: absolute;
+        top: 7px;
+        left: 0;
+        width: 9px;
+        height: 9px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--desk);
+        content: '';
+      }
+      .steps li:not(:last-child)::after {
+        position: absolute;
+        top: 20px;
+        bottom: -3px;
+        left: 5.5px;
+        width: 2px;
+        background: #b6c0d0;
+        content: '';
+      }
+      .steps h3 {
+        color: var(--muted);
+        font-size: var(--text-s);
+        font-weight: 400;
+      }
+      .sum {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        row-gap: 2px;
+        margin-top: var(--space-1);
+      }
+      .sum dd {
+        text-align: right;
+      }
+      .sum .result {
+        padding-top: 4px;
+        border-top: 1px solid var(--ink);
+        font-weight: 600;
+      }
+      .source {
+        overflow-wrap: anywhere;
+      }
+      .note {
+        margin-top: var(--space-1);
+        color: var(--muted);
+        font-size: var(--text-s);
+      }
+
+      @media (max-width: 1040px) {
+        .page {
+          display: block;
+        }
+        main {
+          margin: 0 auto;
+        }
+        .trail {
+          position: fixed;
+          inset: auto 0 0;
+          max-height: 82vh;
+          padding: var(--space-4) var(--space-3);
+          overflow: auto;
+          border-top: 2px solid var(--ink);
+          box-shadow: 0 0 0 100vmax rgb(23 35 58 / 40%);
+        }
+        .trail[hidden] {
+          display: none;
+        }
+        .trail-body {
+          position: static;
+        }
+        .close {
+          display: block;
+          background: var(--paper);
+          border: 1px solid var(--edge);
+          padding: 0 12px;
+        }
+      }
+      @media (max-width: 620px) {
+        :root {
+          --space-6: 48px;
+        }
+        .ask {
+          padding: 12px var(--space-3);
+        }
+        .ask nav {
+          order: -1;
+          display: flex;
+          justify-content: space-between;
+          width: 100%;
+          margin: 0 -8px;
+        }
+        .ask .primary {
+          width: 100%;
+        }
+        main {
+          padding: var(--space-5) var(--space-3);
+        }
+        .lede {
+          font-size: 1.125rem;
+        }
+        .movement li {
+          grid-template-columns: 1fr auto;
+          gap: 0 var(--space-3);
+        }
+        .movement {
+          gap: var(--space-3);
+        }
+        .movement .track {
+          grid-row: 2;
+          grid-column: 1 / -1;
+        }
+        .track::before {
+          top: -4px;
+          bottom: -4px;
+        }
+        .was {
+          display: none;
+        }
+        .accounts div {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="ask">
+      <div class="ask-text">
+        <span class="phrase"
+          >Why did MRR change in
+          <button class="pick" type="button">August 2026</button></span
+        ><span class="phrase"
+          >for <button class="pick" type="button">all customers</button></span
+        >
+      </div>
+      <button class="primary" type="button">Investigate</button>
+      <nav aria-label="Account">
+        <button class="plain" type="button">Past investigations</button>
+        <button class="plain" type="button">Sign out</button>
+      </nav>
+    </header>
+
+    <div class="page">
+      <main>
+        <h1>
+          MRR fell
+          <button class="figure" type="button" data-trail="change">
+            €1,670
+          </button>
+          <span class="rate">(1.1%)</span> in August
+        </h1>
+        <p class="lede">
+          It went from
+          <button class="figure" type="button" data-trail="july">
+            €146,000
+          </button>
+          to
+          <button class="figure" type="button" data-trail="august">
+            €144,330</button
+          >. Acme Industrial’s cancellation was the largest loss. Why it left is
+          not confirmed.
+        </p>
+
+        <section aria-labelledby="movement">
+          <h2 id="movement">Losses outweighed gains</h2>
+          <ul class="movement">
+            <li>
+              <span class="name">Cancelled<small>2 customers</small></span>
+              <span class="track"
+                ><i class="down" style="--size: 30.8"></i
+              ></span>
+              <button class="figure loss" type="button" data-trail="churn">
+                −€3,080
+              </button>
+            </li>
+            <li>
+              <span class="name">Reduced<small>Smaller contracts</small></span>
+              <span class="track"
+                ><i class="down" style="--size: 4.2"></i
+              ></span>
+              <button
+                class="figure loss"
+                type="button"
+                data-trail="contraction"
+              >
+                −€420
+              </button>
+            </li>
+            <li>
+              <span class="name">Expanded<small>Larger contracts</small></span>
+              <span class="track"><i class="up" style="--size: 12.3"></i></span>
+              <button class="figure gain" type="button" data-trail="expansion">
+                +€1,230
+              </button>
+            </li>
+            <li>
+              <span class="name"
+                >New or returning<small>No MRR in July</small></span
+              >
+              <span class="track"><i class="up" style="--size: 6"></i></span>
+              <button class="figure gain" type="button" data-trail="new">
+                +€600
+              </button>
+            </li>
+            <li class="total">
+              <span class="name">Net change</span>
+              <span class="track"
+                ><i class="down" style="--size: 16.7"></i
+              ></span>
+              <button class="figure loss" type="button" data-trail="change">
+                −€1,670
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="customers">
+          <h2 id="customers">Five largest losses</h2>
+          <table aria-labelledby="customers">
+            <thead>
+              <tr>
+                <th scope="col">Customer</th>
+                <th scope="col">What happened</th>
+                <th scope="col" class="amount was">July MRR</th>
+                <th scope="col" class="amount">Change</th>
+              </tr>
+            </thead>
+            <tbody id="losses"></tbody>
+          </table>
+          <div class="next" aria-label="Next questions">
+            <button type="button">
+              Which countries did the losses come from?
+            </button>
+            <button type="button">What share of customers cancelled?</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="reasons">
+          <h2 id="reasons">Acme’s records disagree about why it left</h2>
+          <p>
+            It cancelled on 12 August. These records describe what was reported,
+            not what caused the loss.
+          </p>
+          <dl class="accounts">
+            <div>
+              <dt>CRM, August</dt>
+              <dd>
+                <button class="figure" type="button" data-trail="crm">
+                  Budget freeze</button
+                >, which conflicts with a pricing explanation
+              </dd>
+            </div>
+            <div>
+              <dt>Sales review, 31 August</dt>
+              <dd>
+                <button class="figure" type="button" data-trail="review">
+                  Pricing discussion
+                </button>
+                still unresolved; no single cause confirmed
+              </dd>
+            </div>
+            <div>
+              <dt>Support, 25 July</dt>
+              <dd>
+                <button class="figure" type="button" data-trail="support">
+                  Performance escalation
+                </button>
+                before the cancellation
+              </dd>
+            </div>
+            <div>
+              <dt>Product usage</dt>
+              <dd>
+                Active users fell from 50 in July to
+                <button class="figure" type="button" data-trail="usage">
+                  10
+                </button>
+                in August
+              </dd>
+            </div>
+          </dl>
+          <div class="next">
+            <button type="button">Which other losses mention pricing?</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="unknown">
+          <h2 id="unknown">What we still don’t know</h2>
+          <ul class="limits">
+            <li>Why Acme cancelled. Ask its account owner to confirm.</li>
+            <li>
+              Whether Riviera Advisory used the product less. Its usage data is
+              out of date.
+            </li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="trend">
+          <h2 id="trend">MRR since January 2025</h2>
+          <svg
+            id="chart"
+            class="trend"
+            role="img"
+            aria-label="MRR rose from €74,360 in January 2025 to €149,190 in June 2026, then fell to €144,330 in August 2026. December 2025 is missing because billing data is incomplete."
+          ></svg>
+        </section>
+      </main>
+
+      <aside
+        class="trail"
+        id="trail"
+        aria-labelledby="trail-title"
+        tabindex="-1"
+      >
+        <div class="trail-body">
+          <header>
+            <h2 id="trail-title"></h2>
+            <button class="plain close" type="button">Close</button>
+          </header>
+          <ol class="steps" id="steps"></ol>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      const table = 'analytics.subscription_month';
+      const fresh = 'Complete. Updated 1 September 2026.';
+      const query = (label) => [
+        label,
+        `<p class="source">${table}</p><p class="note">${fresh}</p>`,
+      ];
+      const sum = (rows, name, total) =>
+        `<dl class="sum">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}<dt class="result">${name}</dt><dd class="result"><mark>${total}</mark></dd></dl>`;
+      const month = (name, value) => ({
+        title: `${name} MRR`,
+        steps: [
+          ['Answer', `<p>MRR was <mark>${value}</mark> in ${name}.</p>`],
+          [
+            'Query',
+            `<p>Monthly amounts of all active subscriptions at the end of ${name}</p><p class="note">MRR definition 1.0.0</p>`,
+          ],
+          query('Source'),
+        ],
+      });
+      const part = (title, value, meaning) => ({
+        title,
+        steps: [
+          ['Answer', `<p><mark>${value}</mark> of the August change</p>`],
+          [
+            'Calculation',
+            `<p>${meaning}</p><p class="note">All four movements add up to the net change exactly.</p>`,
+          ],
+          ['Queries', '<p>July and August MRR of every customer</p>'],
+          query('Source'),
+        ],
+      });
+      const customer = (name, before, after, change, source) => ({
+        title: name,
+        steps: [
+          ['Answer', `<p><mark>${change}</mark> of the August change</p>`],
+          [
+            'Calculation',
+            sum(
+              [
+                ['August', after],
+                ['July', `−${before}`],
+              ],
+              'Change',
+              change,
+            ),
+          ],
+          ['Query', '<p>MRR by customer, July and August</p>'],
+          source ?? query('Source'),
+        ],
+      });
+      const record = (title, quote, source, note) => ({
+        title,
+        steps: [
+          ['Answer', `<p><mark>${title}</mark></p>`],
+          ['Source record', `<p>“${quote}”</p>`],
+          ['Source', `<p>${source}</p><p class="note">${note}</p>`],
+        ],
+      });
+      const losses = [
+        ['acme', 'Acme Industrial', 'Cancelled', '€2,400', '€0', '−€2,400'],
+        ['birchwick', 'Birchwick Media', 'Cancelled', '€680', '€0', '−€680'],
+        ['dornhal', 'Dornhal Labs', 'Reduced', '€730', '€580', '−€150'],
+        [
+          'aldermoor',
+          'Aldermoor Freight',
+          'Reduced',
+          '€1,320',
+          '€1,190',
+          '−€130',
+        ],
+        ['riviera', 'Riviera Advisory', 'Reduced', '€400', '€300', '−€100'],
+      ];
+      const trails = {
+        change: {
+          title: 'How MRR fell €1,670',
+          steps: [
+            ['Answer', '<p>MRR fell <mark>€1,670</mark> in August.</p>'],
+            [
+              'Calculation',
+              `${sum(
+                [
+                  ['August', '€144,330'],
+                  ['July', '−€146,000'],
+                ],
+                'Change',
+                '−€1,670',
+              )}<p class="note">−€1,670 is 1.1% of July’s MRR.</p>`,
+            ],
+            [
+              'Queries',
+              '<p>MRR for August 2026 and July 2026, all customers</p><p class="note">MRR definition 1.0.0</p>',
+            ],
+            query('Source'),
+          ],
+        },
+        july: month('July', '€146,000'),
+        august: month('August', '€144,330'),
+        churn: part(
+          'Cancelled',
+          '−€3,080',
+          'July MRR of customers with none in August',
+        ),
+        contraction: part(
+          'Reduced',
+          '−€420',
+          'Decreases from customers who still pay',
+        ),
+        expansion: part(
+          'Expanded',
+          '+€1,230',
+          'Increases from customers who paid in July',
+        ),
+        new: part(
+          'New or returning',
+          '+€600',
+          'August MRR of customers with none in July',
+        ),
+        crm: record(
+          'Budget freeze',
+          'Account owner recorded a budget freeze, conflicting with a general pricing explanation.',
+          'CRM, Acme Industrial, August 2026',
+          fresh,
+        ),
+        review: record(
+          'Pricing discussion',
+          'The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.',
+          'August sales review',
+          'Written 31 August 2026.',
+        ),
+        support: record(
+          'Performance escalation',
+          'Performance escalation preceding cancellation; relationship unconfirmed.',
+          'Support, Acme Industrial, 25 July 2026',
+          fresh,
+        ),
+        usage: {
+          title: 'Acme’s active users',
+          steps: [
+            [
+              'Answer',
+              '<p>Active users fell to <mark>10</mark> in August.</p>',
+            ],
+            [
+              'Source records',
+              '<dl class="sum"><dt>July</dt><dd>50</dd><dt>August</dt><dd><mark>10</mark></dd></dl>',
+            ],
+            [
+              'Source',
+              `<p>Product usage, Acme Industrial</p><p class="note">${fresh}</p>`,
+            ],
+          ],
+        },
+      };
+      for (const [id, name, what, before, after, change] of losses) {
+        trails[id] = customer(name, before, after, change);
+        document
+          .querySelector('#losses')
+          .insertAdjacentHTML(
+            'beforeend',
+            `<tr><th scope="row">${name}</th><td>${what}</td><td class="amount was">${before}</td><td class="amount"><button class="figure loss" type="button" data-trail="${id}">${change}</button></td></tr>`,
+          );
+      }
+
+      const panel = document.querySelector('#trail');
+      const narrow = matchMedia('(max-width: 1040px)');
+      let opener;
+      function show(button, move = true) {
+        const { title, steps } = trails[button.dataset.trail];
+        document.querySelector('#trail-title').textContent = title;
+        document.querySelector('#steps').innerHTML = steps
+          .map(([name, body]) => `<li><h3>${name}</h3>${body}</li>`)
+          .join('');
+        for (const item of document.querySelectorAll('.figure'))
+          item.setAttribute('aria-expanded', String(item === button));
+        panel.hidden = false;
+        opener = button;
+        if (move && narrow.matches) panel.focus();
+      }
+      function close() {
+        panel.hidden = true;
+        opener?.setAttribute('aria-expanded', 'false');
+        opener?.focus();
+      }
+      for (const button of document.querySelectorAll('.figure')) {
+        button.setAttribute('aria-controls', 'trail');
+        button.setAttribute('aria-expanded', 'false');
+        button.addEventListener('click', () => show(button));
+      }
+      document.querySelector('.close').addEventListener('click', close);
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && narrow.matches && !panel.hidden) close();
+      });
+      if (narrow.matches) panel.hidden = true;
+      else show(document.querySelector('h1 .figure'), false);
+
+      // December 2025 has incomplete billing data, so the line breaks there.
+      const mrr = [
+        74360,
+        79150,
+        86100,
+        93210,
+        94850,
+        96990,
+        100210,
+        101560,
+        105360,
+        106270,
+        111290,
+        null,
+        117530,
+        124400,
+        128370,
+        135760,
+        145670,
+        149190,
+        146000,
+        144330,
+      ];
+      const small = matchMedia('(max-width: 620px)').matches;
+      const width = small ? 358 : 760;
+      const height = small ? 200 : 220;
+      const x = (index) => 4 + (index * (width - 12)) / 19;
+      const y = (value) =>
+        height - 34 - ((value - 60000) / 95000) * (height - 70);
+      const path = mrr
+        .map((value, index) =>
+          value === null
+            ? ''
+            : `${index === 0 || mrr[index - 1] === null ? 'M' : 'L'}${x(index)} ${y(value)}`,
+        )
+        .join(' ');
+      const chart = document.querySelector('#chart');
+      chart.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      chart.innerHTML = `
+        <line x1="0" x2="${width}" y1="${height - 24}" y2="${height - 24}" stroke="#d8dee8" />
+        <path d="M${x(10)} ${y(mrr[10])}L${x(12)} ${y(mrr[12])}" stroke="#8591a6" stroke-width="2" stroke-dasharray="2 5" fill="none" />
+        <path d="${path}" stroke="#17233a" stroke-width="2.5" fill="none" stroke-linejoin="round" />
+        <circle cx="${x(19)}" cy="${y(144330)}" r="5" fill="#b4232c" />
+        <text x="4" y="${y(74360) + 22}">€74,360</text>
+        <text x="${x(11)}" y="${y(114000) + 30}" text-anchor="middle">No complete data</text>
+        <text x="${x(17)}" y="${y(149190) - 12}" text-anchor="end">€149,190 in June</text>
+        <text class="strong" x="${width}" y="${y(144330) + 28}" text-anchor="end">€144,330</text>
+        <text x="4" y="${height - 4}">January 2025</text>
+        <text x="${width}" y="${height - 4}" text-anchor="end">August 2026</text>`;
+    </script>
+  </body>
+</html>
