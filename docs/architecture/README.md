@@ -52,16 +52,54 @@ Missing or unreconciled metric evidence ends the investigation as `blocked`.
 
 ## Contracts
 
-| Contract                                                             | Defines                                           |
-| -------------------------------------------------------------------- | ------------------------------------------------- |
-| [Investigation](investigation-contract.md)                           | Lifecycle, plans, follow-up scope, and stop rules |
-| [Evidence](evidence-contract.md)                                     | Provenance, claim types, and citations            |
-| [Investigation answer](investigation-answer-contract.md)             | Executive answers rebuilt from stored evidence    |
-| [MRR-decline API](api-mrr-decline-contract.md)                       | Routes, inputs, and response codes                |
-| [User access](user-access-contract.md)                               | Users, sessions, customer grants, and revocation  |
-| [Trusted MRR service](trusted-mrr-service-contract.md)               | Metric operations and calculation rules           |
-| [Analytics data](analytics-data-contract.md)                         | Database layers, fixtures, and verification       |
-| [Company knowledge](company-knowledge-retrieval-contract.md)         | Document search and permission boundary           |
-| [Customer churn follow-up](customer-churn-follow-up-contract.md)     | Churn calculation from a completed investigation  |
-| [Cross-source investigation](cross-source-investigation-contract.md) | Operational context, model limits, and hypotheses |
-| [Executive web](executive-web-contract.md)                           | Interface behavior, accessibility, and disclosure |
+| Contract                                    | Defines                                                          |
+| ------------------------------------------- | ---------------------------------------------------------------- |
+| [Investigations](investigation-contract.md) | Lifecycle, routes, each investigation, answers, and model limits |
+| [Evidence](evidence-contract.md)            | Provenance, parent evidence, operational records, and documents  |
+| [Access](access-contract.md)                | Sessions, ownership, customer and document access, revocation    |
+| [Metrics](../metrics/metric-catalog.md)     | Definitions, source coverage, operations, and calculation rules  |
+
+Two more describe the edges: the [question contract](../discovery/question-contract.md)
+covers supported wording, and the [web contract](executive-web-contract.md) covers
+the interface.
+
+## Running the API
+
+The API listens on `127.0.0.1` only. It needs two
+[database connections](../../infra/postgres/README.md#connections): one that writes
+users, sessions, and investigations, and one that can only read approved analytics
+views. If analytics fail, the investigation is stored as `blocked`; there is no
+fallback to fixtures. If the other connection fails, the response is a `503`
+without detail.
+
+A request whose URL, host, method, or headers cannot be parsed returns `400`
+before routing or sign-in. Losing an idle database connection does not stop the
+API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API stops
+accepting connections and closes unfinished ones after five seconds. Responses
+from the API's data routes are marked `no-store`.
+
+## Health and logs
+
+Health routes need no credentials and reveal no detail:
+
+| Route               | Meaning                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `GET /health/live`  | The process answers. Always `200` with `{ "status": "ok" }`.                                                      |
+| `GET /health/ready` | Both databases answer within three seconds. Otherwise `503` with `{ "status": "unavailable" }`; the log says why. |
+
+Every response carries a server-generated `X-Request-Id`; a client-supplied one is
+ignored. The API writes one JSON object per line to standard output:
+
+| Event                    | Written when                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------- |
+| `request`                | A response finished. Includes method, route, status, and duration. Successful health checks are omitted. |
+| `request_aborted`        | The client left before the response finished.                                                            |
+| `request_failed`         | An unexpected error became a `503`.                                                                      |
+| `step_failed`            | A metric, source, search, or model error became a warning or a blocked record. Includes the step.        |
+| `dependency_unavailable` | A readiness check failed. Includes the database.                                                         |
+| `connection_lost`        | An idle database connection dropped. It belongs to no request, so it has no request ID.                  |
+
+All other events include the request ID. Routes are logged as templates such as
+`/v1/investigations/:id/answer`. Errors keep their name, code, and stack locations;
+the message is dropped because it can quote questions, evidence, or credentials.
+Bodies, headers, query strings, and record IDs are never logged.

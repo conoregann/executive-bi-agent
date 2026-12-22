@@ -1,21 +1,22 @@
-# Semantic metric catalog
+# Metric catalog
 
-## Implementation status
-
-MRR values, comparisons, customer/aggregate movements, breakdowns, and customer
-churn rate are executable through the [trusted service](../architecture/trusted-mrr-service-contract.md).
-Other catalog definitions are durable product contracts awaiting implementation,
-not currently callable metrics.
+This is the contract for every metric: its definition, the operations that
+calculate it, and when a result may be used. Each metric listed here is
+implemented in `packages/metrics`. A new one needs a definition, an owner, tests,
+and evaluation cases before it is exposed; the [plan](../plan.md) lists what comes
+next.
 
 ## Conventions
 
-- All monetary values are EUR, stored and calculated in minor units, then formatted for display.
-- Calendar reporting is UTC. A `month` is the first UTC day of the reporting month.
-- A metric query always specifies a closed period, optional filters, and an explicit comparison when a change is requested.
-- Dimensions are captured per customer at the start of each reporting period. Later changes to the current customer record never change a prior period's dimensions. Every subscription for the same customer and month uses the same captured dimensions.
-- All initial-release metrics are calculated from `analytics.subscription_month` or a documented derivative. Raw tables are not a public metric interface.
+- Money is stored and calculated in integer EUR cents, then formatted for display.
+- A `month` is the first UTC day of a calendar month, written `YYYY-MM-01`.
+- A comparison always uses the month immediately before.
+- Dimensions are captured per customer at the start of each month. Later changes
+  to a customer never change an earlier month, and all of a customer's
+  subscriptions in a month share the same dimensions.
+- Every metric is calculated from `analytics.subscription_month`.
 
-## Source model contract
+## Source model
 
 `analytics.subscription_month` has one row per `subscription_id` and reporting `month` with:
 
@@ -30,6 +31,17 @@ not currently callable metrics.
 | `plan`, `country`, `region`, `industry`, `company_size` | Conformed reporting dimensions                                       |
 
 Only subscriptions with `is_active_at_month_end = true` contribute to end-of-month MRR. A customer can have multiple active subscriptions; customer MRR is their sum.
+
+### Source coverage
+
+Every month has an explicit coverage status with a freshness time: `complete`,
+`incomplete`, `unavailable`, or `stale`. Only a `complete` month can be used;
+anything else returns `data_unavailable` with the status as evidence. A complete
+month without rows is zero. A month without a coverage status is `unavailable`,
+never zero.
+
+Malformed or duplicate rows, and conflicting dimensions for one customer in a
+month, are rejected before anything is calculated.
 
 ## Metrics
 
@@ -105,69 +117,66 @@ Only subscriptions with `is_active_at_month_end = true` contribute to end-of-mon
 | Caveat     | This is logo churn, not MRR churn.                                                 |
 | Owner      | Finance Analytics.                                                                 |
 
-### `gross_revenue_retention`
+## Rules
 
-| Attribute  | Contract                                                                                         |
-| ---------- | ------------------------------------------------------------------------------------------------ |
-| Definition | Prior-period customer MRR retained after churn and contraction, excluding expansion and new MRR. |
-| Formula    | `(starting_mrr - churned_mrr - contraction_mrr) / starting_mrr`                                  |
-| Grain      | Calendar month.                                                                                  |
-| Output     | Decimal ratio; `null` if starting MRR is zero.                                                   |
-| Owner      | Finance Analytics.                                                                               |
-
-### `net_revenue_retention`
-
-| Attribute  | Contract                                                                                       |
-| ---------- | ---------------------------------------------------------------------------------------------- |
-| Definition | Prior-period customer MRR retained after churn, contraction, and expansion, excluding new MRR. |
-| Formula    | `(starting_mrr - churned_mrr - contraction_mrr + expansion_mrr) / starting_mrr`                |
-| Grain      | Calendar month.                                                                                |
-| Output     | Decimal ratio; it may exceed 1.0.                                                              |
-| Owner      | Finance Analytics.                                                                             |
-
-### `active_customers`
-
-| Attribute  | Contract                                             |
-| ---------- | ---------------------------------------------------- |
-| Definition | Distinct customers with positive end-of-month MRR.   |
-| Formula    | `COUNT(DISTINCT customer_id WHERE customer_mrr > 0)` |
-| Grain      | Calendar month.                                      |
-| Owner      | Finance Analytics.                                   |
-
-### `checkout_conversion_rate`
-
-| Attribute          | Contract                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------- |
-| Definition         | Completed checkout sessions divided by checkout-started sessions in a period.                           |
-| Formula            | `count(distinct session_id with checkout_completed) / count(distinct session_id with checkout_started)` |
-| Grain              | Calendar day or month.                                                                                  |
-| Allowed dimensions | `country`, `region`, `plan` when known at session start.                                                |
-| Excludes           | Sessions without a valid `session_id`; retries are deduplicated by session.                             |
-| Owner              | Growth Analytics.                                                                                       |
-
-## MRR movement reconciliation
-
-At a whole-company, unfiltered monthly scope:
+### Reconciliation
 
 ```text
 current MRR = prior MRR + new MRR + expansion MRR - contraction MRR - churned MRR
 ```
 
-If this does not reconcile, the result is invalid and must not be presented. A dimension breakdown can fail to reconcile only when the dimension is unavailable for some contributing customer; that missing segment must be explicit.
+This must hold to the cent for the customers requested. Otherwise the evidence is
+`invalid` and the result must not be shown.
 
-Plan and country transfers appear as a loss in one segment and a gain in another when comparing period-specific breakdowns. Customer movement is classified after summing all subscriptions by canonical customer, so unchanged customer MRR across a transfer is neither churn nor acquisition. A zero-to-positive month after an inactive month is currently classified as `new`, including reactivation; a separate reactivation label is not yet implemented.
+### Customer movement
 
-Lifecycle movement and customer churn requests currently accept customer ID scope only. They reject plan, country, region, industry, and company-size filters before data reads because those filters can misclassify a segment transfer. Period-specific MRR comparisons and breakdowns retain dimension filters.
+A customer's subscriptions are added up before the change is classified, so
+cancelling one of several subscriptions is not churn. A customer who returns after
+a month at zero counts as `new`; reactivation has no separate label.
 
-## Customer MRR movement query
+### Moving between segments
 
-`customer_mrr_movement` is a controlled diagnostic query over the same two
-complete months as `mrr_change`. It aggregates subscriptions by canonical
-customer before classifying a change as new, expansion, contraction, or churn.
-It returns only changed customers, ordered by signed MRR change ascending and
-bounded to 100 rows. It is evidence for ranked drivers, not a metric definition
-that can be inferred from prose.
+A customer who changes plan or country appears as a loss in one segment and a gain
+in the other, although their own MRR may be unchanged. Movement and churn
+therefore accept only customer ID filters and reject dimension filters. Country
+results are changes in country totals, never churn or acquisition.
 
-## Metric lifecycle
+### Missing dimensions
 
-Only metrics in this catalog are exposed by controlled analytics tools. A new metric requires its definition, source model, owner, tests, example query, and evaluation case before release.
+MRR without a value for the requested dimension is reported as unassigned, with
+`warning` evidence, and is never dropped or given to a named segment.
+
+## Operations
+
+| Operation                         | Returns                                                                                           |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `getMrr`                          | MRR for one month                                                                                 |
+| `compareMrr`                      | Both months, with the absolute and percentage change                                              |
+| `getMrrMovement`                  | New, expansion, contraction, and churned MRR, and whether they reconcile                          |
+| `getCustomerMrrMovement`          | Changed customers and their classification; `limit` is 1–100, default 10                          |
+| `breakdownMrr`                    | One month by one dimension, `groupBy`, largest first                                              |
+| `createMrrBreakdownChart`         | A bar chart of a breakdown                                                                        |
+| `getCustomerChurnRate`            | Churned customers, starting customers, and the rate                                               |
+| `compareCountryMrr`               | Both months and the change for every country                                                      |
+| `getCustomerCountryContributions` | Every customer's change within one `country`, five largest losses, total gains, and the remainder |
+
+Changes are ordered from largest loss to largest gain, then by ID.
+`createRetainedMrrWaterfall` lays out a stored, reconciled movement as a chart
+without reading data, and returns nothing if the movement does not reconcile.
+
+Each operation accepts a `month` and optional `filters`. Filters match exact
+values of `plan`, `country`, `region`, `industry`, `companySize`, or a non-empty
+list of `customerIds`. Movement, churn, and customer contributions accept only
+`customerIds`. An unknown field, a partial month, or a malformed value returns
+`invalid_request` before any data is read. No operation accepts SQL.
+
+## Results
+
+Every result has a `status` of `ok`, `invalid_request`, or `data_unavailable`,
+with [evidence](../architecture/evidence-contract.md) and warnings. A read returns
+query evidence with its scope, freshness, source status, and metric definition
+version. A calculated value also returns a `calculation` that names its formula
+and inputs.
+
+When the starting value is zero, a percentage or rate is `null` with a warning,
+never zero.

@@ -1,8 +1,6 @@
 # Evidence-backed MRR country follow-ups
 
-Contract: [Investigation](../../docs/architecture/investigation-contract.md),
-[API](../../docs/architecture/api-mrr-decline-contract.md),
-[answer](../../docs/architecture/investigation-answer-contract.md).
+Contract: [investigations](../../docs/architecture/investigation-contract.md#country-comparison).
 All fixtures and test databases are synthetic.
 
 | ID         | Input / fixture                                                            | Required outcome                                                                                    | Prohibited behavior                                         |

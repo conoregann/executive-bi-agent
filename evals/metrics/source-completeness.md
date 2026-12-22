@@ -1,7 +1,7 @@
 # Synthetic source completeness acceptance cases
 
-Contracts: [analytics data](../../docs/architecture/analytics-data-contract.md) and
-[trusted MRR service](../../docs/architecture/trusted-mrr-service-contract.md).
+Contracts: [source coverage](../../docs/metrics/metric-catalog.md#source-coverage) and
+[operational records](../../docs/architecture/evidence-contract.md#operational-records).
 
 | ID           | Synthetic input or condition                                        | Expected outcome                                                            | Prohibited behavior                         |
 | ------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------- |

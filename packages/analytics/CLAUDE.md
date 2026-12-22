@@ -1,7 +1,8 @@
 # Analytics Package Guide
 
 Own the deterministic, read-only adapter for metric-ready subscription-month
-data. The contract is `docs/architecture/analytics-data-contract.md`.
+data. The source model and coverage rules are in `docs/metrics/metric-catalog.md`;
+the database layers are in `infra/postgres/README.md`.
 
 - Validate snapshots before exposing them: canonical month values, ISO freshness,
   unique `(month, subscription)` rows, non-negative integer cents, and coherent

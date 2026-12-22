@@ -1,6 +1,6 @@
 # Evidence-backed answer acceptance cases
 
-Contract: `docs/architecture/investigation-answer-contract.md`.
+Contract: [investigations](../../docs/architecture/investigation-contract.md#mrr-decline).
 All fixtures are explicitly synthetic. Executable checks live in
 `apps/api/test/investigation-answer.integration.test.mjs`, the shared schema
 contract tests, the investigation package tests, and the PostgreSQL integration

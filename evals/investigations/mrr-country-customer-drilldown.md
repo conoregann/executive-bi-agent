@@ -1,9 +1,8 @@
 # Country MRR customer drill-down acceptance
 
 All fixtures are synthetic. Contracts:
-[investigations](../../docs/architecture/investigation-contract.md),
-[trusted metrics](../../docs/architecture/trusted-mrr-service-contract.md),
-[answers](../../docs/architecture/investigation-answer-contract.md).
+[investigations](../../docs/architecture/investigation-contract.md#customer-drill-down) and
+[metrics](../../docs/metrics/metric-catalog.md).
 
 | Case   | Input or condition                                                                                  | Expected outcome                                                                                                                                                     |
 | ------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

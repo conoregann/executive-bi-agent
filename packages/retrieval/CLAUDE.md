@@ -1,8 +1,8 @@
 # Retrieval Package Guide
 
 Own bounded, inspectable retrieval of approved company knowledge. Read
-`docs/architecture/company-knowledge-retrieval-contract.md` and
-`docs/architecture/evidence-contract.md` first.
+`docs/architecture/evidence-contract.md` and
+`docs/architecture/access-contract.md` first.
 
 - Validate documents on indexing and validate every search request before use.
 - Preserve customer scope exactly: a customer-scoped search may return only

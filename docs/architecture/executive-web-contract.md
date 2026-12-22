@@ -50,7 +50,7 @@ A username and password sign-in obtains an eight-hour server session. The page s
 storage. Reloading and sign-out clear access and recent history; sign-out also ends the session on the server. The sidebar provides
 searchable history for the latest 20 completed investigations in the current
 page session. Reopening restores the retained answer, completed follow-up results,
-and their separate evidence credentials without rerunning tools. A new submission
+and their evidence without rerunning tools. A new submission
 replaces the active result and leaves completed investigations in that session
 history. History is not persisted to browser storage or available after reload.
 Only the latest evidence request may update the evidence panel. Reads use
@@ -127,7 +127,7 @@ and the retained approved plan identify the contextual investigation; execution
 remains synchronous without streaming. CRM, support and usage sections show source
 records, deterministic active-user deltas, coverage and freshness, document
 excerpts, tentative model hypotheses and explicit limitations. Parent answers remain visible. See the
-[cross-source contract](cross-source-investigation-contract.md).
+[investigation contract](investigation-contract.md#cross-source).
 The cross-source result explains the model's limited role: it may propose
 approved context sources and tentative evidence-linked hypotheses, while the
 application validates proposals and presents deterministic MRR values and the
