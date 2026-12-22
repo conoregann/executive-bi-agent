@@ -42,12 +42,19 @@ test('the synthetic company has 200 customers from January 2025', () => {
   assert.equal(months.length, 20);
 });
 
-test('every month of the synthetic company reconciles and has customer changes', async () => {
+test('every complete month of the synthetic company reconciles and has customer changes', async () => {
   const metrics = new TrustedMrrService(
     createSubscriptionMonthRepository(company),
   );
   const seen = new Set();
-  for (const month of months.slice(1)) {
+  const incomplete = company.coverage
+    .filter((item) => item.status !== 'complete')
+    .map((item) => item.month);
+  assert.deepEqual(incomplete, ['2025-12-01']);
+  // A month is compared with the one before, so January cannot be used either.
+  for (const month of months
+    .slice(1)
+    .filter((item) => !['2025-12-01', '2026-01-01'].includes(item))) {
     const movement = await metrics.getMrrMovement({ month });
     assert.equal(movement.status, 'ok');
     assert.equal(movement.value.reconciles, true, month);

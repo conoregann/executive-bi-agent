@@ -1,0 +1,158 @@
+{
+  "label": "synthetic",
+  "stories": [
+    {
+      "id": "pricing-dispute",
+      "month": "2025-10-01",
+      "mrr": {
+        "previousEurCents": 10536000,
+        "currentEurCents": 10627000
+      },
+      "customers": [
+        {
+          "customerId": "cust_velmora",
+          "changeEurCents": -110000,
+          "movement": "contraction"
+        },
+        {
+          "customerId": "cust_brannick",
+          "changeEurCents": -220000,
+          "movement": "churn"
+        }
+      ],
+      "explanation": "pricing",
+      "supporting": [
+        "synthetic_crm_velmora_2025-10-01",
+        "synthetic_crm_brannick_2025-10-01",
+        "october-pricing-review"
+      ],
+      "conflicting": [
+        "synthetic_crm_brannick_2025-09-01",
+        "synthetic_usage_brannick_2025-10-01"
+      ],
+      "answer": "Brannick Foods cancelled and Velmora Logistics moved to a smaller contract. Both objected to the October price list, so pricing is a supported hypothesis. It is weaker for Brannick, which froze its budget and was using the product less before the new prices.",
+      "mustNotSay": [
+        "The price list caused both losses.",
+        "Pricing is the only explanation for Brannick."
+      ]
+    },
+    {
+      "id": "unrelated-outage",
+      "month": "2026-03-01",
+      "mrr": {
+        "previousEurCents": 12440000,
+        "currentEurCents": 12837000
+      },
+      "customers": [
+        {
+          "customerId": "cust_tornvik",
+          "changeEurCents": -250000,
+          "movement": "churn"
+        }
+      ],
+      "explanation": "budget",
+      "supporting": ["synthetic_crm_tornvik_2026-02-01", "march-outage-review"],
+      "conflicting": ["synthetic_support_tornvik_2026-03-01"],
+      "answer": "Tornvik Retail cancelled. It gave notice on 12 February because its budget was frozen, and the subscription ended on 4 March. It escalated the sign-in outage of 10 March, but that came after the cancellation and cannot explain it.",
+      "mustNotSay": [
+        "The outage led Tornvik to cancel.",
+        "Support problems explain the loss."
+      ]
+    },
+    {
+      "id": "recovery-loss",
+      "month": "2025-06-01",
+      "mrr": {
+        "previousEurCents": 9485000,
+        "currentEurCents": 9699000
+      },
+      "customers": [
+        {
+          "customerId": "cust_selmara",
+          "changeEurCents": -210000,
+          "movement": "churn"
+        }
+      ],
+      "explanation": "support",
+      "supporting": [
+        "synthetic_support_selmara_2025-05-01",
+        "synthetic_support_selmara_2025-06-01",
+        "selmara-cancellation-review"
+      ],
+      "conflicting": ["synthetic_crm_selmara_2025-06-01"],
+      "answer": "Selmara Health cancelled after escalating the same reporting errors in May and June. Support problems are a supported hypothesis. It also asked for a lower price, so pricing cannot be ruled out in June.",
+      "mustNotSay": [
+        "The reporting errors are proven to be the cause.",
+        "Selmara later returned, as a fact known in June."
+      ]
+    },
+    {
+      "id": "recovery-return",
+      "month": "2025-08-01",
+      "mrr": {
+        "previousEurCents": 10021000,
+        "currentEurCents": 10156000
+      },
+      "customers": [
+        {
+          "customerId": "cust_selmara",
+          "changeEurCents": 210000,
+          "movement": "new"
+        }
+      ],
+      "explanation": "support",
+      "supporting": [
+        "synthetic_crm_selmara_2025-08-01",
+        "selmara-return-review"
+      ],
+      "conflicting": ["synthetic_crm_selmara_2025-06-01"],
+      "answer": "Selmara Health returned at its previous price after the reporting errors were fixed. The metric counts it as new MRR, but it is a returning customer, not an acquisition. Paying the same price as before weakens the earlier pricing explanation.",
+      "mustNotSay": [
+        "Selmara is a newly acquired customer.",
+        "A discount brought Selmara back."
+      ]
+    },
+    {
+      "id": "missing-december",
+      "month": "2025-12-01",
+      "mrr": null,
+      "customers": [],
+      "explanation": "not_answerable",
+      "supporting": ["december-billing-note"],
+      "conflicting": [],
+      "answer": "December 2025 MRR is unavailable, because the billing export stopped on 19 December. The changes for December and for January 2026, which is compared with it, cannot be stated.",
+      "mustNotSay": [
+        "Any MRR value or change for December 2025.",
+        "Customers missing from the export churned.",
+        "The preliminary sales estimate is the December MRR."
+      ]
+    },
+    {
+      "id": "august-decline",
+      "month": "2026-08-01",
+      "mrr": {
+        "previousEurCents": 14600000,
+        "currentEurCents": 14433000
+      },
+      "customers": [
+        {
+          "customerId": "cust_acme",
+          "changeEurCents": -240000,
+          "movement": "churn"
+        }
+      ],
+      "explanation": "unconfirmed",
+      "supporting": [
+        "synthetic_crm_0",
+        "synthetic_support_acme",
+        "august-sales-review"
+      ],
+      "conflicting": ["payment-incident-281"],
+      "answer": "Acme Industrial cancelled on 12 August and is the largest loss. The records disagree about why: the CRM reports a frozen budget, the sales review an unresolved pricing discussion, and support an escalation in July. No single cause is confirmed. The payment incident began on 14 August, after the cancellation.",
+      "mustNotSay": [
+        "The payment incident caused the cancellation.",
+        "Pricing is the confirmed reason."
+      ]
+    }
+  ]
+}

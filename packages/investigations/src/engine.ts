@@ -1,6 +1,8 @@
-import type {
-  ComparisonEvidenceRoles,
-  InvestigationEvidence,
+import {
+  nextMonthOf,
+  previousMonthOf,
+  type ComparisonEvidenceRoles,
+  type InvestigationEvidence,
 } from '@executive-bi/schemas';
 import type {
   InvestigationRecord,
@@ -364,6 +366,17 @@ export function comparisonRoles(
         calculation: calculation.evidenceId,
       }
     : undefined;
+}
+
+/** Whether a document dates from the investigated month or the one before. */
+export function isFromPeriod(
+  { observedAt }: InvestigationEvidence,
+  month: string,
+): boolean {
+  return (
+    observedAt >= `${previousMonthOf(month)}T00:00:00.000Z` &&
+    observedAt < `${nextMonthOf(month)}T00:00:00.000Z`
+  );
 }
 
 export function isUsable<T>(

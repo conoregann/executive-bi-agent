@@ -51,7 +51,15 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
   assert.equal(dependencies.snapshot.rows.length, 16);
   assert.deepEqual(
     dependencies.documents.map((document) => document.documentId),
-    ['payment-incident-281', 'august-sales-review'],
+    [
+      'payment-incident-281',
+      'august-sales-review',
+      'selmara-cancellation-review',
+      'selmara-return-review',
+      'october-pricing-review',
+      'december-billing-note',
+      'march-outage-review',
+    ],
   );
   assert.deepEqual(dependencies.documents[1]?.customerIds, ['cust_acme']);
 

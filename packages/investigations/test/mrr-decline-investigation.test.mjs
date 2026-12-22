@@ -17,7 +17,7 @@ function evidence(id, integrity = 'valid') {
     type: 'calculation',
     source: 'synthetic_test',
     sourceRef: id,
-    observedAt: '2026-09-01T00:00:00Z',
+    observedAt: '2026-08-31T00:00:00Z',
     retrievedAt: '2026-09-01T00:00:00Z',
     scope: {},
     content: {},

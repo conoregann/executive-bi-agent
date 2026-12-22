@@ -28,43 +28,33 @@ export async function loadSyntheticMrrDeclineDependencies(): Promise<SyntheticMr
 export async function loadSyntheticKnowledgeDocuments(): Promise<
   readonly KnowledgeDocument[]
 > {
-  const [paymentIncident, salesReview] = await Promise.all([
-    readFile(
-      new URL(
-        '../../../../../data/synthetic/knowledge/2026-08-payment-incident-281.md',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-    readFile(
-      new URL(
-        '../../../../../data/synthetic/knowledge/2026-08-sales-review.md',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  ]);
-  return [
-    {
-      documentId: 'payment-incident-281',
-      title: 'Payment provider incident #281',
+  const directory = new URL(
+    '../../../../../data/synthetic/knowledge/',
+    import.meta.url,
+  );
+  const documents = JSON.parse(
+    await readFile(new URL('documents.json', directory), 'utf8'),
+  ) as {
+    file: string;
+    documentId: string;
+    title: string;
+    observedAt: string;
+    customerIds?: string[];
+  }[];
+  return Promise.all(
+    documents.map(async ({ file, customerIds, ...document }) => ({
+      ...document,
       source: 'synthetic_knowledge',
-      observedAt: '2026-08-16T17:30:00Z',
       freshness: '2026-09-01T08:00:00Z',
-      content: paymentIncident,
-      access: { audience: 'company' },
-    },
-    {
-      documentId: 'august-sales-review',
-      title: 'August sales review',
-      source: 'synthetic_knowledge',
-      observedAt: '2026-08-31T17:00:00Z',
-      freshness: '2026-09-01T08:00:00Z',
-      content: salesReview,
-      customerIds: ['cust_acme'],
-      access: { audience: 'customers', customerIds: ['cust_acme'] },
-    },
-  ];
+      content: await readFile(new URL(file, directory), 'utf8'),
+      ...(customerIds
+        ? {
+            customerIds,
+            access: { audience: 'customers' as const, customerIds },
+          }
+        : { access: { audience: 'company' as const } }),
+    })),
+  );
 }
 
 function parseSyntheticSnapshot(value: unknown): SubscriptionMonthSnapshot {
