@@ -40,8 +40,8 @@ function setup(changes = {}, result = {}) {
     steps: ['synthetic_step'],
     maximumToolCalls: 1,
     tool: 'synthetic_tool',
-    async run(_tools, record) {
-      calls.push({ record, reserved: await store.get('child') });
+    async run(_tools, source) {
+      calls.push({ source, reserved: await store.get('child') });
       return {
         status: 'ok',
         value: {},
@@ -72,6 +72,7 @@ test('reserves the plan before running, then stores an immutable completed recor
     maximumToolCalls: 1,
   };
   assert.equal(calls.length, 1);
+  assert.equal(calls[0].source, parent);
   assert.deepEqual(calls[0].reserved.plan, plan);
   assert.equal(calls[0].reserved.record, undefined);
   assert.equal(result.status, 'completed');
@@ -114,7 +115,17 @@ test('an invalid parent or request reserves nothing and runs nothing', async () 
       'invalid_parent',
     ],
     [{}, { ...input, month: '2026-07-01' }, parent, 'invalid_request'],
-    [{ unsupported: () => 'Not supported.' }, input, parent, 'unsupported'],
+    ...['unsupported', 'invalid_request'].map((status) => [
+      {
+        rejects: (request, source) =>
+          request.investigationId === 'child' && source === parent
+            ? { status, error: 'Not available.' }
+            : undefined,
+      },
+      input,
+      parent,
+      status,
+    ]),
   ]) {
     const { store, calls, start } = setup(changes);
     assert.equal((await start(body, from)).status, status);
@@ -198,4 +209,18 @@ test('copied parent evidence is stored first and adds its roles', async () => {
   assert.equal(blocked.status, 'blocked');
   assert.deepEqual(blocked.record.evidenceIds, ['parent_total']);
   assert.equal('evidenceRoles' in blocked.record, false);
+});
+
+test('fields taken from the request are stored on completed and blocked records', async () => {
+  const fields = ({ investigationId }) => ({
+    topic: `about ${investigationId}`,
+  });
+  for (const [result, status] of [
+    [{}, 'completed'],
+    [{ status: 'data_unavailable' }, 'blocked'],
+  ]) {
+    const { record } = await setup({ fields }, result).start();
+    assert.equal(record.status, status);
+    assert.equal(record.topic, 'about child');
+  }
 });
