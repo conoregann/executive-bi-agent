@@ -124,7 +124,7 @@ with no new route, store, or access code.
       the correct answer before any model sees the story.
 - [x] **3.4 Carry customer names** from analytics into evidence, beside the
       stable ID.
-- [ ] **3.5 Measure speed** at the new size and optimize only what misses the
+- [x] **3.5 Measure speed** at the new size and optimize only what misses the
       target.
 
 **Exit:** generation is reproducible, every complete month reconciles, each story
