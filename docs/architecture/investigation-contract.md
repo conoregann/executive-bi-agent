@@ -98,7 +98,8 @@ Explains one month's change against the month before, in at most five steps:
 3. Rank customer changes, largest loss first, and keep five. Losses become the
    drivers.
 4. Break down MRR by plan.
-5. Search company documents for the customers with losses.
+5. Search company documents for the customers with losses, and drop those dated
+   outside the two months.
 
 Steps 1–3 are required: missing, invalid, or unreconciled evidence stops the run
 as `blocked`. Problems in steps 4 and 5 only add limitations. With no losses,

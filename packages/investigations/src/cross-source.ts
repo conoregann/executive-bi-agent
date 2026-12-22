@@ -5,7 +5,6 @@ import {
   modelPlanSchema,
   modelSynthesisSchema,
   operationalSnapshotSchema,
-  nextMonthOf,
   previousMonthOf,
   type CrossSourceRecord,
   type CrossSourcePlan,
@@ -17,10 +16,11 @@ import {
   type OperationalRepository,
 } from '@executive-bi/operations';
 import type { InvestigationModel } from '@executive-bi/ai';
-import type {
-  InvestigationSource,
-  PlannedFollowUpDefinition,
-  ToolResult,
+import {
+  isFromPeriod,
+  type InvestigationSource,
+  type PlannedFollowUpDefinition,
+  type ToolResult,
 } from './engine.js';
 import type { KnowledgeViewer } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './mrr.js';
@@ -369,15 +369,12 @@ async function readDocuments(
     deadline,
   );
   if (result.status !== 'ok') throw new Error('Knowledge unavailable');
-  const from = `${previousMonthOf(month)}T00:00:00.000Z`;
-  const until = `${nextMonthOf(month)}T00:00:00.000Z`;
   const hits = result.hits.filter(
     (hit) =>
       hit.documentId &&
       hit.evidence.type === 'document_chunk' &&
       hit.evidence.integrity === 'valid' &&
-      hit.evidence.observedAt >= from &&
-      hit.evidence.observedAt < until &&
+      isFromPeriod(hit.evidence, month) &&
       JSON.stringify(hit.evidence.scope.customerIds) === JSON.stringify(ids),
   );
   return {

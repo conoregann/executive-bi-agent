@@ -135,3 +135,15 @@ for (const story of stories) {
     );
   });
 }
+
+test('a first answer cites only documents from its two months', async () => {
+  // Selmara cancelled in June and returned in August, with a review of each.
+  await send('', { investigationId: 'dated', month: '2025-06-01' });
+  const { answer } = (await send('/dated/answer')).body;
+  assert.deepEqual(
+    answer.evidence
+      .filter((item) => item.type === 'document_chunk')
+      .map((item) => item.sourceRef),
+    ['selmara-cancellation-review:chunk:1'],
+  );
+});

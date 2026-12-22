@@ -99,4 +99,5 @@ Search returns excerpts from approved company documents, never conclusions.
 - **No match.** The result is empty with `no_matching_knowledge`. The search is
   not repeated or widened.
 
-Cross-source investigations also drop documents dated outside their two months.
+Investigations also drop documents dated outside their two months, so an answer
+never cites something written later.

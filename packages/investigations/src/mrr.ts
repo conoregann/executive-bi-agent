@@ -12,6 +12,7 @@ import {
 } from '@executive-bi/schemas';
 import {
   comparisonRoles,
+  isFromPeriod,
   isUsable,
   type InvestigationDefinition,
   type ToolResult,
@@ -108,7 +109,12 @@ export const mrrDecline: InvestigationDefinition<
               },
               viewer,
             );
-            return { ...search, evidence: hits.map((hit) => hit.evidence) };
+            return {
+              ...search,
+              evidence: hits
+                .map((hit) => hit.evidence)
+                .filter((item) => isFromPeriod(item, month)),
+            };
           },
           'knowledge_search_unavailable',
         ),
