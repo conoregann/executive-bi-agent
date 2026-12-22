@@ -75,8 +75,8 @@ type RequestSchema<Input> = {
     | { success: false; error: { message: string } };
 };
 
-/** What one follow-up adds to the engine. It holds no state. */
-export interface FollowUpDefinition<
+/** What every follow-up adds to the engine. */
+interface FollowUpBase<
   Input extends { investigationId: string },
   Result extends FollowUpRecord,
 > {
@@ -93,6 +93,13 @@ export interface FollowUpDefinition<
     parent: InvestigationSource,
   ): { status: 'invalid_request' | 'unsupported'; error: string } | undefined;
   record: { parse(record: unknown): Result };
+}
+
+/** A follow-up that compares two months with one metric tool. */
+export interface FollowUpDefinition<
+  Input extends { investigationId: string },
+  Result extends FollowUpRecord,
+> extends FollowUpBase<Input, Result> {
   /** Record fields that come from the request. */
   fields?(input: Input): Readonly<Record<string, unknown>>;
   steps: Result['plan']['steps'];
@@ -117,6 +124,21 @@ export interface FollowUpDefinition<
     evidence: readonly InvestigationEvidence[],
   ): { status: 'ok' | 'answer_unavailable' };
   blockedWarning: string;
+}
+
+/** A follow-up that chooses its steps before its plan is reserved. */
+export interface PlannedFollowUpDefinition<
+  Input extends { investigationId: string },
+  Result extends FollowUpRecord,
+> extends FollowUpBase<Input, Result> {
+  prepare(
+    context: { runStep: RunStep },
+    parent: InvestigationSource,
+    input: Input,
+  ): Promise<{
+    plan: Omit<Result['plan'], 'investigationId'>;
+    run(): Promise<InvestigationOutcome>;
+  }>;
 }
 
 /**
@@ -177,33 +199,17 @@ export class InvestigationEngine {
     parent: InvestigationSource,
     input: unknown,
   ) {
-    if (
-      parent.record.status !== 'completed' ||
-      !definition.acceptsParent(parent.record, parent.evidence)
-    )
-      return { status: 'invalid_parent' as const };
-    const request = definition.request.safeParse(input);
-    if (!request.success)
-      return {
-        status: 'invalid_request' as const,
-        error: request.error.message,
-      };
-    const rejection = definition.rejects?.(request.data, parent);
-    if (rejection) return rejection;
-    const { investigationId } = request.data;
+    const accepted = accept(definition, parent, input);
+    if (accepted.status !== 'ok') return accepted;
     const base = {
-      ...definition.fields?.(request.data),
-      investigationId,
-      parentInvestigationId: parent.record.investigationId,
-      kind: definition.kind,
-      month: parent.record.month,
-      permittedCustomerIds: parent.record.permittedCustomerIds,
-      plan: planOf(investigationId, definition),
+      ...definition.fields?.(accepted.input),
+      ...accepted.base,
+      plan: planOf(accepted.input.investigationId, definition),
     };
     return this.execute(definition.record, base, async () => {
       const copied = definition.fromParent?.(parent);
       const result = await this.runStep(definition.tool, () =>
-        definition.run(this.tools, parent, request.data),
+        definition.run(this.tools, parent, accepted.input),
       );
       const evidence = [...(copied?.evidence ?? []), ...result.evidence];
       const ownRoles = comparisonRoles(result.evidence);
@@ -227,7 +233,31 @@ export class InvestigationEngine {
     });
   }
 
-  /** Reserves the plan before anything runs, then stores one final record. */
+  /** The caller must already have checked access to the parent. */
+  async plannedFollowUp<
+    Input extends { investigationId: string },
+    Result extends FollowUpRecord,
+  >(
+    definition: PlannedFollowUpDefinition<Input, Result>,
+    parent: InvestigationSource,
+    input: unknown,
+  ) {
+    const accepted = accept(definition, parent, input);
+    if (accepted.status !== 'ok') return accepted;
+    const prepared = await definition.prepare(
+      { runStep: (...step) => this.runStep(...step) },
+      parent,
+      accepted.input,
+    );
+    const { investigationId } = accepted.input;
+    return this.execute(
+      definition.record,
+      { ...accepted.base, plan: { investigationId, ...prepared.plan } },
+      () => prepared.run(),
+    );
+  }
+
+  /** Reserves the plan before the run starts, then stores one final record. */
   private async execute<Result extends StoredRecord>(
     schema: { parse(record: unknown): Result },
     base: { investigationId: string; plan: object },
@@ -271,6 +301,38 @@ export class InvestigationEngine {
       };
     }
   }
+}
+
+/** Checks the parent, then the request, before anything runs. */
+function accept<
+  Input extends { investigationId: string },
+  Result extends FollowUpRecord,
+>(
+  definition: FollowUpBase<Input, Result>,
+  parent: InvestigationSource,
+  input: unknown,
+) {
+  if (
+    parent.record.status !== 'completed' ||
+    !definition.acceptsParent(parent.record, parent.evidence)
+  )
+    return { status: 'invalid_parent' as const };
+  const request = definition.request.safeParse(input);
+  if (!request.success)
+    return { status: 'invalid_request' as const, error: request.error.message };
+  const rejection = definition.rejects?.(request.data, parent);
+  if (rejection) return rejection;
+  return {
+    status: 'ok' as const,
+    input: request.data,
+    base: {
+      investigationId: request.data.investigationId,
+      parentInvestigationId: parent.record.investigationId,
+      kind: definition.kind,
+      month: parent.record.month,
+      permittedCustomerIds: parent.record.permittedCustomerIds,
+    },
+  };
 }
 
 function planOf(

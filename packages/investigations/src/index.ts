@@ -1,5 +1,5 @@
 import {
-  runCrossSource,
+  crossSourceFollowUp,
   type CrossSourceDependencies,
 } from './cross-source.js';
 export { readCrossSourceAnswer } from './cross-source.js';
@@ -206,7 +206,7 @@ export class MrrDeclineInvestigationService {
     tools: MrrDeclineTools,
     private readonly store: InvestigationStore = new InMemoryInvestigationStore(),
     private readonly crossSource?: CrossSourceDependencies,
-    private readonly onStepFailure?: StepFailureReporter,
+    onStepFailure?: StepFailureReporter,
   ) {
     this.engine = new InvestigationEngine(tools, store, onStepFailure);
   }
@@ -303,17 +303,16 @@ export class MrrDeclineInvestigationService {
   ) {
     const parent = await this.getInvestigation(parentId, token);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
-    return runCrossSource(
-      parent.record,
-      parent.evidence,
+    return this.engine.plannedFollowUp(
+      crossSourceFollowUp(
+        this.crossSource,
+        viewer ?? {
+          role: 'restricted',
+          customerIds: parent.record.permittedCustomerIds,
+        },
+      ),
+      parent,
       input,
-      this.store,
-      this.crossSource,
-      viewer ?? {
-        role: 'restricted',
-        customerIds: parent.record.permittedCustomerIds,
-      },
-      this.onStepFailure,
     );
   }
 }

@@ -59,22 +59,27 @@ document narrative.
 
 ## Shared engine
 
-The MRR investigation and its churn, country, and customer follow-ups run on the
-shared investigation engine. Each definition supplies only its request, steps,
-and record. A follow-up also supplies its permitted parent, its answer, and any
-parent evidence to copy. The engine:
+Every investigation runs on the shared engine: MRR, its churn, country, and
+customer follow-ups, and cross-source. A definition supplies only what is
+specific to it, such as its permitted parent, request, steps, and record. The
+engine:
 
 1. rejects a parent the definition does not permit, then an invalid or
-   unsupported request, before reserving anything;
-2. reserves the plan, so a used investigation ID conflicts before any tool runs;
-3. runs the tools, and treats a failure as unavailable data;
-4. for a follow-up, rebuilds the answer from the evidence, and blocks the record
-   if that fails;
+   unsupported request, before anything runs;
+2. reserves the plan, so a used investigation ID conflicts before any evidence
+   is gathered;
+3. runs the steps, and treats a failure as unavailable data;
+4. for a metric follow-up, rebuilds the answer from the evidence, and blocks the
+   record if that fails;
 5. stores one immutable `completed` or `blocked` record with its evidence.
 
-The MRR investigation decides for itself when to stop, as described above. Its
-answer is checked when it is read or used as a parent, not before it is stored.
-Cross-source investigations follow the same rules in their own code.
+Cross-source chooses its sources before step 2, because they are part of the
+reserved plan. With a model configured, a reused ID therefore still costs one
+planning call.
+
+The MRR and cross-source definitions decide for themselves when a run is
+blocked. Their answers are checked when they are read, not before they are
+stored.
 
 ## Follow-ups
 
