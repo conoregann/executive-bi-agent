@@ -324,7 +324,7 @@
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "cust_acme: MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
               "evidenceIds": [
                 "metric_7"
               ]
@@ -746,6 +746,7 @@
             "rows": [
               {
                 "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
                 "previousMrrEurCents": 240000,
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -240000,

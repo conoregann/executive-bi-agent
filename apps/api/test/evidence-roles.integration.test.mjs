@@ -222,3 +222,83 @@ test('synthetic follow-ups after a restart keep answers when evidence IDs repeat
   assert.deepEqual(answer.evidence, accounts.evidence);
   assert.deepEqual(answer.parentEvidence, accounts.parent.evidence);
 });
+
+test('synthetic answers name customers beside their IDs', async () => {
+  const store = await investigations();
+  const parent = await source(store, 'parent');
+  assert.match(
+    synthesizeMrrDeclineAnswer(parent.record, parent.evidence).answer.drivers[0]
+      .text,
+    /^Acme Industrial \(cust_acme\): /u,
+  );
+  const accounts = await source(store, 'accounts');
+  const { answer } = readers.accounts(
+    accounts.record,
+    accounts.evidence,
+    accounts.parent,
+  );
+  const [loss] = answer.contributions.largestLosses;
+  assert.equal(loss.customerId, 'cust_acme');
+  assert.equal(loss.customerName, 'Acme Industrial');
+});
+
+test('synthetic answers saved before names were kept show IDs', async () => {
+  const store = await investigations();
+  const withoutNames = (evidence) =>
+    JSON.parse(
+      JSON.stringify(evidence, (key, value) =>
+        key === 'customerName' ? undefined : value,
+      ),
+    );
+  const parent = await source(store, 'parent');
+  assert.match(
+    synthesizeMrrDeclineAnswer(parent.record, withoutNames(parent.evidence))
+      .answer.drivers[0].text,
+    /^cust_acme: /u,
+  );
+  const accounts = await source(store, 'accounts');
+  const read = (evidence) =>
+    readers.accounts(accounts.record, evidence, accounts.parent).status;
+  assert.equal(read(withoutNames(accounts.evidence)), 'ok');
+
+  // A name changed in only one item no longer matches the others.
+  const changed = structuredClone(accounts.evidence);
+  changed[0].content.rows[0].customerName = 'Someone Else';
+  assert.equal(read(changed), 'answer_unavailable');
+});
+
+test('a scoped synthetic investigation holds no other customer names', async () => {
+  const store = new InMemoryInvestigationStore();
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
+  const post = (path, body) =>
+    api.fetch(
+      new Request(`http://api.test/v1/investigations${path}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+  await post('', {
+    investigationId: 'scoped',
+    month: '2026-08-01',
+    permittedCustomerIds: ['cust_acme'],
+  });
+  await post('/scoped/follow-ups', {
+    kind: 'mrr_country_follow_up',
+    investigationId: 'scoped-country',
+  });
+  await post('/scoped-country/follow-ups', {
+    kind: 'mrr_customer_follow_up',
+    investigationId: 'scoped-accounts',
+    country: 'DE',
+  });
+  for (const id of ['scoped', 'scoped-accounts']) {
+    const { evidence } = await store.get(id);
+    const names = JSON.stringify(evidence).match(
+      /(?<="customerName":")[^"]+/gu,
+    );
+    assert.deepEqual([...new Set(names)], ['Acme Industrial'], id);
+  }
+});

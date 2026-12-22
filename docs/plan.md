@@ -122,7 +122,7 @@ with no new route, store, or access code.
       dispute, an incident that looks related but is not, a recovery, and a month
       with missing data. Give each supporting and conflicting records. Write down
       the correct answer before any model sees the story.
-- [ ] **3.4 Carry customer names** from analytics into evidence, beside the
+- [x] **3.4 Carry customer names** from analytics into evidence, beside the
       stable ID.
 - [ ] **3.5 Measure speed** at the new size and optimize only what misses the
       target.

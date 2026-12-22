@@ -469,6 +469,7 @@ function subscriptionMonths(customers, months) {
             subscriptions.map(
               ({ subscriptionId, mrrEurCents, cancelledAt }) => ({
                 customerId: customer.customerId,
+                customerName: customer.customerName,
                 subscriptionId,
                 month,
                 mrrEurCents,

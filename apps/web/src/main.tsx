@@ -1266,7 +1266,15 @@ function App() {
                         {customerAnswer.contributions.largestLosses.map(
                           (row) => (
                             <tr key={row.customerId}>
-                              <th scope="row">{row.customerId}</th>
+                              <th scope="row">
+                                {row.customerName ?? row.customerId}
+                                {row.customerName && (
+                                  <span className="meta-line">
+                                    {' '}
+                                    {row.customerId}
+                                  </span>
+                                )}
+                              </th>
                               <td>{eur(row.previousMrrEurCents)}</td>
                               <td>{eur(row.currentMrrEurCents)}</td>
                               <td>{eur(row.mrrChangeEurCents)}</td>
@@ -1281,7 +1289,8 @@ function App() {
                                   }
                                   aria-controls="evidence-detail"
                                 >
-                                  Inspect contribution {row.customerId}
+                                  Inspect contribution{' '}
+                                  {row.customerName ?? row.customerId}
                                 </button>
                               </td>
                             </tr>

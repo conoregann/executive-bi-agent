@@ -6,6 +6,7 @@ import {
 
 export interface SubscriptionMonthRecord {
   customerId: string;
+  customerName: string;
   subscriptionId: string;
   month: string;
   mrrEurCents: number;
@@ -45,6 +46,7 @@ export interface PostgresQueryClient {
 const SUBSCRIPTION_MONTH_SQL = `
 SELECT
   customer_id AS "customerId",
+  customer_name AS "customerName",
   subscription_id AS "subscriptionId",
   month::text AS month,
   mrr_eur_cents::text AS "mrrEurCents",
@@ -212,6 +214,7 @@ function assertConsistentDimensions(
 ): void {
   const key = `${row.month}:${row.customerId}`;
   const dimensions = JSON.stringify([
+    row.customerName,
     row.plan,
     row.country,
     row.region,
@@ -235,6 +238,7 @@ function parsePostgresRow(
   const mrrEurCents = Number(cents);
   const row = {
     customerId: value.customerId,
+    customerName: value.customerName,
     subscriptionId: value.subscriptionId,
     month: value.month,
     mrrEurCents,
@@ -256,6 +260,7 @@ function validateRow(row: unknown): asserts row is SubscriptionMonthRecord {
   }
   for (const field of [
     row.customerId,
+    row.customerName,
     row.subscriptionId,
     row.plan,
     row.country,

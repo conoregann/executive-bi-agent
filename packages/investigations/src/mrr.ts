@@ -243,12 +243,21 @@ export function synthesizeMrrDeclineAnswer(
   const rows = customers.content.rows as unknown[];
   if (
     !rows.every(
-      (row): row is { customerId: string; mrrChangeEurCents: number } =>
+      (
+        row,
+      ): row is {
+        customerId: string;
+        customerName?: string;
+        mrrChangeEurCents: number;
+      } =>
         typeof row === 'object' &&
         row !== null &&
         'customerId' in row &&
         'mrrChangeEurCents' in row &&
         typeof row.customerId === 'string' &&
+        // Evidence saved before names were kept has none.
+        (!('customerName' in row) ||
+          (typeof row.customerName === 'string' && row.customerName !== '')) &&
         cents(row.mrrChangeEurCents) &&
         (record.permittedCustomerIds.length === 0 ||
           record.permittedCustomerIds.includes(row.customerId)),
@@ -272,7 +281,7 @@ export function synthesizeMrrDeclineAnswer(
     return unavailable;
   const drivers = losses.map((row) => ({
     classification: 'observed_fact' as const,
-    text: `${row.customerId}: MRR change ${money(row.mrrChangeEurCents)}.`,
+    text: `${row.customerName ? `${row.customerName} (${row.customerId})` : row.customerId}: MRR change ${money(row.mrrChangeEurCents)}.`,
     evidenceIds: [customers.evidenceId],
   }));
   const documents = roles.documents.flatMap((id) => {

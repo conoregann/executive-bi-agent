@@ -22,6 +22,11 @@ apart from generated text.
 A `calculation` names its formula and the evidence it used. Operational records
 use the type `metric_query`.
 
+Metric evidence that lists customers gives each one's `customerId` and
+`customerName`. The ID identifies the customer; the name is only for reading, and is
+the one in use when the evidence was gathered. Evidence saved before names were kept
+has only IDs.
+
 ## Evidence roles
 
 A completed MRR, churn, country, or customer record stores `evidenceRoles`: the

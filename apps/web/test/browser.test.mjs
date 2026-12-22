@@ -628,7 +628,10 @@ test('synthetic country account drill-down shows cited contributions from its ow
   const table = page.getByRole('table', {
     name: 'Five largest negative customer contributions (EUR)',
   });
-  assert.match(await table.textContent(), /cust_acme.*EUR -2400.00/);
+  assert.match(
+    await table.textContent(),
+    /Acme Industrial\s+cust_acme.*EUR -2400.00/,
+  );
   const section = page.locator('#customer-drilldown');
   assert.match(
     await section.textContent(),

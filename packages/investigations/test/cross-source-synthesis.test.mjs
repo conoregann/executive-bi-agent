@@ -25,6 +25,7 @@ async function run(hypotheses) {
     async getMonth(month) {
       return ['cust_acme', 'cust_riviera'].map((customerId) => ({
         customerId,
+        customerName: `Synthetic ${customerId}`,
         subscriptionId: `${customerId}-synthetic`,
         month,
         mrrEurCents: month === '2026-07-01' ? 240000 : 0,

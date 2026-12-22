@@ -185,6 +185,7 @@ export function synthesizeCustomerFollowUpAnswer(
       queryRows.some(
         (row, index) =>
           row.customerId !== value.rows[index]!.customerId ||
+          row.customerName !== value.rows[index]!.customerName ||
           row.mrrEurCents !== value.rows[index]![field],
       )
     )

@@ -609,6 +609,7 @@
                 "rows": [
                   {
                     "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
                     "previousMrrEurCents": 240000,
                     "currentMrrEurCents": 0,
                     "mrrChangeEurCents": -240000,
@@ -616,6 +617,7 @@
                   },
                   {
                     "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
                     "previousMrrEurCents": 40000,
                     "currentMrrEurCents": 30000,
                     "mrrChangeEurCents": -10000,
@@ -623,6 +625,7 @@
                   },
                   {
                     "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
                     "previousMrrEurCents": 90000,
                     "currentMrrEurCents": 110000,
                     "mrrChangeEurCents": 20000,
@@ -630,6 +633,7 @@
                   },
                   {
                     "customerId": "cust_nordic",
+                    "customerName": "Nordic Ventures",
                     "previousMrrEurCents": 0,
                     "currentMrrEurCents": 60000,
                     "mrrChangeEurCents": 60000,
@@ -1467,10 +1471,12 @@
                 "rows": [
                   {
                     "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
                     "mrrEurCents": 240000
                   },
                   {
                     "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
                     "mrrEurCents": 90000
                   }
                 ],
@@ -1500,10 +1506,12 @@
                 "rows": [
                   {
                     "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
                     "mrrEurCents": 0
                   },
                   {
                     "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
                     "mrrEurCents": 110000
                   }
                 ],
@@ -1537,12 +1545,14 @@
                 "rows": [
                   {
                     "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
                     "previousMrrEurCents": 240000,
                     "currentMrrEurCents": 0,
                     "mrrChangeEurCents": -240000
                   },
                   {
                     "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
                     "previousMrrEurCents": 90000,
                     "currentMrrEurCents": 110000,
                     "mrrChangeEurCents": 20000
@@ -1551,6 +1561,7 @@
                 "largestLosses": [
                   {
                     "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
                     "previousMrrEurCents": 240000,
                     "currentMrrEurCents": 0,
                     "mrrChangeEurCents": -240000
