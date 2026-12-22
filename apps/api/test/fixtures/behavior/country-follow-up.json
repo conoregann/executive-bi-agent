@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "countries",
@@ -113,7 +111,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -122,9 +119,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/countries",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -166,9 +161,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/countries/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -412,9 +405,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/countries/evidence/metric_9",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -469,9 +460,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/countries/evidence/metric_10",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -530,9 +519,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/countries/evidence/calculation_11",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -600,8 +587,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "by-question",
@@ -641,7 +627,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 3>",
         "warnings": []
       }
     }
@@ -651,8 +636,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "unsupported",
@@ -674,8 +658,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "countries",
@@ -758,7 +741,6 @@
             "cust_acme"
           ]
         },
-        "accessToken": "<token 4>",
         "warnings": []
       }
     }
@@ -768,8 +750,7 @@
       "method": "POST",
       "path": "/investigations/scoped/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 4>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "scoped-countries",
@@ -811,7 +792,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 5>",
         "warnings": []
       }
     }
@@ -820,9 +800,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped-countries",
-      "headers": {
-        "authorization": "Bearer <token 5>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -866,9 +844,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped-countries/answer",
-      "headers": {
-        "authorization": "Bearer <token 5>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1069,9 +1045,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped-countries/evidence/metric_23",
-      "headers": {
-        "authorization": "Bearer <token 5>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1122,9 +1096,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped-countries/evidence/metric_24",
-      "headers": {
-        "authorization": "Bearer <token 5>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1170,9 +1142,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped-countries/evidence/calculation_25",
-      "headers": {
-        "authorization": "Bearer <token 5>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1222,8 +1192,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "blocked-countries",
@@ -1259,7 +1228,6 @@
             "country_comparison_unavailable_or_not_reconciled"
           ]
         },
-        "accessToken": "<token 6>",
         "warnings": [
           "source_unavailable",
           "country_comparison_unavailable_or_not_reconciled"
@@ -1271,9 +1239,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-countries",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -1311,9 +1277,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-countries/answer",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -1329,9 +1293,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-countries/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 6>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,

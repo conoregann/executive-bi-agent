@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "cross",
@@ -120,7 +118,6 @@
           "modelStatus": "disabled",
           "elapsedMs": 0
         },
-        "accessToken": "<token 2>",
         "warnings": [
           "crm_unavailable",
           "support_unavailable",
@@ -134,9 +131,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,

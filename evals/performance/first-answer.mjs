@@ -40,14 +40,12 @@ const samples = [];
 for (let index = 0; index < warmup + runs; index += 1) {
   const investigationId = `synthetic_performance_${index}`;
   const startedAt = performance.now();
-  const { accessToken } = await read(201, `${base}/mrr-decline`, {
+  await read(201, `${base}/mrr-decline`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ investigationId, month: '2026-08-01' }),
   });
-  await read(200, `${base}/${investigationId}/answer`, {
-    headers: { authorization: `Bearer ${accessToken}` },
-  });
+  await read(200, `${base}/${investigationId}/answer`);
   if (index >= warmup) samples.push(performance.now() - startedAt);
 }
 server.close();

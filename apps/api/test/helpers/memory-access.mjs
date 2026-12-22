@@ -1,6 +1,7 @@
 import { tokenHash } from '../../dist/access.js';
 
 const ADMIN_SESSION = 'synthetic_admin_session'.padEnd(43, '_');
+export const COLLEAGUE_SESSION = 'synthetic_colleague_session'.padEnd(43, '_');
 
 /** Sends each request with a session, by default the synthetic admin's. */
 export function signedIn(api, session = ADMIN_SESSION) {
@@ -14,21 +15,16 @@ export function signedIn(api, session = ADMIN_SESSION) {
 }
 
 /**
- * Synthetic users: alice sees Acme, bob sees Riviera, and synthetic_admin sees
- * all customers and is already signed in.
+ * Synthetic users: alice sees Acme and bob sees Riviera. synthetic_admin and
+ * synthetic_colleague see all customers and are already signed in.
  */
 export class MemoryAccess {
   constructor(passwordHash) {
     this.users = new Map([
-      [
-        'synthetic_admin',
-        {
-          userId: 'synthetic_admin',
-          role: 'admin',
-          active: true,
-          customerIds: [],
-        },
-      ],
+      ...['synthetic_admin', 'synthetic_colleague'].map((userId) => [
+        userId,
+        { userId, role: 'admin', active: true, customerIds: [] },
+      ]),
       [
         'alice',
         {
@@ -49,7 +45,10 @@ export class MemoryAccess {
       ],
     ]);
     this.passwordHash = passwordHash;
-    this.sessions = new Map([[tokenHash(ADMIN_SESSION), 'synthetic_admin']]);
+    this.sessions = new Map([
+      [tokenHash(ADMIN_SESSION), 'synthetic_admin'],
+      [tokenHash(COLLEAGUE_SESSION), 'synthetic_colleague'],
+    ]);
   }
   async credentials(name) {
     return this.users.has(name)

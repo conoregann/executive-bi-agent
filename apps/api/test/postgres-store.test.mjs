@@ -13,8 +13,7 @@ test('reserves once with bound parameters, finalizes once, and reads the stored 
         if (rows.has(values[0])) return { rowCount: 0 };
         rows.set(values[0], {
           plan: JSON.parse(values[1]),
-          access_token_hash: values[2],
-          owner_id: values[3],
+          owner_id: values[2],
           record: null,
           evidence: [],
         });
@@ -53,8 +52,8 @@ test('reserves once with bound parameters, finalizes once, and reads the stored 
     warnings: [],
     driverCustomerIds: [],
   };
-  assert.equal(await store.reserve(plan, 'a'.repeat(64), 'alice'), true);
-  assert.equal(await store.reserve(plan, 'b'.repeat(64), 'bob'), false);
+  assert.equal(await store.reserve(plan, 'alice'), true);
+  assert.equal(await store.reserve(plan, 'bob'), false);
   assert.equal((await store.get('one')).record, undefined);
   await store.finalize('one', record, []);
   const { ownerId, ...stored } = await store.get('one');

@@ -97,16 +97,15 @@ request that needs a different period, metric, or scope begins a new
 investigation. Unknown or non-terminal investigation IDs are rejected without
 running a tool.
 
-The current executable API requires an exact month/customer-scope match and a
-per-investigation bearer token. The token is issued once at creation and only
-its SHA-256 hash is stored. The plan is reserved before tool execution;
+The current executable API requires an exact month/customer-scope match and
+a signed-in owner with current grants. The plan is reserved before tool execution;
 terminal records and evidence are retained in PostgreSQL. See the
 [API contract](api-mrr-decline-contract.md) for routes and responses.
 
 ### Country comparison
 
 A completed `mrr_decline` parent with usable retained comparison evidence may
-execute `mrr_country_follow_up`. Authentication uses the parent's token before
+execute `mrr_country_follow_up`. Ownership of the parent is checked before
 any reservation or tools. The child inherits the exact month, previous-period
 comparison and permitted customer IDs, including the original full-dataset
 scope. Dates, filters and other metrics cannot be supplied as overrides.
@@ -119,9 +118,9 @@ invalid evidence, or changed totals produce a retained `blocked` child, without
 an answer. Missing dimension MRR remains an explicit unassigned row.
 
 The child retains its own query/calculation evidence and links to the parent's
-total queries. It has a separate bearer token and immutable linked record; the parent remains unchanged. Retained child answers
-and evidence are readable after restart without querying analytics or requiring
-the parent token. Country children may become parents only for the bounded customer drill-down below.
+total queries. It has its own immutable linked record; the parent remains unchanged. Retained child answers
+and evidence are readable after restart without querying analytics.
+Country children may become parents only for the bounded customer drill-down below.
 Country movements mean changes in country totals, including country migration;
 they do not classify churn, acquisition or causes.
 
@@ -142,10 +141,10 @@ retained country row. Unavailable, malformed or changed evidence blocks the
 child; there is no partial answer or scope broadening.
 
 The child retains its own query and calculation evidence and links to the
-country comparison. A separate bearer token protects its record, answer and citations.
+country comparison.
 Retained reads validate the child, the country comparison, and its MRR totals, and run no analytics tools;
-they remain available after restart without analytics access or the parent
-token. Parent records remain immutable. Customer drill-downs can parent a bounded [cross-source context investigation](cross-source-investigation-contract.md). The supported path is MRR → country → customers → cross-source context; contextual children cannot parent further investigations.
+they remain available after restart without analytics
+access. Parent records remain immutable. Customer drill-downs can parent a bounded [cross-source context investigation](cross-source-investigation-contract.md). The supported path is MRR → country → customers → cross-source context; contextual children cannot parent further investigations.
 
 ## Budgets and stop conditions
 

@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -134,7 +133,6 @@
             "cust_acme"
           ]
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -351,78 +349,8 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/scoped",
-      "headers": {}
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
       "path": "/investigations/unknown",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/answer",
       "headers": {}
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/answer",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
     },
     "response": {
       "status": 404,
@@ -438,9 +366,23 @@
     "request": {
       "method": "GET",
       "path": "/investigations/unknown/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
       }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/unknown/evidence/unknown",
+      "headers": {}
     },
     "response": {
       "status": 404,
@@ -457,60 +399,6 @@
       "method": "GET",
       "path": "/investigations/scoped/evidence/unknown",
       "headers": {}
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/evidence/unknown",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/unknown/evidence/unknown",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/evidence/unknown",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
     },
     "response": {
       "status": 404,
@@ -527,8 +415,7 @@
       "method": "POST",
       "path": "/investigations/scoped/answer",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       }
     },
     "response": {
@@ -546,8 +433,7 @@
       "method": "POST",
       "path": "/investigations/scoped/follow-up-context",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "month": "2026-08-01",
@@ -568,74 +454,26 @@
   },
   {
     "request": {
+      "method": "GET",
+      "path": "/investigations/scoped/country-follow-ups",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
       "method": "POST",
       "path": "/investigations/scoped/country-follow-ups",
       "headers": {
         "content-type": "application/json"
-      },
-      "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
-      }
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/country-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 3>"
-      },
-      "body": {
-        "investigationId": "countries",
-        "action": "breakdown_mrr_by_country"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/country-follow-ups",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/country-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
       },
       "body": {
         "investigationId": "countries",
@@ -655,74 +493,26 @@
   },
   {
     "request": {
+      "method": "GET",
+      "path": "/investigations/scoped/customer-follow-ups",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
       "method": "POST",
       "path": "/investigations/scoped/customer-follow-ups",
       "headers": {
         "content-type": "application/json"
-      },
-      "body": {
-        "investigationId": "customers",
-        "country": "DE"
-      }
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/customer-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 3>"
-      },
-      "body": {
-        "investigationId": "customers",
-        "country": "DE"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/customer-follow-ups",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/customer-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
       },
       "body": {
         "investigationId": "customers",
@@ -741,74 +531,26 @@
   },
   {
     "request": {
+      "method": "GET",
+      "path": "/investigations/scoped/customer-churn-follow-ups",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
       "method": "POST",
       "path": "/investigations/scoped/customer-churn-follow-ups",
       "headers": {
         "content-type": "application/json"
-      },
-      "body": {
-        "investigationId": "churn",
-        "action": "get_customer_churn_rate"
-      }
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/customer-churn-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 3>"
-      },
-      "body": {
-        "investigationId": "churn",
-        "action": "get_customer_churn_rate"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/customer-churn-follow-ups",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/customer-churn-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
       },
       "body": {
         "investigationId": "churn",
@@ -828,74 +570,26 @@
   },
   {
     "request": {
+      "method": "GET",
+      "path": "/investigations/scoped/cross-source-follow-ups",
+      "headers": {}
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
       "method": "POST",
       "path": "/investigations/scoped/cross-source-follow-ups",
       "headers": {
         "content-type": "application/json"
-      },
-      "body": {
-        "investigationId": "cross",
-        "question": "Investigate revenue losses across sources"
-      }
-    },
-    "response": {
-      "status": 401,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "unauthorized",
-        "error": "Bearer access token required."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/cross-source-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 3>"
-      },
-      "body": {
-        "investigationId": "cross",
-        "question": "Investigate revenue losses across sources"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "GET",
-      "path": "/investigations/scoped/cross-source-follow-ups",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
-      "method": "POST",
-      "path": "/investigations/scoped/cross-source-follow-ups",
-      "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
       },
       "body": {
         "investigationId": "cross",
@@ -917,9 +611,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/scoped",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 503,

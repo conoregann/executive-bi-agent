@@ -9,13 +9,12 @@ const snapshot = JSON.parse(
     new URL('../../../../data/synthetic/operations-2026.json', import.meta.url),
   ),
 );
-export async function send(api, path, body, token) {
+export async function send(api, path, body) {
   return api.fetch(
     new Request(`http://test/v1/investigations/${path}`, {
       method: body ? 'POST' : 'GET',
       headers: {
         'content-type': 'application/json',
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     }),
@@ -46,12 +45,10 @@ export async function scenario(
     })
   ).json();
   const child = await (
-    await send(
-      api,
-      'parent/cross-source-follow-ups',
-      { investigationId: 'cross', question },
-      parent.accessToken,
-    )
+    await send(api, 'parent/cross-source-follow-ups', {
+      investigationId: 'cross',
+      question,
+    })
   ).json();
   return { api, parent, child, store, dependencies };
 }

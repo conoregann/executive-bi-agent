@@ -7,7 +7,7 @@ This page describes the system as it exists. Intended additions are in the
 
 ```text
 Browser (apps/web)
-   │  session token + investigation token
+   │  session token
    ▼
 Node.js API (apps/api) ──── optional ────► OpenAI or Gemini (packages/ai)
    │                                       proposes sources and hypotheses only

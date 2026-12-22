@@ -90,10 +90,10 @@ export async function startInvestigation(month: string, customers: string) {
   if (result.status === 'invalid_request') throw new Error(result.error);
   return result;
 }
-export async function readAnswer(id: string, token: string) {
+export async function readAnswer(id: string) {
   const response = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' },
+    { cache: 'no-store' },
   );
   const body = await readJson(response);
   if (response.status === 422)
@@ -111,14 +111,10 @@ export async function readAnswer(id: string, token: string) {
     );
   return parsed.data;
 }
-export async function readEvidence(
-  id: string,
-  token: string,
-  evidenceId: string,
-) {
+export async function readEvidence(id: string, evidenceId: string) {
   const response = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(id)}/evidence/${encodeURIComponent(evidenceId)}`,
-    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' },
+    { cache: 'no-store' },
   );
   return investigationEvidenceSchema.parse(
     ((await readJson(response)) as { evidence: unknown }).evidence,
@@ -145,11 +141,7 @@ export async function resolveQuestion(question: string) {
   return parsed.data;
 }
 
-export async function startCountryFollowUp(
-  id: string,
-  token: string,
-  question?: string,
-) {
+export async function startCountryFollowUp(id: string, question?: string) {
   const body = countryFollowUpRequestSchema.parse({
     investigationId: crypto.randomUUID(),
     ...(question === undefined
@@ -162,7 +154,6 @@ export async function startCountryFollowUp(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(body),
       cache: 'no-store',
@@ -187,7 +178,7 @@ export async function startCountryFollowUp(
     );
   return parsed.data;
 }
-export async function startChurnFollowUp(id: string, token: string) {
+export async function startChurnFollowUp(id: string) {
   const body = churnFollowUpRequestSchema.parse({
     investigationId: crypto.randomUUID(),
     action: 'get_customer_churn_rate',
@@ -198,7 +189,6 @@ export async function startChurnFollowUp(id: string, token: string) {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(body),
       cache: 'no-store',
@@ -211,11 +201,10 @@ export async function startChurnFollowUp(id: string, token: string) {
     throw new Error('The service returned an invalid churn follow-up.');
   return parsed.data;
 }
-export async function readChurnFollowUpAnswer(id: string, token: string) {
+export async function readChurnFollowUpAnswer(id: string) {
   const response = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(id)}/answer`,
     {
-      headers: { authorization: `Bearer ${token}` },
       cache: 'no-store',
     },
   );
@@ -231,10 +220,10 @@ export async function readChurnFollowUpAnswer(id: string, token: string) {
     );
   return parsed.data;
 }
-export async function readCountryFollowUpAnswer(id: string, token: string) {
+export async function readCountryFollowUpAnswer(id: string) {
   const response = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' },
+    { cache: 'no-store' },
   );
   const body = await readJson(response);
   const parsed = countryFollowUpAnswerSchema.safeParse(
@@ -249,7 +238,6 @@ export async function readCountryFollowUpAnswer(id: string, token: string) {
 
 export async function startCustomerFollowUp(
   id: string,
-  token: string,
   country: string | null,
 ) {
   const body = customerFollowUpRequestSchema.parse({
@@ -262,7 +250,6 @@ export async function startCustomerFollowUp(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(body),
       cache: 'no-store',
@@ -277,10 +264,10 @@ export async function startCustomerFollowUp(
     );
   return parsed.data;
 }
-export async function readCustomerFollowUpAnswer(id: string, token: string) {
+export async function readCustomerFollowUpAnswer(id: string) {
   const response = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(id)}/answer`,
-    { headers: { authorization: `Bearer ${token}` }, cache: 'no-store' },
+    { cache: 'no-store' },
   );
   const body = await readJson(response);
   const parsed = customerFollowUpAnswerSchema.safeParse(
@@ -295,11 +282,7 @@ export async function readCustomerFollowUpAnswer(id: string, token: string) {
   return parsed.data;
 }
 
-export async function investigateCrossSource(
-  id: string,
-  token: string,
-  question: string,
-) {
+export async function investigateCrossSource(id: string, question: string) {
   const {
     crossSourceRequestSchema,
     crossSourceResponseSchema,
@@ -315,7 +298,6 @@ export async function investigateCrossSource(
       method: 'POST',
       headers: {
         'content-type': 'application/json',
-        authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(request),
       cache: 'no-store',
@@ -327,13 +309,12 @@ export async function investigateCrossSource(
   const answerResponse = await sessionFetch(
     `/v1/investigations/${encodeURIComponent(child.record.investigationId)}/answer`,
     {
-      headers: { authorization: `Bearer ${child.accessToken}` },
       cache: 'no-store',
     },
   );
   const body = (await readJson(answerResponse)) as { answer: unknown };
   return {
     answer: crossSourceAnswerSchema.parse(body.answer),
-    session: { id: child.record.investigationId, token: child.accessToken },
+    investigationId: child.record.investigationId,
   };
 }

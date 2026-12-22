@@ -43,7 +43,6 @@
           ],
           "driverCustomerIds": []
         },
-        "accessToken": "<token 1>",
         "warnings": [
           "source_unavailable",
           "mrr_comparison_unavailable"
@@ -56,9 +55,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-data",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -99,9 +96,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-data/answer",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -117,9 +112,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-data/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 1>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -195,7 +188,6 @@
           ],
           "driverCustomerIds": []
         },
-        "accessToken": "<token 2>",
         "warnings": [
           "source_unavailable",
           "mrr_comparison_unavailable"
@@ -208,9 +200,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-comparison",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -251,9 +241,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-comparison/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -269,9 +257,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/no-comparison/evidence/metric_3",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -347,7 +333,6 @@
           ],
           "driverCustomerIds": []
         },
-        "accessToken": "<token 3>",
         "warnings": [
           "source_incomplete",
           "mrr_comparison_unavailable"
@@ -360,9 +345,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/partial-month",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -403,9 +386,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/partial-month/answer",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -421,9 +402,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/partial-month/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -460,8 +439,7 @@
       "method": "POST",
       "path": "/investigations/no-data/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "countries",
@@ -482,8 +460,7 @@
       "method": "POST",
       "path": "/investigations/no-data/customer-churn-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "churn",
@@ -504,8 +481,7 @@
       "method": "POST",
       "path": "/investigations/no-data/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "customers",
@@ -526,8 +502,7 @@
       "method": "POST",
       "path": "/investigations/no-data/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "cross",
@@ -548,8 +523,7 @@
       "method": "POST",
       "path": "/investigations/no-data/follow-up-context",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "month": "2026-05-01",

@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/cross-source-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "cross",
@@ -144,7 +142,6 @@
           "modelStatus": "completed",
           "elapsedMs": 0
         },
-        "accessToken": "<token 2>",
         "warnings": [
           "usage_coverage_stale",
           "Rejected usage hypothesis: cited evidence is stale, incomplete or invalid.",
@@ -159,9 +156,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/cross/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -233,7 +228,7 @@
               "evidenceId": "ops_crm",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 3>",
+              "sourceRef": "<query 1>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -282,7 +277,7 @@
               "evidenceId": "ops_support",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 4>",
+              "sourceRef": "<query 2>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",
@@ -322,7 +317,7 @@
               "evidenceId": "ops_usage",
               "type": "metric_query",
               "source": "synthetic_operational_records",
-              "sourceRef": "<query 5>",
+              "sourceRef": "<query 3>",
               "observedAt": "2026-08-01",
               "retrievedAt": "2026-09-02T09:00:00.000Z",
               "freshness": "2026-09-01T08:00:00Z",

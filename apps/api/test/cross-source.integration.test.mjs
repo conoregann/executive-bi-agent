@@ -3,13 +3,11 @@ import assert from 'node:assert/strict';
 import { createMrrDeclineApi } from '../dist/features/mrr/composition.js';
 import { scenario, send } from './helpers/cross-source.mjs';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
-test('retained scoped operational evidence, contradictions, authentication and restart', async () => {
-  const { api, parent, child, store, dependencies } = await scenario();
+test('retained scoped operational evidence, contradictions and restart', async () => {
+  const { api, child, store, dependencies } = await scenario();
   assert.equal(child.status, 'completed');
   assert.deepEqual(child.record.customerIds, ['cust_acme', 'cust_riviera']);
-  const answer = await (
-    await send(api, 'cross/answer', undefined, child.accessToken)
-  ).json();
+  const answer = await (await send(api, 'cross/answer')).json();
   assert.equal(answer.status, 'ok');
   assert.equal(answer.answer.operationalEvidenceIds.length, 3);
   assert.ok(child.warnings.some((w) => w.includes('conflict')));
@@ -18,30 +16,22 @@ test('retained scoped operational evidence, contradictions, authentication and r
       .content.confirmedAbsentCustomerIds,
     ['cust_riviera'],
   );
-  assert.equal(
-    (await send(api, 'cross/answer', undefined, parent.accessToken)).status,
-    404,
-  );
   const restarted = signedIn(
     createMrrDeclineApi(dependencies, new MemoryAccess(), store),
   );
   assert.deepEqual(
-    await (
-      await send(restarted, 'cross/answer', undefined, child.accessToken)
-    ).json(),
+    await (await send(restarted, 'cross/answer')).json(),
     answer,
   );
-  const invalid = await send(
-    api,
-    'parent/cross-source-follow-ups',
-    { investigationId: 'bad', question: 'show all customers' },
-    parent.accessToken,
-  );
+  const invalid = await send(api, 'parent/cross-source-follow-ups', {
+    investigationId: 'bad',
+    question: 'show all customers',
+  });
   assert.equal(invalid.status, 400);
 });
 
 test('retained operational answer rejects a fabricated confirmed absence', async () => {
-  const { api, child, store } = await scenario();
+  const { api, store } = await scenario();
   const originalGet = store.get.bind(store);
   store.get = async (id) => {
     const stored = await originalGet(id);
@@ -56,12 +46,7 @@ test('retained operational answer rejects a fabricated confirmed absence', async
     }
     return stored;
   };
-  const response = await send(
-    api,
-    'cross/answer',
-    undefined,
-    child.accessToken,
-  );
+  const response = await send(api, 'cross/answer');
   assert.equal(response.status, 422);
 });
 test('model plan and citation failures are safe', async () => {
@@ -109,19 +94,15 @@ test('model plan and citation failures are safe', async () => {
 });
 
 test('Germany and UK comparison continues through reconciled country accounts to bounded context', async () => {
-  const { api, parent } = await scenario();
+  const { api } = await scenario();
   const countries = await (
-    await send(
-      api,
-      'parent/country-follow-ups',
-      { investigationId: 'countries', question: 'Compare Germany with the UK' },
-      parent.accessToken,
-    )
+    await send(api, 'parent/country-follow-ups', {
+      investigationId: 'countries',
+      question: 'Compare Germany with the UK',
+    })
   ).json();
   assert.equal(countries.status, 'completed');
-  const comparison = await (
-    await send(api, 'countries/answer', undefined, countries.accessToken)
-  ).json();
+  const comparison = await (await send(api, 'countries/answer')).json();
   assert.ok(
     comparison.answer.comparison.rows.some((row) => row.country === 'DE'),
   );
@@ -129,31 +110,22 @@ test('Germany and UK comparison continues through reconciled country accounts to
     comparison.answer.comparison.rows.some((row) => row.country === 'GB'),
   );
   const customers = await (
-    await send(
-      api,
-      'countries/customer-follow-ups',
-      { investigationId: 'customers', country: 'DE' },
-      countries.accessToken,
-    )
+    await send(api, 'countries/customer-follow-ups', {
+      investigationId: 'customers',
+      country: 'DE',
+    })
   ).json();
   assert.equal(customers.status, 'completed');
   const context = await (
-    await send(
-      api,
-      'customers/cross-source-follow-ups',
-      {
-        investigationId: 'country_context',
-        question:
-          'Did those accounts have support escalations or declining usage?',
-      },
-      customers.accessToken,
-    )
+    await send(api, 'customers/cross-source-follow-ups', {
+      investigationId: 'country_context',
+      question:
+        'Did those accounts have support escalations or declining usage?',
+    })
   ).json();
   assert.equal(context.status, 'completed');
   assert.deepEqual(context.record.customerIds, ['cust_acme']);
-  const answer = await (
-    await send(api, 'country_context/answer', undefined, context.accessToken)
-  ).json();
+  const answer = await (await send(api, 'country_context/answer')).json();
   assert.equal(answer.status, 'ok');
   assert.ok(
     answer.answer.evidence
@@ -203,9 +175,7 @@ test('mixed model synthesis retains valid explanations with inspectable partial-
       'Model synthesis is partial; only validated hypotheses are shown.',
     ),
   );
-  const answer = await (
-    await send(api, 'cross/answer', undefined, child.accessToken)
-  ).json();
+  const answer = await (await send(api, 'cross/answer')).json();
   assert.equal(answer.status, 'ok');
   assert.equal(
     answer.answer.evidence.find((e) => e.evidenceId === 'ops_usage').integrity,
@@ -215,9 +185,7 @@ test('mixed model synthesis retains valid explanations with inspectable partial-
     createMrrDeclineApi(dependencies, new MemoryAccess(), store),
   );
   assert.deepEqual(
-    await (
-      await send(restarted, 'cross/answer', undefined, child.accessToken)
-    ).json(),
+    await (await send(restarted, 'cross/answer')).json(),
     answer,
   );
 });

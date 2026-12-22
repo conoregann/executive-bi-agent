@@ -30,13 +30,12 @@ async function syntheticInvestigation(options = {}) {
   );
   const body = await created.json();
   const url = 'http://api.test/v1/investigations/synthetic-answer/answer';
-  const headers = { authorization: `Bearer ${body.accessToken}` };
-  return { api, store, body, url, headers };
+  return { api, store, body, url };
 }
 
 test('returns a deterministic executive answer with inspectable metric and document citations', async () => {
-  const { api, body, url, headers } = await syntheticInvestigation();
-  const response = await api.fetch(new Request(url, { headers }));
+  const { api, body, url } = await syntheticInvestigation();
+  const response = await api.fetch(new Request(url));
   assert.equal(response.status, 200);
   const result = await response.json();
   assert.equal(
@@ -67,7 +66,6 @@ test('returns a deterministic executive answer with inspectable metric and docum
     const response = await api.fetch(
       new Request(
         `http://api.test/v1/investigations/synthetic-answer/evidence/${citation.evidenceId}`,
-        { headers },
       ),
     );
     assert.equal(response.status, 200);
@@ -75,17 +73,14 @@ test('returns a deterministic executive answer with inspectable metric and docum
     assert.equal(source.sourceRef, citation.sourceRef);
     assert.equal(source.freshness, citation.freshness);
   }
-  assert.deepEqual(
-    await (await api.fetch(new Request(url, { headers }))).json(),
-    result,
-  );
+  assert.deepEqual(await (await api.fetch(new Request(url))).json(), result);
 });
 
-test('requires the original token and preserves scoped metrics and driver recommendations', async () => {
-  const { api, url, headers } = await syntheticInvestigation({
+test('preserves scoped metrics and driver recommendations', async () => {
+  const { api, url } = await syntheticInvestigation({
     permittedCustomerIds: ['cust_riviera'],
   });
-  const result = await (await api.fetch(new Request(url, { headers }))).json();
+  const result = await (await api.fetch(new Request(url))).json();
   assert.equal(result.status, 'ok');
   assert.deepEqual(result.answer.scope.permittedCustomerIds, ['cust_riviera']);
   assert.match(
@@ -100,36 +95,22 @@ test('requires the original token and preserves scoped metrics and driver recomm
     result.answer.limitations.join(' '),
     /No usable company knowledge/,
   );
-  assert.equal((await api.fetch(new Request(url))).status, 401);
   assert.equal(
-    (
-      await api.fetch(
-        new Request(url, {
-          headers: { authorization: `Bearer ${'x'.repeat(43)}` },
-        }),
-      )
-    ).status,
+    (await api.fetch(new Request(url.replace('synthetic-answer', 'unknown'))))
+      .status,
     404,
   );
   assert.equal(
-    (
-      await api.fetch(
-        new Request(url.replace('synthetic-answer', 'unknown'), { headers }),
-      )
-    ).status,
-    404,
-  );
-  assert.equal(
-    (await api.fetch(new Request(url, { method: 'POST', headers }))).status,
+    (await api.fetch(new Request(url, { method: 'POST' }))).status,
     404,
   );
 });
 
 test('blocked investigations cannot be presented as executive answers', async () => {
-  const { api, url, headers } = await syntheticInvestigation({
+  const { api, url } = await syntheticInvestigation({
     month: '2026-05-01',
   });
-  const response = await api.fetch(new Request(url, { headers }));
+  const response = await api.fetch(new Request(url));
   assert.equal(response.status, 422);
   assert.deepEqual(Object.keys(await response.json()), ['status', 'error']);
 });
@@ -234,13 +215,10 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
       }),
     }),
   );
-  const body = await created.json();
+  assert.equal(created.status, 201);
   const response = await api.fetch(
     new Request(
       'http://api.test/v1/investigations/synthetic-year-boundary/answer',
-      {
-        headers: { authorization: `Bearer ${body.accessToken}` },
-      },
     ),
   );
   assert.equal(response.status, 200);
@@ -264,18 +242,14 @@ test('an answer-named investigation or evidence ID retains its original route me
     }),
   );
   const body = await created.json();
-  const headers = { authorization: `Bearer ${body.accessToken}` };
   const record = await api.fetch(
-    new Request('http://api.test/v1/investigations/answer', { headers }),
+    new Request('http://api.test/v1/investigations/answer'),
   );
   assert.deepEqual((await record.json()).record, body.record);
   assert.equal(
     (
       await api.fetch(
-        new Request(
-          'http://api.test/v1/investigations/answer/evidence/answer',
-          { headers },
-        ),
+        new Request('http://api.test/v1/investigations/answer/evidence/answer'),
       )
     ).status,
     404,
@@ -283,9 +257,7 @@ test('an answer-named investigation or evidence ID retains its original route me
   assert.equal(
     (
       await api.fetch(
-        new Request('http://api.test/v1/investigations/answer/answer', {
-          headers,
-        }),
+        new Request('http://api.test/v1/investigations/answer/answer'),
       )
     ).status,
     200,

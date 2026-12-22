@@ -7,10 +7,10 @@ executive answer derived from its immutable stored evidence. Presentation copies
 trusted metric values and formats EUR cents; it calculates no new metrics, runs
 no tools, and uses no model provider. The resolved scope is explicit.
 
-`GET /v1/investigations/:investigationId/answer` requires the original bearer
-token. Success returns `200` with `{ status: "ok", answer }`, validated by the
-shared `investigationAnswerSchema`. Missing tokens return `401`; unknown IDs and
-invalid tokens return indistinguishable `404` responses. Blocked investigations
+`GET /v1/investigations/:investigationId/answer` serves the
+investigation's owner. Success returns `200` with `{ status: "ok", answer }`, validated by the
+shared `investigationAnswerSchema`. Missing sessions return `401`; unknown IDs and
+other users' investigations return indistinguishable `404` responses. Blocked investigations
 or insufficient required evidence return `422` with `answer_unavailable` and a
 safe error, without an executive answer. Reading an answer does not mutate the
 stored investigation and produces the same result across API instances.

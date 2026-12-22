@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/customer-churn-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "churn",
@@ -112,7 +110,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -121,9 +118,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/churn",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -164,9 +159,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/churn/answer",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -280,9 +273,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/churn/evidence/metric_9",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -324,9 +315,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/churn/evidence/metric_10",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -368,9 +357,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/churn/evidence/calculation_11",
-      "headers": {
-        "authorization": "Bearer <token 2>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -411,8 +398,7 @@
       "method": "POST",
       "path": "/investigations/parent/customer-churn-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "churn",
@@ -433,8 +419,7 @@
       "method": "POST",
       "path": "/investigations/churn/customer-churn-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "wrong-parent",
@@ -455,8 +440,7 @@
       "method": "POST",
       "path": "/investigations/parent/customer-churn-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "blocked-churn",
@@ -491,7 +475,6 @@
             "customer_churn_evidence_unavailable_or_invalid"
           ]
         },
-        "accessToken": "<token 3>",
         "warnings": [
           "source_unavailable",
           "customer_churn_evidence_unavailable_or_invalid"
@@ -503,9 +486,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-churn",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -542,9 +523,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-churn/answer",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -560,9 +539,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-churn/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,

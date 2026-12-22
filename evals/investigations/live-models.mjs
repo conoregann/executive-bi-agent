@@ -161,12 +161,7 @@ run: for (let repeat = 1; repeat <= repeats; repeat += 1)
     const { api, child } = await scenario(model, scope, question, repository);
     // An investigation cut short by a limit says nothing about the model.
     if (stopped) break run;
-    const answer = await send(
-      api,
-      'cross/answer',
-      undefined,
-      child.accessToken,
-    );
+    const answer = await send(api, 'cross/answer');
     const synthesis = calls.find((call) => call.phase === 'synthesis');
     const supplied = new Set(
       synthesis?.input.evidence.map((item) => item.evidenceId),

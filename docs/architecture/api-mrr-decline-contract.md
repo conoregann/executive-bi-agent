@@ -36,15 +36,14 @@ unique IDs when provided. These are requested filters, not access grants. The se
 runs. See the [user access contract](user-access-contract.md).
 
 Successful responses return the immutable investigation record, its ordered
-five-step plan, evidence IDs, drivers, warnings, and a one-time 43-character
-bearer access token. Store the token securely: it is not recoverable from the
-server. A completed investigation
+five-step plan, evidence IDs, drivers, and warnings. A completed investigation
 returns `201`; an evidence-blocked investigation returns `422`; invalid input
 returns a contract-valid `400`; and a reused investigation ID returns `409`.
 
 ## Read an investigation
 
-All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes also require `Authorization: Bearer <accessToken>`:
+All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes
+serve only the investigation's [owner](user-access-contract.md#investigation-ownership):
 
 - `GET /v1/investigations/:investigationId` returns the terminal record.
 - `GET /v1/investigations/:investigationId/answer` returns the cited executive
@@ -64,10 +63,10 @@ All routes require `X-Session-Token: <sessionToken>`. Read and follow-up routes 
 
 `POST /v1/investigations/:investigationId/customer-churn-follow-ups` accepts
 exactly `{ "investigationId": "august-churn", "action": "get_customer_churn_rate" }`
-with the completed MRR-decline parent's bearer token. Month and customer scope
+for a completed MRR-decline parent. Month and customer scope
 are inherited and cannot be overridden. Unknown fields return `400`; invalid
 parents return `422`; reused child IDs return `409`. Success returns `201`
-with a retained child record and separate token. Missing or invalid metric
+with a retained child record. Missing or invalid metric
 evidence returns a retained `422 blocked` child. The child's record, answer,
 and evidence use the existing authenticated GET routes. A completed answer
 includes churned and starting customer counts, nullable rate, two query IDs,
@@ -75,8 +74,8 @@ and linked calculation evidence; retained reads validate it without analytics.
 
 ### Country comparison
 
-`POST /v1/investigations/:investigationId/country-follow-ups` authenticates with
-the completed MRR-decline parent's bearer token and accepts exactly one input
+`POST /v1/investigations/:investigationId/country-follow-ups` continues a
+completed MRR-decline parent and accepts exactly one input
 mode, plus a new opaque child `investigationId`:
 
 ```json
@@ -95,28 +94,27 @@ accepted. Authentication failures use the existing `401`/`404` outcomes.
 Non-completed parents, child parents or insufficient parent evidence return
 `422 invalid_parent`. Reused child IDs return `409 conflict`.
 
-Success returns `201 completed`, or `422 blocked`, with `record`, `accessToken`
+Success returns `201 completed`, or `422 blocked`, with `record`
 and `warnings`, validated by `countryFollowUpResponseSchema`. The child record
 includes `parentInvestigationId`, kind `mrr_country_follow_up`, inherited scope,
 its two-step plan, evidence IDs, warnings and terminal state. Existing record,
-answer and evidence GET routes accept the child's token. Parent and child tokens
-are not interchangeable. Records use the existing JSON persistence table; no
+answer and evidence GET routes serve the child. Records use the existing JSON persistence table; no
 migration is required.
 
 ### Customer drill-down
 
-`POST /v1/investigations/:id/customer-follow-ups` requires the completed country
-comparison's bearer token and a strict JSON body
+`POST /v1/investigations/:id/customer-follow-ups` requires a completed country
+comparison and a strict JSON body
 `{ "investigationId": "opaque-child-id", "country": "DE" }`. `country: null`
 selects an existing unassigned row. Dates, scope, filters and question text are
 not accepted. Only country comparisons can parent this one additional level.
 
 Responses are `201 completed` or `422 blocked`, with a retained
-`customerFollowUpRecordSchema`, separate `accessToken` and warnings. A blocked
+`customerFollowUpRecordSchema` and warnings. A blocked
 child has no answer. Invalid bodies or unknown countries return `400`;
 unsupported parent kinds/states return `422 invalid_parent`; reused child IDs
-return `409 conflict`. Missing authentication returns `401`, and unknown IDs or
-incorrect tokens return `404`, before reservation or execution.
+return `409 conflict`. A missing session returns `401`, and unknown IDs or
+another user's investigation return `404`, before reservation or execution.
 
 The existing authenticated record, answer and evidence routes support customer
 children. Answers validate the retained country snapshot and the new customer
@@ -131,9 +129,9 @@ See the [cross-source contract](cross-source-investigation-contract.md).
 
 ## Errors and limits
 
-Missing tokens return `401`; unknown IDs, missing evidence, and invalid tokens
-return indistinguishable `404` responses. Scope mismatch returns `403` only
-after valid token authentication. JSON request bodies are limited to 16 KiB.
+Missing or expired sessions return `401`; unknown IDs, missing evidence, and
+another user's investigations return indistinguishable `404` responses. Scope
+mismatch returns `403` only to the owner. JSON request bodies are limited to 16 KiB.
 
 A request whose URL, host, method, or headers cannot be parsed returns `400`
 before routing or authentication. Losing an idle database connection does not

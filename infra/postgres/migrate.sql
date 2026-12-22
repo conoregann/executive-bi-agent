@@ -126,6 +126,8 @@ FROM raw.source_snapshots
 WHERE source = 'analytics.subscription_month';
 
 \ir init/02-investigations.sql
+-- Investigations are opened by their signed-in owner, without a separate token.
+ALTER TABLE app.investigations DROP COLUMN IF EXISTS access_token_hash;
 \ir init/03-analytics-role.sql
 
 \ir init/04-operations.sql

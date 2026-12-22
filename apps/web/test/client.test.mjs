@@ -35,21 +35,11 @@ test('country follow-up client rejects malformed evidence responses and surfaces
   globalThis.fetch = async () =>
     Response.json({ status: 'unsupported' }, { status: 422 });
   await assert.rejects(
-    startCountryFollowUp(
-      'parent',
-      'x'.repeat(43),
-      'Break that down by country in September',
-    ),
+    startCountryFollowUp('parent', 'Break that down by country in September'),
     /Only/,
   );
   globalThis.fetch = async () => Response.json({ status: 'completed' });
-  await assert.rejects(
-    startCountryFollowUp('parent', 'x'.repeat(43)),
-    /invalid follow-up/,
-  );
+  await assert.rejects(startCountryFollowUp('parent'), /invalid follow-up/);
   globalThis.fetch = async () => Response.json({ answer: { comparison: {} } });
-  await assert.rejects(
-    readCountryFollowUpAnswer('child', 'x'.repeat(43)),
-    /insufficient/,
-  );
+  await assert.rejects(readCountryFollowUpAnswer('child'), /insufficient/);
 });

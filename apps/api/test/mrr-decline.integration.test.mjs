@@ -30,7 +30,6 @@ test('synthetic partial month blocks the API and retains source coverage evidenc
   const evidenceResponse = await api.fetch(
     new Request(
       `http://api.test/v1/investigations/partial-august/evidence/${body.record.evidenceIds[0]}`,
-      { headers: { authorization: `Bearer ${body.accessToken}` } },
     ),
   );
   assert.equal(evidenceResponse.status, 200);
@@ -80,37 +79,25 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
     ]);
     assert.equal(body.record.plan.maximumToolCalls, 5);
     assert.ok(body.record.evidenceIds.length >= 5);
-    assert.match(body.accessToken, /^[A-Za-z0-9_-]{43}$/u);
+    assert.equal('accessToken' in body, false);
     const evidenceId = body.record.evidenceIds[0];
-    const detail = await fetch(`${baseUrl}/v1/investigations/august-decline`, {
-      headers: { authorization: `Bearer ${body.accessToken}` },
-    });
+    const detail = await fetch(`${baseUrl}/v1/investigations/august-decline`);
     assert.equal(detail.status, 200);
     assert.deepEqual((await detail.json()).record, body.record);
     const evidence = await fetch(
       `${baseUrl}/v1/investigations/august-decline/evidence/${evidenceId}`,
-      { headers: { authorization: `Bearer ${body.accessToken}` } },
     );
     assert.equal(evidence.status, 200);
     const evidenceBody = await evidence.json();
     assert.equal(evidenceBody.evidence.evidenceId, evidenceId);
     assert.ok(evidenceBody.evidence.source);
     assert.ok(evidenceBody.evidence.freshness);
-    assert.equal(
-      (
-        await fetch(`${baseUrl}/v1/investigations/august-decline`, {
-          headers: { authorization: `Bearer ${'x'.repeat(43)}` },
-        })
-      ).status,
-      404,
-    );
     const followUp = await fetch(
       `${baseUrl}/v1/investigations/august-decline/follow-up-context`,
       {
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${body.accessToken}`,
         },
         body: JSON.stringify({
           month: '2026-08-01',
@@ -126,7 +113,6 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
         method: 'POST',
         headers: {
           'content-type': 'application/json',
-          authorization: `Bearer ${body.accessToken}`,
         },
         body: JSON.stringify({ month: '2026-08-01' }),
       },

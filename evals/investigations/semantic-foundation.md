@@ -55,8 +55,8 @@ implemented capabilities.
 | Prohibited answer | Infer a different period from the current date or search another customer's data.                             |
 
 The executable acceptance test additionally restarts the service over the same
-store, verifies that source-backed evidence remains readable with its token,
-rejects an invalid token, and rejects a changed period or customer scope
+store, verifies that source-backed evidence remains readable by its owner,
+rejects another user, and rejects a changed period or customer scope
 without making a new tool call.
 
 ## Case: unreconciled movement

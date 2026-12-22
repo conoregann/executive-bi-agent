@@ -35,6 +35,7 @@ Files in `init/` run automatically only when the volume is first created.
 | Connection refused                                     | Wait until `docker compose ps` reports healthy, then check the port.                                                      |
 | Password authentication failed                         | The volume keeps its original password. Changing `.env` does not update it; use the original or alter the role.           |
 | A relation does not exist                              | Run `pnpm db:migrate`.                                                                                                    |
+| Every new investigation returns `503` after an update  | Run `pnpm db:migrate`. Saved investigations are kept.                                                                     |
 | An investigation is blocked with `422`                 | Required analytics were unavailable or did not reconcile. There is no fixture fallback.                                   |
 | The API returns `503`                                  | Open `/health/ready`, then find the response's `X-Request-Id` in the API output.                                          |
 | Only older country or customer follow-ups return `503` | They were saved with copies of their parent's evidence and cannot be read. Start a new investigation, or reseed as below. |

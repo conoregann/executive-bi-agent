@@ -8,19 +8,18 @@ import {
 import { InMemoryInvestigationStore } from '@executive-bi/investigations';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
-function request(path, token, body) {
+function request(path, body) {
   return new Request(`http://api.test/v1/investigations/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     headers: {
       'content-type': 'application/json',
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }
 async function parent(api, id = 'parent', scope) {
   const response = await api.fetch(
-    request('mrr-decline', undefined, {
+    request('mrr-decline', {
       investigationId: id,
       month: '2026-08-01',
       ...(scope ? { permittedCustomerIds: scope } : {}),
@@ -37,7 +36,7 @@ test('synthetic country follow-up compares both months, retains own evidence and
   );
   const original = await parent(api);
   const response = await api.fetch(
-    request('parent/country-follow-ups', original.accessToken, {
+    request('parent/country-follow-ups', {
       investigationId: 'countries',
       question: 'Break that down by country.',
     }),
@@ -47,9 +46,7 @@ test('synthetic country follow-up compares both months, retains own evidence and
   const restarted = signedIn(
     await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
   );
-  const answerResponse = await restarted.fetch(
-    request('countries/answer', follow.accessToken),
-  );
+  const answerResponse = await restarted.fetch(request('countries/answer'));
   assert.equal(answerResponse.status, 200);
   const { answer } = await answerResponse.json();
   assert.equal(answer.comparison.previousMonth, '2026-07-01');
@@ -67,46 +64,21 @@ test('synthetic country follow-up compares both months, retains own evidence and
   assert.equal(answer.sourceEvidenceIds.length, 3);
   for (const id of answer.evidence.map((item) => item.evidenceId))
     assert.equal(
-      (
-        await restarted.fetch(
-          request(`countries/evidence/${id}`, follow.accessToken),
-        )
-      ).status,
+      (await restarted.fetch(request(`countries/evidence/${id}`))).status,
       200,
     );
   assert.deepEqual(
-    (
-      await (
-        await restarted.fetch(request('parent', original.accessToken))
-      ).json()
-    ).record,
+    (await (await restarted.fetch(request('parent'))).json()).record,
     original.record,
   );
   assert.deepEqual(
-    (
-      await (
-        await restarted.fetch(request('countries', follow.accessToken))
-      ).json()
-    ).record,
+    (await (await restarted.fetch(request('countries'))).json()).record,
     follow.record,
-  );
-  assert.equal(
-    (await restarted.fetch(request('countries/answer', original.accessToken)))
-      .status,
-    404,
-  );
-  assert.equal(
-    (await restarted.fetch(request('parent/answer', follow.accessToken)))
-      .status,
-    404,
   );
   assert.equal(
     (
       await restarted.fetch(
-        request(
-          `countries/evidence/${original.record.evidenceIds[0]}`,
-          follow.accessToken,
-        ),
+        request(`countries/evidence/${original.record.evidenceIds[0]}`),
       )
     ).status,
     404,
@@ -114,7 +86,7 @@ test('synthetic country follow-up compares both months, retains own evidence and
   assert.equal(
     (
       await api.fetch(
-        request('parent/country-follow-ups', original.accessToken, {
+        request('parent/country-follow-ups', {
           investigationId: 'countries',
           action: 'breakdown_mrr_by_country',
         }),
@@ -124,21 +96,9 @@ test('synthetic country follow-up compares both months, retains own evidence and
   );
 });
 
-test('scope is inherited and unsupported constraints or invalid authorization run no country tools', async () => {
+test('scope is inherited and unsupported constraints run no country tools', async () => {
   const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
-  const original = await parent(api, 'scoped', ['cust_acme']);
-  for (const token of [undefined, 'x'.repeat(43)])
-    assert.equal(
-      (
-        await api.fetch(
-          request('scoped/country-follow-ups', token, {
-            investigationId: 'nope',
-            action: 'breakdown_mrr_by_country',
-          }),
-        )
-      ).status,
-      token ? 404 : 401,
-    );
+  await parent(api, 'scoped', ['cust_acme']);
   for (const question of [
     'Break that down by country for Germany',
     'Break that down by country in September 2026',
@@ -146,7 +106,7 @@ test('scope is inherited and unsupported constraints or invalid authorization ru
     'Break that down by country and plan',
   ]) {
     const rejected = await api.fetch(
-      request('scoped/country-follow-ups', original.accessToken, {
+      request('scoped/country-follow-ups', {
         investigationId: 'nope',
         question,
       }),
@@ -161,7 +121,7 @@ test('scope is inherited and unsupported constraints or invalid authorization ru
     assert.equal(
       (
         await api.fetch(
-          request('scoped/country-follow-ups', original.accessToken, {
+          request('scoped/country-follow-ups', {
             investigationId: 'nope',
             action: 'breakdown_mrr_by_country',
             ...extra,
@@ -172,16 +132,14 @@ test('scope is inherited and unsupported constraints or invalid authorization ru
     );
   const follow = await (
     await api.fetch(
-      request('scoped/country-follow-ups', original.accessToken, {
+      request('scoped/country-follow-ups', {
         investigationId: 'nope',
         action: 'breakdown_mrr_by_country',
       }),
     )
   ).json();
   assert.equal(follow.status, 'completed');
-  const { answer } = await (
-    await api.fetch(request('nope/answer', follow.accessToken))
-  ).json();
+  const { answer } = await (await api.fetch(request('nope/answer'))).json();
   assert.deepEqual(answer.permittedCustomerIds, ['cust_acme']);
   assert.equal(answer.comparison.mrrChangeEurCents, -240000);
   for (const item of answer.evidence.filter(
@@ -200,10 +158,10 @@ test('country migration is presented as a change in totals', async () => {
   const api = signedIn(
     createMrrDeclineApi({ ...dependencies, snapshot }, new MemoryAccess()),
   );
-  const original = await parent(api);
+  await parent(api);
   const follow = await (
     await api.fetch(
-      request('parent/country-follow-ups', original.accessToken, {
+      request('parent/country-follow-ups', {
         investigationId: 'countries',
         action: 'breakdown_mrr_by_country',
       }),
@@ -211,7 +169,7 @@ test('country migration is presented as a change in totals', async () => {
   ).json();
   assert.equal(follow.status, 'completed');
   const { answer } = await (
-    await api.fetch(request('countries/answer', follow.accessToken))
+    await api.fetch(request('countries/answer'))
   ).json();
   assert.equal(answer.comparison.missingDimensions, false);
   assert.match(answer.limitations.join(' '), /not churn or acquisition/);
@@ -240,7 +198,7 @@ test('changed or unavailable analytics block and retain follow-ups without an an
       ),
     );
     const response = await changed.fetch(
-      request('parent/country-follow-ups', original.accessToken, {
+      request('parent/country-follow-ups', {
         investigationId: 'blocked',
         action: 'breakdown_mrr_by_country',
       }),
@@ -252,26 +210,18 @@ test('changed or unavailable analytics block and retain follow-ups without an an
       createMrrDeclineApi(dependencies, new MemoryAccess(), store),
     );
     assert.equal(
-      (await restarted.fetch(request('blocked/answer', follow.accessToken)))
-        .status,
+      (await restarted.fetch(request('blocked/answer'))).status,
       422,
     );
-    assert.equal(
-      (await restarted.fetch(request('blocked', follow.accessToken))).status,
-      200,
-    );
+    assert.equal((await restarted.fetch(request('blocked'))).status, 200);
     assert.deepEqual(
-      (
-        await (
-          await restarted.fetch(request('parent', original.accessToken))
-        ).json()
-      ).record,
+      (await (await restarted.fetch(request('parent'))).json()).record,
       original.record,
     );
   }
 });
 
-test('authorization, unsupported wording and invalid parents cannot reserve or run tools; missing dimensions remain inspectable', async () => {
+test('unknown parents, unsupported wording and invalid parents cannot reserve or run tools; missing dimensions remain inspectable', async () => {
   const { MrrDeclineApi } = await import('../dist/index.js');
   const { MrrDeclineInvestigationService } =
     await import('@executive-bi/investigations');
@@ -317,22 +267,15 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
     store,
   );
   const api = signedIn(new MrrDeclineApi(service, new MemoryAccess()));
-  const original = await parent(api);
+  await parent(api);
   const before = reservations;
-  for (const [path, token, body] of [
+  for (const [path, body] of [
     [
       'unknown/country-follow-ups',
-      original.accessToken,
       { investigationId: 'bad', action: 'breakdown_mrr_by_country' },
     ],
     [
       'parent/country-follow-ups',
-      'x'.repeat(43),
-      { investigationId: 'bad', action: 'breakdown_mrr_by_country' },
-    ],
-    [
-      'parent/country-follow-ups',
-      original.accessToken,
       {
         investigationId: 'bad',
         question: 'Break that down by country in July',
@@ -340,7 +283,6 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
     ],
     [
       'parent/country-follow-ups',
-      original.accessToken,
       {
         investigationId: 'bad',
         action: 'breakdown_mrr_by_country',
@@ -348,20 +290,17 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
       },
     ],
   ])
-    assert.ok((await api.fetch(request(path, token, body))).status >= 400);
+    assert.ok((await api.fetch(request(path, body))).status >= 400);
   assert.equal(calls, 0);
   assert.equal(reservations, before);
   const response = await api.fetch(
-    request('parent/country-follow-ups', original.accessToken, {
+    request('parent/country-follow-ups', {
       investigationId: 'country',
       action: 'breakdown_mrr_by_country',
     }),
   );
   assert.equal(response.status, 201);
-  const child = await response.json();
-  const { answer } = await (
-    await api.fetch(request('country/answer', child.accessToken))
-  ).json();
+  const { answer } = await (await api.fetch(request('country/answer'))).json();
   assert.equal(answer.comparison.missingDimensions, true);
   assert.ok(
     answer.comparison.rows.some(
@@ -372,7 +311,7 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
     ),
   );
   const childParent = await api.fetch(
-    request('country/country-follow-ups', child.accessToken, {
+    request('country/country-follow-ups', {
       investigationId: 'nested',
       action: 'breakdown_mrr_by_country',
     }),
@@ -380,16 +319,16 @@ test('authorization, unsupported wording and invalid parents cannot reserve or r
   assert.equal((await childParent.json()).status, 'invalid_parent');
   assert.equal(calls, 1);
   assert.equal(reservations, before + 1);
-  const blocked = await (
+  await (
     await api.fetch(
-      request('mrr-decline', undefined, {
+      request('mrr-decline', {
         investigationId: 'blocked-parent',
         month: '2026-05-01',
       }),
     )
   ).json();
   const blockedParent = await api.fetch(
-    request('blocked-parent/country-follow-ups', blocked.accessToken, {
+    request('blocked-parent/country-follow-ups', {
       investigationId: 'nested',
       action: 'breakdown_mrr_by_country',
     }),

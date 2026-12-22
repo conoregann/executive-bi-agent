@@ -99,20 +99,18 @@ function EvidenceLinks({ children }: { children: ReactNode }) {
   );
 }
 
-type Session = { id: string; token: string };
 type HistoryEntry = {
   record: Extract<MrrDeclineApiResponse, { record: unknown }>['record'];
   answer: InvestigationAnswer;
-  session: Session;
   customers: string;
   churnAnswer?: ChurnFollowUpAnswer;
-  churnSession?: Session;
+  churnId?: string;
   followAnswer?: CountryFollowUpAnswer;
-  followSession?: Session;
+  countryId?: string;
   customerAnswer?: CustomerFollowUpAnswer;
-  customerSession?: Session;
+  accountsId?: string;
   crossAnswer?: CrossSourceAnswer;
-  crossSession?: Session;
+  crossId?: string;
 };
 
 function monthLabel(value: string) {
@@ -134,16 +132,12 @@ function App() {
   const [requestOpen, setRequestOpen] = useState(true);
   const [churnAnswer, setChurnAnswer] = useState<ChurnFollowUpAnswer>();
   const [churnMessage, setChurnMessage] = useState('');
-  const churnSession = useRef<{ id: string; token: string } | undefined>(
-    undefined,
-  );
+  const churnId = useRef<string | undefined>(undefined);
   const [crossAnswer, setCrossAnswer] = useState<CrossSourceAnswer>();
   const [crossMessage, setCrossMessage] = useState('');
-  const crossSession = useRef<{ id: string; token: string } | undefined>(
-    undefined,
-  );
+  const crossId = useRef<string | undefined>(undefined);
   async function crossSource(question: string) {
-    const active = customerSession.current ?? session.current;
+    const active = accountsId.current ?? rootId.current;
     if (!active) return;
     setBusy(true);
     setCrossAnswer(undefined);
@@ -151,13 +145,9 @@ function App() {
       'Validating retained revenue evidence, planning approved sources, then gathering scoped context…',
     );
     try {
-      const result = await investigateCrossSource(
-        active.id,
-        active.token,
-        question,
-      );
+      const result = await investigateCrossSource(active, question);
       setCrossAnswer(result.answer);
-      crossSession.current = result.session;
+      crossId.current = result.investigationId;
       setCrossMessage('Context investigation complete.');
     } catch (error) {
       setCrossMessage(
@@ -171,14 +161,10 @@ function App() {
   const [customerAnswer, setCustomerAnswer] =
     useState<CustomerFollowUpAnswer>();
   const [customerMessage, setCustomerMessage] = useState('');
-  const customerSession = useRef<{ id: string; token: string } | undefined>(
-    undefined,
-  );
+  const accountsId = useRef<string | undefined>(undefined);
   const [followAnswer, setFollowAnswer] = useState<CountryFollowUpAnswer>();
   const [followMessage, setFollowMessage] = useState('');
-  const followSession = useRef<{ id: string; token: string } | undefined>(
-    undefined,
-  );
+  const countryId = useRef<string | undefined>(undefined);
   const [month, setMonth] = useState('2026-08');
   const [customers, setCustomers] = useState('');
   const [busy, setBusy] = useState(false);
@@ -190,7 +176,7 @@ function App() {
     useState<Awaited<ReturnType<typeof readEvidence>>>();
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [evidenceError, setEvidenceError] = useState('');
-  const session = useRef<{ id: string; token: string } | undefined>(undefined);
+  const rootId = useRef<string | undefined>(undefined);
   const evidenceRequest = useRef(0);
   const evidenceHeading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -199,25 +185,27 @@ function App() {
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [historySearch, setHistorySearch] = useState('');
   useEffect(() => {
-    if (busy || !record || !answer || !session.current) return;
+    if (busy || !record || !answer || !rootId.current) return;
     const entry: HistoryEntry = {
       record,
       answer,
-      session: session.current,
       customers: answer.scope.permittedCustomerIds.join(', '),
       churnAnswer,
-      churnSession: churnSession.current,
+      churnId: churnId.current,
       followAnswer,
-      followSession: followSession.current,
+      countryId: countryId.current,
       customerAnswer,
-      customerSession: customerSession.current,
+      accountsId: accountsId.current,
       crossAnswer,
-      crossSession: crossSession.current,
+      crossId: crossId.current,
     };
     setHistory((previous) =>
       [
         entry,
-        ...previous.filter((item) => item.session.id !== entry.session.id),
+        ...previous.filter(
+          (item) =>
+            item.record.investigationId !== entry.record.investigationId,
+        ),
       ].slice(0, 20),
     );
   }, [
@@ -237,17 +225,17 @@ function App() {
     setEvidenceBusy(false);
     setRecord(entry.record);
     setAnswer(entry.answer);
-    session.current = entry.session;
+    rootId.current = entry.record.investigationId;
     setMonth(entry.answer.scope.month.slice(0, 7));
     setCustomers(entry.customers);
     setChurnAnswer(entry.churnAnswer);
-    churnSession.current = entry.churnSession;
+    churnId.current = entry.churnId;
     setFollowAnswer(entry.followAnswer);
-    followSession.current = entry.followSession;
+    countryId.current = entry.countryId;
     setCustomerAnswer(entry.customerAnswer);
-    customerSession.current = entry.customerSession;
+    accountsId.current = entry.accountsId;
     setCrossAnswer(entry.crossAnswer);
-    crossSession.current = entry.crossSession;
+    crossId.current = entry.crossId;
     setMessage('');
     setChurnMessage('');
     setFollowMessage('');
@@ -262,38 +250,33 @@ function App() {
     setAnswer(undefined);
     setChurnAnswer(undefined);
     setChurnMessage('');
-    churnSession.current = undefined;
+    churnId.current = undefined;
     setCrossAnswer(undefined);
     setCrossMessage('');
-    crossSession.current = undefined;
+    crossId.current = undefined;
     setCustomerAnswer(undefined);
     setCustomerMessage('');
-    customerSession.current = undefined;
+    accountsId.current = undefined;
     setFollowAnswer(undefined);
     setFollowMessage('');
-    followSession.current = undefined;
+    countryId.current = undefined;
     setRecord(undefined);
     setEvidence(undefined);
     setEvidenceError('');
     setEvidenceBusy(false);
-    session.current = undefined;
+    rootId.current = undefined;
     setMessage('Running the five-step MRR investigation…');
     try {
       const result = await startInvestigation(month, customers);
       setRecord(result.record);
-      session.current = {
-        id: result.record.investigationId,
-        token: result.accessToken,
-      };
+      rootId.current = result.record.investigationId;
       if (result.status === 'blocked') {
         setMessage(
           `Investigation blocked: ${result.error ?? 'Required evidence is unavailable.'} ${result.warnings.join(' ')}`,
         );
         return;
       }
-      setAnswer(
-        await readAnswer(result.record.investigationId, result.accessToken),
-      );
+      setAnswer(await readAnswer(result.record.investigationId));
       setMessage('');
     } catch (error) {
       setMessage(
@@ -305,14 +288,14 @@ function App() {
       setBusy(false);
     }
   }
-  async function inspect(id: string, active = session.current) {
+  async function inspect(id: string, active = rootId.current) {
     if (!active) return;
     const version = ++evidenceRequest.current;
     setEvidence(undefined);
     setEvidenceError('');
     setEvidenceBusy(true);
     try {
-      const item = await readEvidence(active.id, active.token, id);
+      const item = await readEvidence(active, id);
       if (version === evidenceRequest.current) setEvidence(item);
     } catch {
       if (version === evidenceRequest.current)
@@ -331,38 +314,28 @@ function App() {
     setEvidence(item);
   }
   async function followUp(question?: string) {
-    const active = session.current;
+    const active = rootId.current;
     if (!active) return;
     setBusy(true);
     setCrossAnswer(undefined);
     setCrossMessage('');
-    crossSession.current = undefined;
+    crossId.current = undefined;
     setCustomerAnswer(undefined);
     setCustomerMessage('');
-    customerSession.current = undefined;
+    accountsId.current = undefined;
     setFollowAnswer(undefined);
-    followSession.current = undefined;
+    countryId.current = undefined;
     setFollowMessage('Comparing country MRR against the previous month…');
     try {
-      const result = await startCountryFollowUp(
-        active.id,
-        active.token,
-        question,
-      );
-      followSession.current = {
-        id: result.record.investigationId,
-        token: result.accessToken,
-      };
+      const result = await startCountryFollowUp(active, question);
+      countryId.current = result.record.investigationId;
       if (result.status === 'blocked') {
         setFollowMessage(
           `Country follow-up blocked: required analytics are unavailable or do not reconcile. Retained record: ${result.record.investigationId}. ${result.warnings.join(' ')}`,
         );
       } else {
         setFollowAnswer(
-          await readCountryFollowUpAnswer(
-            result.record.investigationId,
-            result.accessToken,
-          ),
+          await readCountryFollowUpAnswer(result.record.investigationId),
         );
         setFollowMessage('Country follow-up complete.');
       }
@@ -375,27 +348,21 @@ function App() {
     }
   }
   async function churnFollowUp() {
-    const active = session.current;
+    const active = rootId.current;
     if (!active) return;
     setBusy(true);
     setChurnAnswer(undefined);
     setChurnMessage('Calculating customer churn from both monthly snapshots…');
     try {
-      const result = await startChurnFollowUp(active.id, active.token);
-      churnSession.current = {
-        id: result.record.investigationId,
-        token: result.accessToken,
-      };
+      const result = await startChurnFollowUp(active);
+      churnId.current = result.record.investigationId;
       if (result.status === 'blocked') {
         setChurnMessage(
           `Customer churn unavailable. Retained record: ${result.record.investigationId}. ${result.warnings.join(' ')}`,
         );
       } else {
         setChurnAnswer(
-          await readChurnFollowUpAnswer(
-            result.record.investigationId,
-            result.accessToken,
-          ),
+          await readChurnFollowUpAnswer(result.record.investigationId),
         );
         setChurnMessage('Customer churn follow-up complete.');
       }
@@ -408,37 +375,27 @@ function App() {
     }
   }
   async function showAccounts(country: string | null) {
-    const active = followSession.current;
+    const active = countryId.current;
     if (!active) return;
     setBusy(true);
     setCrossAnswer(undefined);
     setCrossMessage('');
-    crossSession.current = undefined;
+    crossId.current = undefined;
     setCustomerAnswer(undefined);
-    customerSession.current = undefined;
+    accountsId.current = undefined;
     setCustomerMessage(
       `Loading customer contributions for ${country ?? 'unassigned country'}…`,
     );
     try {
-      const result = await startCustomerFollowUp(
-        active.id,
-        active.token,
-        country,
-      );
-      customerSession.current = {
-        id: result.record.investigationId,
-        token: result.accessToken,
-      };
+      const result = await startCustomerFollowUp(active, country);
+      accountsId.current = result.record.investigationId;
       if (result.status === 'blocked') {
         setCustomerMessage(
           `Customer drill-down blocked: required evidence is unavailable or no longer matches the country comparison. Retained record: ${result.record.investigationId}. ${result.warnings.join(' ')}`,
         );
       } else {
         setCustomerAnswer(
-          await readCustomerFollowUpAnswer(
-            result.record.investigationId,
-            result.accessToken,
-          ),
+          await readCustomerFollowUpAnswer(result.record.investigationId),
         );
         setCustomerMessage('Customer drill-down complete.');
       }
@@ -586,11 +543,11 @@ function App() {
             setCustomerMessage('');
             setCrossMessage('');
             setChurnMessage('');
-            session.current = undefined;
-            followSession.current = undefined;
-            customerSession.current = undefined;
-            crossSession.current = undefined;
-            churnSession.current = undefined;
+            rootId.current = undefined;
+            countryId.current = undefined;
+            accountsId.current = undefined;
+            crossId.current = undefined;
+            churnId.current = undefined;
             evidenceRequest.current += 1;
           }}
         >
@@ -672,10 +629,10 @@ function App() {
             .map((entry) => (
               <button
                 type="button"
-                key={entry.session.id}
+                key={entry.record.investigationId}
                 disabled={busy}
                 aria-current={
-                  record?.investigationId === entry.session.id
+                  record?.investigationId === entry.record.investigationId
                     ? 'page'
                     : undefined
                 }
@@ -1098,7 +1055,7 @@ function App() {
                         type="button"
                         key={id}
                         aria-controls="evidence-detail"
-                        onClick={() => void inspect(id, churnSession.current)}
+                        onClick={() => void inspect(id, churnId.current)}
                       >
                         {label}
                       </button>
@@ -1178,7 +1135,7 @@ function App() {
                               onClick={() =>
                                 void inspect(
                                   followAnswer.sourceEvidenceIds[2]!,
-                                  followSession.current,
+                                  countryId.current,
                                 )
                               }
                               aria-controls="evidence-detail"
@@ -1216,7 +1173,7 @@ function App() {
                             onClick={() =>
                               void inspect(
                                 followAnswer.sourceEvidenceIds[2]!,
-                                followSession.current,
+                                countryId.current,
                               )
                             }
                             aria-controls="evidence-detail"
@@ -1241,7 +1198,7 @@ function App() {
                         type="button"
                         key={item.evidenceId}
                         onClick={() =>
-                          void inspect(item.evidenceId, followSession.current)
+                          void inspect(item.evidenceId, countryId.current)
                         }
                         aria-controls="evidence-detail"
                       >
@@ -1315,7 +1272,7 @@ function App() {
                                   onClick={() =>
                                     void inspect(
                                       customerAnswer.sourceEvidenceIds[2]!,
-                                      customerSession.current,
+                                      accountsId.current,
                                     )
                                   }
                                   aria-controls="evidence-detail"
@@ -1361,7 +1318,7 @@ function App() {
                     onClick={() =>
                       void inspect(
                         customerAnswer.sourceEvidenceIds[2]!,
-                        customerSession.current,
+                        accountsId.current,
                       )
                     }
                     aria-controls="evidence-detail"
@@ -1380,9 +1337,7 @@ function App() {
                         <button
                           type="button"
                           key={id}
-                          onClick={() =>
-                            void inspect(id, customerSession.current)
-                          }
+                          onClick={() => void inspect(id, accountsId.current)}
                           aria-controls="evidence-detail"
                         >
                           Inspect customer evidence {id}
@@ -1458,7 +1413,7 @@ function App() {
                         <button
                           key={id}
                           type="button"
-                          onClick={() => void inspect(id, crossSession.current)}
+                          onClick={() => void inspect(id, crossId.current)}
                         >
                           {id}
                         </button>
@@ -1468,7 +1423,7 @@ function App() {
                         <button
                           key={id}
                           type="button"
-                          onClick={() => void inspect(id, crossSession.current)}
+                          onClick={() => void inspect(id, crossId.current)}
                         >
                           {id}
                         </button>
@@ -1573,7 +1528,7 @@ function App() {
                       <button
                         type="button"
                         onClick={() =>
-                          void inspect(item.evidenceId, crossSession.current)
+                          void inspect(item.evidenceId, crossId.current)
                         }
                       >
                         Inspect {String(item.scope.source)} query evidence
@@ -1600,7 +1555,7 @@ function App() {
                       <button
                         type="button"
                         onClick={() =>
-                          void inspect(item.evidenceId, crossSession.current)
+                          void inspect(item.evidenceId, crossId.current)
                         }
                       >
                         Inspect document {item.sourceRef}

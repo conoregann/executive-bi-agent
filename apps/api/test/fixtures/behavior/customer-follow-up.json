@@ -62,7 +62,6 @@
             "cust_riviera"
           ]
         },
-        "accessToken": "<token 1>",
         "warnings": []
       }
     }
@@ -72,8 +71,7 @@
       "method": "POST",
       "path": "/investigations/parent/country-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "countries",
@@ -113,7 +111,6 @@
           },
           "warnings": []
         },
-        "accessToken": "<token 2>",
         "warnings": []
       }
     }
@@ -123,8 +120,7 @@
       "method": "POST",
       "path": "/investigations/countries/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "customers",
@@ -164,7 +160,6 @@
           "warnings": [],
           "country": "DE"
         },
-        "accessToken": "<token 3>",
         "warnings": []
       }
     }
@@ -173,9 +168,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/customers",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -217,9 +210,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/customers/answer",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -536,9 +527,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/customers/evidence/metric_12",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -586,9 +575,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/customers/evidence/metric_13",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -636,9 +623,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/customers/evidence/calculation_14",
-      "headers": {
-        "authorization": "Bearer <token 3>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -704,8 +689,7 @@
       "method": "POST",
       "path": "/investigations/countries/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "customers",
@@ -726,8 +710,7 @@
       "method": "POST",
       "path": "/investigations/countries/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "unknown-country",
@@ -749,8 +732,7 @@
       "method": "POST",
       "path": "/investigations/parent/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 1>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "wrong-parent",
@@ -771,8 +753,7 @@
       "method": "POST",
       "path": "/investigations/countries/customer-follow-ups",
       "headers": {
-        "content-type": "application/json",
-        "authorization": "Bearer <token 2>"
+        "content-type": "application/json"
       },
       "body": {
         "investigationId": "blocked-customers",
@@ -808,7 +789,6 @@
           ],
           "country": "DE"
         },
-        "accessToken": "<token 4>",
         "warnings": [
           "source_unavailable",
           "customer_contributions_unavailable_or_not_reconciled"
@@ -820,9 +800,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-customers",
-      "headers": {
-        "authorization": "Bearer <token 4>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
@@ -860,9 +838,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-customers/answer",
-      "headers": {
-        "authorization": "Bearer <token 4>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 422,
@@ -878,9 +854,7 @@
     "request": {
       "method": "GET",
       "path": "/investigations/blocked-customers/evidence/metric_1",
-      "headers": {
-        "authorization": "Bearer <token 4>"
-      }
+      "headers": {}
     },
     "response": {
       "status": 200,
