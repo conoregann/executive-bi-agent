@@ -23,7 +23,6 @@ export class MemoryAccess {
     ]);
     this.passwordHash = passwordHash;
     this.sessions = new Map();
-    this.owners = new Map();
   }
   async credentials(name) {
     return this.users.has(name)
@@ -38,11 +37,5 @@ export class MemoryAccess {
   }
   async sessionUser(hash) {
     return this.sessions.get(hash);
-  }
-  async owner(id) {
-    return this.owners.get(id);
-  }
-  async bind(id, userId) {
-    this.owners.set(id, userId);
   }
 }

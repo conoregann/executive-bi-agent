@@ -9,11 +9,12 @@ test('reserves once with bound parameters, finalizes once, and reads the stored 
   const pool = {
     async query(sql, values) {
       calls.push([sql, values]);
-      if (sql.startsWith('INSERT')) {
+      if (sql.startsWith('WITH')) {
         if (rows.has(values[0])) return { rowCount: 0 };
         rows.set(values[0], {
           plan: JSON.parse(values[1]),
           access_token_hash: values[2],
+          owner_id: values[3],
           record: null,
           evidence: [],
         });
@@ -52,11 +53,13 @@ test('reserves once with bound parameters, finalizes once, and reads the stored 
     warnings: [],
     driverCustomerIds: [],
   };
-  assert.equal(await store.reserve(plan, 'a'.repeat(64)), true);
-  assert.equal(await store.reserve(plan, 'b'.repeat(64)), false);
+  assert.equal(await store.reserve(plan, 'a'.repeat(64), 'alice'), true);
+  assert.equal(await store.reserve(plan, 'b'.repeat(64), 'bob'), false);
   assert.equal((await store.get('one')).record, undefined);
   await store.finalize('one', record, []);
-  assert.deepEqual((await store.get('one')).record, record);
+  const { ownerId, ...stored } = await store.get('one');
+  assert.equal(ownerId, 'alice');
+  assert.deepEqual(stored.record, record);
   await assert.rejects(
     store.finalize('one', record, []),
     /cannot be finalized/,

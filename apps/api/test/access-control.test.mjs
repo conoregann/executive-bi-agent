@@ -22,9 +22,19 @@ const get = (url, session, token) =>
 
 test('identity scope survives omitted filters, changed IDs, token replay, follow-ups and revocation', async () => {
   const access = new MemoryAccess(await hashPassword('synthetic-password'));
+  const store = new InMemoryInvestigationStore();
+  // The owner must be saved with the ID, before any tool can fail.
+  const reserved = new Map();
+  const reserve = store.reserve.bind(store);
+  store.reserve = async (...args) => {
+    const result = await reserve(...args);
+    const { investigationId } = args[0];
+    reserved.set(investigationId, (await store.get(investigationId)).ownerId);
+    return result;
+  };
   const api = createMrrDeclineApi(
     await loadSyntheticMrrDeclineDependencies(),
-    undefined,
+    store,
     undefined,
     undefined,
     access,
@@ -115,7 +125,7 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
     ).status,
     404,
   );
-  assert.equal(access.owners.has('stolen-child'), false);
+  assert.equal(await store.get('stolen-child'), undefined);
   const child = await api.fetch(
     new Request(base + path + '/country-follow-ups', {
       method: 'POST',
@@ -132,7 +142,10 @@ test('identity scope survives omitted filters, changed IDs, token replay, follow
   );
   assert.equal(child.status, 201);
   const childBody = await child.json();
-  assert.equal(access.owners.get('alice-child'), 'alice');
+  assert.deepEqual(Object.fromEntries(reserved), {
+    'alice-scope': 'alice',
+    'alice-child': 'alice',
+  });
   assert.equal(
     (
       await api.fetch(

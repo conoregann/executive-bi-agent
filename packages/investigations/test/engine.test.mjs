@@ -196,6 +196,13 @@ test('the answer reads parent evidence that is never stored with the child', asy
   assert.deepEqual((await store.get('child')).evidence, items);
 });
 
+test('a follow-up is reserved for the owner of its parent', async () => {
+  const { store, calls, start } = setup();
+  await start(input, { ...parent, ownerId: 'alice' });
+  assert.equal(calls[0].reserved.ownerId, 'alice');
+  assert.equal((await store.get('child')).ownerId, 'alice');
+});
+
 test('fields taken from the request are stored on completed and blocked records', async () => {
   const fields = ({ investigationId }) => ({
     topic: `about ${investigationId}`,

@@ -10,7 +10,7 @@ The local runtime serves one fictional company. Operators provision named users 
 
 ## Investigation ownership
 
-Every investigation endpoint, including question resolution, requires `X-Session-Token`. The investigation bearer token is a second credential for stored resources; it does not identify a user. A stored investigation is bound to its creating user. Both credentials are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Older unowned records are not available through the authenticated runtime.
+Every investigation endpoint, including question resolution, requires `X-Session-Token`. The investigation bearer token is a second credential for stored resources; it does not identify a user. A stored investigation belongs to the user who started it, and a follow-up to the owner of its parent. The owner is saved in the same statement that reserves the investigation ID, before any tool runs; if one cannot be saved, neither is. Both credentials are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Older unowned records are not available through the authenticated runtime.
 
 ## Customer scope
 

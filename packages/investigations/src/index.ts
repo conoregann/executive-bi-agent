@@ -151,12 +151,18 @@ export type StoredPlan =
 export interface StoredInvestigation {
   plan: StoredPlan;
   accessTokenHash: string;
+  ownerId?: string;
   record?: StoredRecord;
   evidence: readonly InvestigationEvidence[];
 }
 
 export interface InvestigationStore {
-  reserve(plan: StoredPlan, accessTokenHash: string): Promise<boolean>;
+  /** Saves the plan and its owner together, or neither. */
+  reserve(
+    plan: StoredPlan,
+    accessTokenHash: string,
+    ownerId?: string,
+  ): Promise<boolean>;
   finalize(
     investigationId: string,
     record: StoredRecord,
@@ -168,11 +174,16 @@ export interface InvestigationStore {
 export class InMemoryInvestigationStore implements InvestigationStore {
   private readonly records = new Map<string, StoredInvestigation>();
 
-  async reserve(plan: StoredPlan, accessTokenHash: string): Promise<boolean> {
+  async reserve(
+    plan: StoredPlan,
+    accessTokenHash: string,
+    ownerId?: string,
+  ): Promise<boolean> {
     if (this.records.has(plan.investigationId)) return false;
     this.records.set(plan.investigationId, {
       plan,
       accessTokenHash,
+      ...(ownerId === undefined ? {} : { ownerId }),
       evidence: [],
     });
     return true;
@@ -219,8 +230,9 @@ export class MrrDeclineInvestigationService {
   async start(
     input: unknown,
     viewer?: KnowledgeViewer,
+    ownerId?: string,
   ): Promise<MrrDeclineInvestigationResult> {
-    const result = await this.engine.start(mrrDecline, input, viewer);
+    const result = await this.engine.start(mrrDecline, input, viewer, ownerId);
     if (result.status === 'conflict')
       return {
         status: 'invalid_request',
@@ -250,6 +262,7 @@ export class MrrDeclineInvestigationService {
       return { status: 'forbidden' };
     return {
       status: 'ok',
+      ownerId: stored.ownerId,
       ...(await this.withParent(stored.record, stored.evidence)),
     };
   }
