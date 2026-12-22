@@ -1,6 +1,7 @@
 import {
   operationalSnapshotSchema,
   operationalRequestSchema,
+  previousMonthOf,
   type OperationalRecord,
   type OperationalSource,
 } from '@executive-bi/schemas';
@@ -19,11 +20,6 @@ export type OperationalResult = {
 };
 export interface OperationalRepository {
   read(input: unknown): Promise<OperationalResult>;
-}
-function previousMonth(month: string): string {
-  const date = new Date(`${month}T00:00:00Z`);
-  date.setUTCMonth(date.getUTCMonth() - 1);
-  return date.toISOString().slice(0, 10);
 }
 export function createOperationalRepository(
   snapshot: unknown,
@@ -90,7 +86,7 @@ function createRepository(
           queryId,
         };
       const { source, customerIds, month } = request.data;
-      const previous = previousMonth(month);
+      const previous = previousMonthOf(month);
       try {
         const result = await read(source, customerIds, previous, month);
         const coverage = operationalSnapshotSchema.parse({
@@ -206,7 +202,7 @@ export function compareCustomerUsage(
   customerIds: readonly string[],
   month: string,
 ) {
-  const previous = previousMonth(month);
+  const previous = previousMonthOf(month);
   return customerIds.map((customerId) => {
     const prior =
       rows.find(

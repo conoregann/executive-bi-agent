@@ -10,5 +10,8 @@
     "build": "tsc --project tsconfig.json",
     "check": "tsc --project tsconfig.json --noEmit",
     "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@executive-bi/schemas": "workspace:*"
   }
 }

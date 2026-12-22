@@ -1,3 +1,9 @@
+import {
+  isCalendarMonth,
+  isIsoTimestamp,
+  isRecord,
+} from '@executive-bi/schemas';
+
 export interface SubscriptionMonthRecord {
   customerId: string;
   subscriptionId: string;
@@ -288,22 +294,6 @@ function validateRow(row: unknown): asserts row is SubscriptionMonthRecord {
 
 function freezeRow(row: SubscriptionMonthRecord): SubscriptionMonthRecord {
   return Object.freeze({ ...row });
-}
-
-function isCalendarMonth(value: unknown): value is string {
-  return typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])-01$/.test(value);
-}
-
-function isIsoTimestamp(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.includes('T') &&
-    !Number.isNaN(Date.parse(value))
-  );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isCoverageStatus(value: unknown): value is PeriodCoverage['status'] {

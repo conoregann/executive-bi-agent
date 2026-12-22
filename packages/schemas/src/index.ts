@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
-const calendarMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-01$/u);
+import { calendarMonthPattern, previousMonthOf } from './values.js';
+
+export {
+  hasOnlyKeys,
+  isCalendarMonth,
+  isIsoTimestamp,
+  isRecord,
+  nextMonthOf,
+  previousMonthOf,
+} from './values.js';
+
+const calendarMonth = z.string().regex(calendarMonthPattern);
 const opaqueIdentifier = z.string().regex(/^[A-Za-z0-9_-]{1,100}$/u);
 const customerIds = z
   .array(z.string().trim().min(1))
@@ -61,6 +72,8 @@ export const investigationEvidenceSchema = z
     integrity: z.enum(['valid', 'warning', 'invalid']),
   })
   .strict();
+/** The one evidence shape, from the tool that produces it to the answer. */
+export type InvestigationEvidence = z.infer<typeof investigationEvidenceSchema>;
 
 export const followUpContextRequestSchema = z
   .object({
@@ -313,10 +326,8 @@ export const customerChurnRateSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const previous = new Date(`${value.currentMonth}T00:00:00Z`);
-    previous.setUTCMonth(previous.getUTCMonth() - 1);
     if (
-      previous.toISOString().slice(0, 10) !== value.previousMonth ||
+      previousMonthOf(value.currentMonth) !== value.previousMonth ||
       value.churnedCustomers > value.startingCustomers ||
       value.rate !==
         (value.startingCustomers === 0
@@ -400,10 +411,8 @@ export const countryMrrComparisonSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const date = new Date(`${value.currentMonth}T00:00:00Z`);
-    date.setUTCMonth(date.getUTCMonth() - 1);
     if (
-      date.toISOString().slice(0, 10) !== value.previousMonth ||
+      previousMonthOf(value.currentMonth) !== value.previousMonth ||
       new Set(value.rows.map((row) => row.country)).size !==
         value.rows.length ||
       value.missingDimensions !==
@@ -548,13 +557,11 @@ export const customerCountryContributionsSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const date = new Date(`${value.currentMonth}T00:00:00Z`);
-    date.setUTCMonth(date.getUTCMonth() - 1);
     const losses = value.rows
       .filter((row) => row.mrrChangeEurCents < 0)
       .slice(0, 5);
     if (
-      date.toISOString().slice(0, 10) !== value.previousMonth ||
+      previousMonthOf(value.currentMonth) !== value.previousMonth ||
       new Set(value.rows.map((row) => row.customerId)).size !==
         value.rows.length ||
       value.rows.some(

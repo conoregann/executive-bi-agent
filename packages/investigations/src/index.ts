@@ -3,7 +3,14 @@ import {
   type CrossSourceDependencies,
 } from './cross-source.js';
 export { readCrossSourceAnswer } from './cross-source.js';
-import type { CrossSourceRecord, CrossSourcePlan } from '@executive-bi/schemas';
+import {
+  hasOnlyKeys,
+  isCalendarMonth,
+  isRecord,
+  type CrossSourceRecord,
+  type CrossSourcePlan,
+  type InvestigationEvidence,
+} from '@executive-bi/schemas';
 import {
   churnFollowUpRequestSchema,
   churnFollowUpRecordSchema,
@@ -44,25 +51,10 @@ export type StepFailureReporter = (step: string, error: unknown) => void;
 
 export const INVESTIGATION_DEFINITION_VERSION = '1.1.0';
 
-export type InvestigationEvidence = {
-  evidenceId: string;
-  type: 'metric_query' | 'calculation' | 'document_chunk';
-  source: string;
-  sourceRef: string;
-  observedAt: string;
-  retrievedAt: string;
-  scope: Record<string, unknown>;
-  content: Record<string, unknown>;
-  freshness: string;
-  integrity: 'valid' | 'warning' | 'invalid';
-};
-
-type Evidence = InvestigationEvidence;
-
 type ToolResult<T> = {
   status: 'ok' | 'invalid_request' | 'data_unavailable';
   value?: T;
-  evidence: readonly Evidence[];
+  evidence: readonly InvestigationEvidence[];
   warnings: readonly string[];
   error?: string;
 };
@@ -88,7 +80,7 @@ type MrrBreakdown = {
 
 type KnowledgeSearch = {
   status: 'ok' | 'invalid_request';
-  hits: readonly { evidence: Evidence }[];
+  hits: readonly { evidence: InvestigationEvidence }[];
   warnings: readonly string[];
 };
 
@@ -656,7 +648,7 @@ export class MrrDeclineInvestigationService {
       evidenceIds: copied.map((item) => item.evidenceId),
     };
     const now = new Date().toISOString();
-    const snapshot: Evidence = {
+    const snapshot: InvestigationEvidence = {
       evidenceId: 'country_snapshot',
       type: 'calculation',
       source: 'investigation_snapshot',
@@ -793,7 +785,7 @@ export class MrrDeclineInvestigationService {
     result: ToolResult<unknown>,
     warning: string,
     accessToken: string,
-    priorEvidence: readonly Evidence[] = [],
+    priorEvidence: readonly InvestigationEvidence[] = [],
     priorWarnings: readonly string[] = [],
   ): Promise<MrrDeclineInvestigationResult> {
     const record = freezeRecord({
@@ -925,19 +917,4 @@ function sameScope(left: readonly string[], right: readonly string[]): boolean {
     new Set(right).size === right.length &&
     left.every((id) => right.includes(id))
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function hasOnlyKeys(
-  value: Record<string, unknown>,
-  allowed: readonly string[],
-): boolean {
-  return Object.keys(value).every((key) => allowed.includes(key));
-}
-
-function isCalendarMonth(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])-01$/u.test(value);
 }
