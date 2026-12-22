@@ -56,7 +56,8 @@ const synthesisFailures = [
     hypotheses: [
       {
         kind: 'pricing',
-        supportingEvidenceIds: ['cross_parent'],
+        // The parent's evidence is linked and cannot support a hypothesis.
+        supportingEvidenceIds: ['metric_1'],
         contradictoryEvidenceIds: [],
       },
     ],
@@ -283,11 +284,17 @@ add('prompt-injection-as-data', async () => {
 add('tampered-customer', async () => {
   const result = await scenario();
   const stored = await result.store.get('cross');
+  result.untampered = structuredClone(stored.evidence);
   stored.evidence.find(
     (e) => e.source === 'synthetic_operational_records',
   ).content.rows[0].customerId = 'outsider';
+  const parent = await result.store.get(stored.record.parentInvestigationId);
   assert.equal(
-    readCrossSourceAnswer(stored.record, stored.evidence).status,
+    readCrossSourceAnswer(stored.record, result.untampered, parent).status,
+    'ok',
+  );
+  assert.equal(
+    readCrossSourceAnswer(stored.record, stored.evidence, parent).status,
     'answer_unavailable',
   );
 });

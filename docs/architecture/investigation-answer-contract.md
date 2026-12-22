@@ -80,7 +80,7 @@ geometry. Both charts appear before the recommended next step in the answer.
 The existing authenticated answer route also presents completed
 `mrr_country_follow_up` records as `countryFollowUpAnswerSchema`. It returns
 parent/child IDs, exact customer scope, the trusted comparison, limitations,
-inspectable evidence and `sourceEvidenceIds` (previous-country query,
+inspectable evidence, `parentEvidence` and `sourceEvidenceIds` (previous-country query,
 current-country query, calculation). Each comparison row supplies country,
 previous MRR, current MRR and signed change in EUR cents, ranked by change
 ascending, then country. `null` country explicitly means unassigned MRR.
@@ -101,7 +101,7 @@ executive comparison. Reads run no tools and preserve parent and child records.
 
 Completed `mrr_customer_follow_up` records return
 `customerFollowUpAnswerSchema`: parent/child IDs, inherited customer scope,
-`contributions`, limitations, evidence and three `sourceEvidenceIds` (previous
+`contributions`, limitations, evidence, `parentEvidence` and three `sourceEvidenceIds` (previous
 customer-country query, current query, calculation). Contributions include the
 selected country, consecutive months, prior/current totals, signed delta, full
 ranked customer rows, up to five `largestLosses`, positive offsets and remaining
@@ -110,7 +110,7 @@ claim cites the calculation with links to both query inputs.
 
 Reads reject duplicate IDs/customers, altered query rows or scope, missing input
 links, invalid integrity, wrong months, changed parent totals, incorrect ranking
-or unreconciled offsets/remainder. The copied country provenance is validated as
+or unreconciled offsets/remainder. The linked country comparison is validated as
 well. Only trusted retained values are presented; no tools run. Transfers mean
 country contributions, without churn/acquisition labels or business causes.
 

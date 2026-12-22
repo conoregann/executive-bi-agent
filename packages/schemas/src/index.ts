@@ -504,9 +504,7 @@ export const countryFollowUpRecordSchema = z
     plan: countryFollowUpPlanSchema,
     status: z.enum(['completed', 'blocked']),
     evidenceIds: z.array(z.string().min(1)),
-    evidenceRoles: comparisonEvidenceRolesSchema
-      .extend({ parentPrevious: evidenceId, parentCurrent: evidenceId })
-      .optional(),
+    evidenceRoles: comparisonEvidenceRolesSchema.optional(),
     warnings: z.array(z.string().min(1)),
   })
   .strict();
@@ -518,6 +516,8 @@ export const countryFollowUpAnswerSchema = z
     permittedCustomerIds: z.array(z.string().min(1)),
     comparison: countryMrrComparisonSchema,
     evidence: z.array(investigationEvidenceSchema).min(3),
+    /** The parent's MRR totals, under the parent's own evidence IDs. */
+    parentEvidence: z.array(investigationEvidenceSchema).length(2),
     sourceEvidenceIds: z.array(z.string().min(1)).length(3),
     limitations: z.array(z.string().min(1)),
   })
@@ -681,9 +681,6 @@ export const customerFollowUpRecordSchema = countryFollowUpRecordSchema
     kind: z.literal('mrr_customer_follow_up'),
     country: customerFollowUpRequestSchema.shape.country,
     plan: customerFollowUpPlanSchema,
-    evidenceRoles: comparisonEvidenceRolesSchema
-      .extend({ parent: evidenceId })
-      .optional(),
   })
   .strict();
 export const customerFollowUpAnswerSchema = z
@@ -692,7 +689,9 @@ export const customerFollowUpAnswerSchema = z
     parentInvestigationId: opaqueIdentifier,
     permittedCustomerIds: z.array(z.string().min(1)),
     contributions: customerCountryContributionsSchema,
-    evidence: z.array(investigationEvidenceSchema).min(4),
+    evidence: z.array(investigationEvidenceSchema).min(3),
+    /** The country comparison's evidence, under its own evidence IDs. */
+    parentEvidence: z.array(investigationEvidenceSchema).min(3),
     sourceEvidenceIds: z.array(z.string().min(1)).length(3),
     limitations: z.array(z.string().min(1)),
   })

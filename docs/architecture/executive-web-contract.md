@@ -96,7 +96,7 @@ The child displays previous/current month labels, exact customer scope, and a
 scrollable table of signed country-total changes (largest loss first), previous
 MRR, and current MRR. Missing dimensions show an explicit
 unassigned-country row and limitation. Row and total citations open the child's
-retained calculation; its input queries and parent total snapshots are also
+retained calculation; its input queries and the linked parent totals are also
 inspectable. Separate page-memory tokens protect parent and child citations.
 The parent answer and trail remain visible and unchanged. Reload clears child access with parent access; a new submission retains completed
 children only inside their parent session-history entry; server records remain retained.

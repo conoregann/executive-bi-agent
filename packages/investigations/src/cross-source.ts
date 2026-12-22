@@ -5,8 +5,6 @@ import {
   modelPlanSchema,
   modelSynthesisSchema,
   operationalSnapshotSchema,
-  mrrDeclineRecordSchema,
-  customerFollowUpRecordSchema,
   nextMonthOf,
   previousMonthOf,
   type CrossSourceRecord,
@@ -24,7 +22,7 @@ import type {
   PlannedFollowUpDefinition,
   ToolResult,
 } from './engine.js';
-import type { KnowledgeViewer, StoredRecord } from './index.js';
+import type { KnowledgeViewer } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './mrr.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer.js';
 
@@ -45,17 +43,18 @@ export interface CrossSourceDependencies {
     warnings: readonly string[];
   }>;
 }
-export function retainedLosses(
-  record: StoredRecord,
-  evidence: readonly InvestigationEvidence[],
-): string[] | undefined {
+export function retainedLosses({
+  record,
+  evidence,
+  parent,
+}: InvestigationSource): string[] | undefined {
   if (record.kind === 'mrr_decline') {
     return synthesizeMrrDeclineAnswer(record, evidence).status === 'ok'
       ? [...record.driverCustomerIds]
       : undefined;
   }
   if (record.kind === 'mrr_customer_follow_up') {
-    const result = synthesizeCustomerFollowUpAnswer(record, evidence);
+    const result = synthesizeCustomerFollowUpAnswer(record, evidence, parent);
     return result.status === 'ok'
       ? result.answer.contributions.largestLosses.map((row) => row.customerId)
       : undefined;
@@ -98,8 +97,7 @@ export function crossSourceFollowUp(
 ): PlannedFollowUpDefinition<CrossSourceRequest, CrossSourceRecord> {
   return {
     kind: 'mrr_cross_source',
-    acceptsParent: (record, evidence) =>
-      retainedLosses(record, evidence) !== undefined,
+    acceptsParent: (parent) => retainedLosses(parent) !== undefined,
     request: {
       safeParse(input) {
         const request = crossSourceRequestSchema.safeParse(input);
@@ -117,7 +115,7 @@ export function crossSourceFollowUp(
     record: crossSourceRecordSchema,
     async prepare({ runStep }, parent, { question }) {
       const { month } = parent.record;
-      const ids = retainedLosses(parent.record, parent.evidence) ?? [];
+      const ids = retainedLosses(parent) ?? [];
       const started = Date.now();
       const deadline = started + 30000;
       const model = dependencies?.model;
@@ -166,7 +164,7 @@ export function crossSourceFollowUp(
         },
         async run() {
           const now = new Date().toISOString();
-          const evidence = [parentSnapshot(parent, ids, now)];
+          const evidence: InvestigationEvidence[] = [];
           const collect = (result: ToolResult<unknown>) => {
             evidence.push(...result.evidence);
             warnings.push(...result.warnings);
@@ -206,9 +204,7 @@ export function crossSourceFollowUp(
                         'synthesis',
                         {
                           question,
-                          evidence: evidence.filter(
-                            (item) => item.evidenceId !== 'cross_parent',
-                          ),
+                          evidence,
                           customerIds: ids,
                         },
                         signal,
@@ -274,29 +270,6 @@ export function crossSourceFollowUp(
           };
         },
       };
-    },
-  };
-}
-
-/** A self-contained parent copy keeps original IDs and calculation links. */
-function parentSnapshot(
-  { record, evidence }: InvestigationSource,
-  customerIds: readonly string[],
-  now: string,
-): InvestigationEvidence {
-  return {
-    evidenceId: 'cross_parent',
-    type: 'calculation',
-    source: 'cross_source_parent_snapshot',
-    sourceRef: record.investigationId,
-    observedAt: record.month,
-    retrievedAt: now,
-    freshness: now,
-    integrity: 'valid',
-    scope: { month: record.month, customerIds },
-    content: {
-      record: structuredClone(record),
-      evidence: structuredClone(evidence),
     },
   };
 }
@@ -435,7 +408,7 @@ function hypothesisRejection(
     ...h.supportingEvidenceIds,
     ...h.contradictoryEvidenceIds,
   ];
-  if (references.some((id) => !byId.has(id) || id === 'cross_parent'))
+  if (references.some((id) => !byId.has(id)))
     return 'cited evidence is unavailable or disallowed';
   if (references.some((id) => byId.get(id)!.integrity !== 'valid'))
     return 'cited evidence is stale, incomplete or invalid';
@@ -473,6 +446,7 @@ function hypothesisRejection(
 export function readCrossSourceAnswer(
   record: CrossSourceRecord,
   evidence: readonly InvestigationEvidence[],
+  parent: InvestigationSource | undefined,
 ) {
   const unavailable = {
     status: 'answer_unavailable' as const,
@@ -487,28 +461,15 @@ export function readCrossSourceAnswer(
     !evidence.every((item, i) => item.evidenceId === record.evidenceIds[i])
   )
     return unavailable;
-  const snapshot = evidence.find((item) => item.evidenceId === 'cross_parent');
-  const parentSchema =
-    snapshot?.content.record &&
-    typeof snapshot.content.record === 'object' &&
-    'kind' in snapshot.content.record &&
-    snapshot.content.record.kind === 'mrr_decline'
-      ? mrrDeclineRecordSchema
-      : customerFollowUpRecordSchema;
-  const parent = parentSchema.safeParse(snapshot?.content.record);
   if (
-    !parent.success ||
-    parent.data.investigationId !== record.parentInvestigationId ||
-    parent.data.month !== record.month ||
-    JSON.stringify(parent.data.permittedCustomerIds) !==
-      JSON.stringify(record.permittedCustomerIds) ||
-    !Array.isArray(snapshot?.content.evidence)
+    parent?.record.status !== 'completed' ||
+    parent.record.investigationId !== record.parentInvestigationId ||
+    parent.record.month !== record.month ||
+    JSON.stringify(parent.record.permittedCustomerIds) !==
+      JSON.stringify(record.permittedCustomerIds)
   )
     return unavailable;
-  const losses = retainedLosses(
-    parent.data,
-    snapshot.content.evidence as InvestigationEvidence[],
-  );
+  const losses = retainedLosses(parent);
   if (
     !losses ||
     JSON.stringify(losses) !== JSON.stringify(record.customerIds) ||
@@ -631,7 +592,7 @@ export function readCrossSourceAnswer(
       record,
       evidence,
       operationalEvidenceIds: operational.map((item) => item.evidenceId),
-      parentEvidence: snapshot.content.evidence,
+      parentEvidence: parent.evidence,
     },
   };
 }

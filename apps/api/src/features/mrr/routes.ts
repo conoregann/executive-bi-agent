@@ -341,7 +341,10 @@ export class MrrDeclineApi {
       return notFound();
     if (
       !permitsRetainedDocuments(
-        found.evidence,
+        // A cross-source answer also returns its parent's evidence.
+        found.record.kind === 'mrr_cross_source'
+          ? [...found.evidence, ...(found.parent?.evidence ?? [])]
+          : found.evidence,
         viewerFor(user),
         this.documentPolicies,
       )
@@ -350,16 +353,21 @@ export class MrrDeclineApi {
     if (pathname === `/v1/investigations/${investigationId}/answer`) {
       const result =
         found.record.kind === 'mrr_cross_source'
-          ? readCrossSourceAnswer(found.record, found.evidence)
+          ? readCrossSourceAnswer(found.record, found.evidence, found.parent)
           : found.record.kind === 'customer_churn_follow_up'
             ? synthesizeChurnFollowUpAnswer(found.record, found.evidence)
             : found.record.kind === 'mrr_decline'
               ? synthesizeMrrDeclineAnswer(found.record, found.evidence)
               : found.record.kind === 'mrr_country_follow_up'
-                ? synthesizeCountryFollowUpAnswer(found.record, found.evidence)
+                ? synthesizeCountryFollowUpAnswer(
+                    found.record,
+                    found.evidence,
+                    found.parent,
+                  )
                 : synthesizeCustomerFollowUpAnswer(
                     found.record,
                     found.evidence,
+                    found.parent,
                   );
       return Response.json(result, {
         status: result.status === 'ok' ? 200 : 422,
@@ -409,6 +417,7 @@ function permitsRetainedDocuments(
           canReadDocument(policies.get(documentId) as DocumentAccess, viewer))
       );
     }
+    // Cross-source records saved before parents were linked hold a copy here.
     const nested = item.content.evidence;
     return (
       !Array.isArray(nested) ||

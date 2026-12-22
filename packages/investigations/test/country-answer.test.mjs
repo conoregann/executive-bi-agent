@@ -45,9 +45,22 @@ function fixture() {
           rows: [{ dimensionValue: 'DE', mrrEurCents: total }],
         },
   });
+  // The parent's IDs repeat the child's, as they can after a restart.
+  const parent = {
+    record: {
+      investigationId: 'parent',
+      kind: 'mrr_decline',
+      status: 'completed',
+      month: value.currentMonth,
+      permittedCustomerIds: ['allowed'],
+      evidenceRoles: { previousMrr: 'before', currentMrr: 'after' },
+    },
+    evidence: [
+      query('before', value.previousMonth, 100, true),
+      query('after', value.currentMonth, 80, true),
+    ],
+  };
   const evidence = [
-    query('parent_before', value.previousMonth, 100, true),
-    query('parent_after', value.currentMonth, 80, true),
     query('before', value.previousMonth, 100),
     query('after', value.currentMonth, 80),
   ];
@@ -83,40 +96,38 @@ function fixture() {
       previous: 'before',
       current: 'after',
       calculation: 'calc',
-      parentPrevious: 'parent_before',
-      parentCurrent: 'parent_after',
     },
     warnings: [],
   };
-  return { record, evidence };
+  return { record, evidence, parent };
 }
 test('country answer copies retained values and rejects tampered provenance or evidence', () => {
-  const { record, evidence } = fixture();
-  assert.equal(synthesizeCountryFollowUpAnswer(record, evidence).status, 'ok');
+  const { record, evidence, parent } = fixture();
+  const original = synthesizeCountryFollowUpAnswer(record, evidence, parent);
+  assert.equal(original.status, 'ok');
+  assert.deepEqual(original.answer.evidence, evidence);
+  assert.deepEqual(original.answer.parentEvidence, parent.evidence);
   for (const mutate of [
     (items) => {
-      items[3].scope.filters.customerIds = ['other'];
+      items[1].scope.filters.customerIds = ['other'];
     },
     (items) => {
-      items[3].scope.month = '2026-09-01';
+      items[1].scope.month = '2026-09-01';
     },
     (items) => {
-      items[3].content.rows[0].mrrEurCents = 81;
+      items[1].content.rows[0].mrrEurCents = 81;
     },
     (items) => {
-      items[1].content.mrrEurCents = 90;
+      items[2].content.inputEvidenceIds = ['missing', 'after'];
     },
     (items) => {
-      items[4].content.inputEvidenceIds = ['missing', 'after'];
+      items[1].integrity = 'invalid';
     },
     (items) => {
-      items[3].integrity = 'invalid';
+      items[2].content.rows[0].mrrChangeEurCents = -19;
     },
     (items) => {
-      items[4].content.rows[0].mrrChangeEurCents = -19;
-    },
-    (items) => {
-      items[3].content.rows = [null];
+      items[1].content.rows = [null];
     },
     (items) => {
       items.push(items[0]);
@@ -125,30 +136,55 @@ test('country answer copies retained values and rejects tampered provenance or e
     const changed = structuredClone(evidence);
     mutate(changed);
     assert.equal(
-      synthesizeCountryFollowUpAnswer(record, changed).status,
+      synthesizeCountryFollowUpAnswer(record, changed, parent).status,
       'answer_unavailable',
     );
   }
   assert.equal(
-    synthesizeCountryFollowUpAnswer({ ...record, status: 'blocked' }, evidence)
-      .status,
+    synthesizeCountryFollowUpAnswer(
+      { ...record, status: 'blocked' },
+      evidence,
+      parent,
+    ).status,
     'answer_unavailable',
   );
 });
 
+test('country answer needs the linked parent and its unchanged totals', () => {
+  const { record, evidence, parent } = fixture();
+  const read = (source) =>
+    synthesizeCountryFollowUpAnswer(record, evidence, source).status;
+  assert.equal(read(undefined), 'answer_unavailable');
+  for (const mutate of [
+    ({ record }) => (record.investigationId = 'other'),
+    ({ record }) => (record.kind = 'mrr_country_follow_up'),
+    ({ record }) => (record.status = 'blocked'),
+    ({ record }) => delete record.evidenceRoles,
+    ({ record }) => (record.evidenceRoles.currentMrr = 'missing'),
+    ({ record }) => (record.evidenceRoles.currentMrr = 'before'),
+    ({ evidence }) => (evidence[1].content.mrrEurCents = 90),
+    ({ evidence }) => (evidence[1].scope.filters.customerIds = ['other']),
+    ({ evidence }) => (evidence[1].integrity = 'invalid'),
+  ]) {
+    const changed = structuredClone(parent);
+    mutate(changed);
+    assert.equal(read(changed), 'answer_unavailable', String(mutate));
+  }
+});
+
 test('missing-country evidence returns an explicit unassigned row with both values', () => {
-  const { record, evidence } = fixture();
-  for (const item of evidence.slice(2, 4)) {
+  const { record, evidence, parent } = fixture();
+  for (const item of evidence.slice(0, 2)) {
     item.content.unassignedMrrEurCents = item.content.totalMrrEurCents;
     item.content.groupedMrrEurCents = 0;
     item.content.reconciles = false;
     item.content.rows = [];
     item.integrity = 'warning';
   }
-  evidence[4].content.rows[0].country = null;
-  evidence[4].content.missingDimensions = true;
-  evidence[4].integrity = 'warning';
-  const result = synthesizeCountryFollowUpAnswer(record, evidence);
+  evidence[2].content.rows[0].country = null;
+  evidence[2].content.missingDimensions = true;
+  evidence[2].integrity = 'warning';
+  const result = synthesizeCountryFollowUpAnswer(record, evidence, parent);
   assert.equal(result.status, 'ok');
   assert.deepEqual(result.answer.comparison.rows, [
     {

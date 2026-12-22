@@ -9,7 +9,7 @@ import {
   type InvestigationEvidence,
 } from '@executive-bi/schemas';
 import { synthesizeMrrDeclineAnswer } from './mrr.js';
-import type { FollowUpDefinition } from './engine.js';
+import type { FollowUpDefinition, InvestigationSource } from './engine.js';
 
 const supportedQuestion =
   /^(?:break that down by country|compare germany with (?:the )?(?:uk|united kingdom))[.!?]?$/iu;
@@ -20,7 +20,7 @@ export const countryFollowUp: FollowUpDefinition<
   CountryFollowUpRecord
 > = {
   kind: 'mrr_country_follow_up',
-  acceptsParent: (record, evidence) =>
+  acceptsParent: ({ record, evidence }) =>
     record.kind === 'mrr_decline' &&
     synthesizeMrrDeclineAnswer(record, evidence).status === 'ok',
   request: countryFollowUpRequestSchema,
@@ -52,35 +52,18 @@ export const countryFollowUp: FollowUpDefinition<
           evidence: [],
           warnings: ['country_comparison_unavailable'],
         },
-  // The country totals must equal the totals the parent already answered with.
-  fromParent: ({ record, evidence }) =>
-    record.kind === 'mrr_decline' && record.evidenceRoles
-      ? {
-          evidence: evidence
-            .filter(
-              (item) =>
-                item.type === 'metric_query' &&
-                item.scope.metric === 'mrr' &&
-                item.scope.groupBy === undefined,
-            )
-            .map((item) => ({
-              ...structuredClone(item),
-              evidenceId: `parent_${item.evidenceId}`,
-            })),
-          roles: {
-            parentPrevious: `parent_${record.evidenceRoles.previousMrr}`,
-            parentCurrent: `parent_${record.evidenceRoles.currentMrr}`,
-          },
-        }
-      : undefined,
   answer: synthesizeCountryFollowUpAnswer,
   blockedWarning: 'country_comparison_unavailable_or_not_reconciled',
 };
 
-/** Validates retained provenance and copies trusted values; no tools run on reads. */
+/**
+ * Validates retained provenance and copies trusted values; no tools run on
+ * reads. The totals must equal the totals the parent already answered with.
+ */
 export function synthesizeCountryFollowUpAnswer(
   record: CountryFollowUpRecord,
   evidence: readonly InvestigationEvidence[],
+  parent: InvestigationSource | undefined,
 ):
   | { status: 'ok'; answer: CountryFollowUpAnswer }
   | { status: 'answer_unavailable'; error: string } {
@@ -93,6 +76,10 @@ export function synthesizeCountryFollowUpAnswer(
     !countryFollowUpRecordSchema.safeParse(record).success ||
     record.status !== 'completed' ||
     !roles ||
+    parent?.record.kind !== 'mrr_decline' ||
+    parent.record.status !== 'completed' ||
+    parent.record.investigationId !== record.parentInvestigationId ||
+    !parent.record.evidenceRoles ||
     !investigationEvidenceSchema.array().safeParse(evidence).success
   )
     return unavailable;
@@ -103,6 +90,10 @@ export function synthesizeCountryFollowUpAnswer(
     !record.evidenceIds.every((id) => byId.has(id))
   )
     return unavailable;
+  const { previousMrr, currentMrr } = parent.record.evidenceRoles;
+  const parentTotals = [previousMrr, currentMrr].flatMap(
+    (id) => parent.evidence.find((item) => item.evidenceId === id) ?? [],
+  );
   const calculation = byId.get(roles.calculation);
   if (
     !calculation ||
@@ -146,21 +137,23 @@ export function synthesizeCountryFollowUpAnswer(
   for (const [queryId, parentId, month, total, field] of [
     [
       roles.previous,
-      roles.parentPrevious,
+      previousMrr,
       comparison.previousMonth,
       comparison.previousMrrEurCents,
       'previousMrrEurCents',
     ],
     [
       roles.current,
-      roles.parentCurrent,
+      currentMrr,
       comparison.currentMonth,
       comparison.currentMrrEurCents,
       'currentMrrEurCents',
     ],
   ] as const) {
     const query = byId.get(queryId);
-    const parentTotal = byId.get(parentId);
+    const parentTotal = parentTotals.find(
+      (item) => item.evidenceId === parentId,
+    );
     if (
       !query ||
       !parentTotal ||
@@ -250,6 +243,7 @@ export function synthesizeCountryFollowUpAnswer(
     permittedCustomerIds: [...record.permittedCustomerIds],
     comparison,
     evidence: [...evidence],
+    parentEvidence: parentTotals,
     sourceEvidenceIds: [roles.previous, roles.current, roles.calculation],
     limitations: [
       'Country changes represent changes in country totals. Customers changing country can move MRR between countries; these changes are not churn or acquisition.',

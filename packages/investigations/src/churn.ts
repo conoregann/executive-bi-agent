@@ -17,7 +17,7 @@ export const churnFollowUp: FollowUpDefinition<
   ChurnFollowUpRecord
 > = {
   kind: 'customer_churn_follow_up',
-  acceptsParent: (record, evidence) =>
+  acceptsParent: ({ record, evidence }) =>
     record.kind === 'mrr_decline' &&
     synthesizeMrrDeclineAnswer(record, evidence).status === 'ok',
   request: churnFollowUpRequestSchema,

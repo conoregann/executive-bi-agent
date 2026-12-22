@@ -177,38 +177,23 @@ test('a failing step is reported and stored as blocked', async () => {
   assert.deepEqual((await store.get('child')).evidence, []);
 });
 
-test('copied parent evidence is stored first and adds its roles', async () => {
-  const copied = { evidenceId: 'parent_total', integrity: 'valid' };
-  const fromParent = (source) => {
-    assert.equal(source, parent);
-    return { evidence: [copied], roles: { parentTotal: 'parent_total' } };
-  };
-  const completed = setup({ fromParent });
-  const { record } = await completed.start();
-  assert.deepEqual(record.evidenceIds, [
-    'parent_total',
-    'previous',
-    'current',
-    'calculation',
-  ]);
-  assert.deepEqual(record.evidenceRoles, {
-    previous: 'previous',
-    current: 'current',
-    calculation: 'calculation',
-    parentTotal: 'parent_total',
+test('the answer reads parent evidence that is never stored with the child', async () => {
+  const total = { evidenceId: 'previous', integrity: 'valid' };
+  const source = { ...parent, evidence: [total] };
+  const read = [];
+  const { store, start } = setup({
+    answer: (_record, evidence, from) => {
+      read.push([evidence, from]);
+      return { status: 'ok' };
+    },
   });
-  assert.deepEqual((await completed.store.get('child')).evidence, [
-    copied,
-    ...items,
-  ]);
-
-  const blocked = await setup(
-    { fromParent },
-    { status: 'data_unavailable', evidence: [] },
-  ).start();
-  assert.equal(blocked.status, 'blocked');
-  assert.deepEqual(blocked.record.evidenceIds, ['parent_total']);
-  assert.equal('evidenceRoles' in blocked.record, false);
+  const { record } = await start(input, source);
+  assert.deepEqual(read, [[items, source]]);
+  assert.equal(read[0][1], source);
+  assert.equal(record.parentInvestigationId, 'parent');
+  // The parent may use the same evidence ID; the child keeps only its own.
+  assert.deepEqual(record.evidenceIds, ['previous', 'current', 'calculation']);
+  assert.deepEqual((await store.get('child')).evidence, items);
 });
 
 test('fields taken from the request are stored on completed and blocked records', async () => {

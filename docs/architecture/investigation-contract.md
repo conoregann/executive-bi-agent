@@ -71,7 +71,8 @@ engine:
 3. runs the steps, and treats a failure as unavailable data;
 4. for a metric follow-up, rebuilds the answer from the evidence, and blocks the
    record if that fails;
-5. stores one immutable `completed` or `blocked` record with its evidence.
+5. stores one immutable `completed` or `blocked` record with its own evidence and
+   a [link to its parent](evidence-contract.md#parent-evidence).
 
 Cross-source chooses its sources before step 2, because they are part of the
 reserved plan. With a model configured, a reused ID therefore still costs one
@@ -117,9 +118,8 @@ must also equal the parent's retained total queries. Unavailable analytics,
 invalid evidence, or changed totals produce a retained `blocked` child, without
 an answer. Missing dimension MRR remains an explicit unassigned row.
 
-The child retains its own query/calculation evidence plus copies of the parent's
-total queries under local evidence IDs. It has a separate bearer token and
-immutable linked record; the parent remains unchanged. Retained child answers
+The child retains its own query/calculation evidence and links to the parent's
+total queries. It has a separate bearer token and immutable linked record; the parent remains unchanged. Retained child answers
 and evidence are readable after restart without querying analytics or requiring
 the parent token. Country children may become parents only for the bounded customer drill-down below.
 Country movements mean changes in country totals, including country migration;
@@ -141,10 +141,9 @@ operation runs once. Both returned totals and the delta must equal the selected
 retained country row. Unavailable, malformed or changed evidence blocks the
 child; there is no partial answer or scope broadening.
 
-The child retains its own query and calculation evidence and a self-contained
-snapshot of the parent record and evidence with local IDs and remapped input
-links. A separate bearer token protects its record, answer and citations.
-Retained reads validate both provenance chains and run no analytics tools;
+The child retains its own query and calculation evidence and links to the
+country comparison. A separate bearer token protects its record, answer and citations.
+Retained reads validate the child, the country comparison, and its MRR totals, and run no analytics tools;
 they remain available after restart without analytics access or the parent
 token. Parent records remain immutable. Customer drill-downs can parent a bounded [cross-source context investigation](cross-source-investigation-contract.md). The supported path is MRR → country → customers → cross-source context; contextual children cannot parent further investigations.
 

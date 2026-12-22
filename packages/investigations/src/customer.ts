@@ -4,7 +4,6 @@ import {
   customerFollowUpRequestSchema,
   customerFollowUpAnswerSchema,
   customerCountryContributionsSchema,
-  countryFollowUpRecordSchema,
   investigationEvidenceSchema,
   type CustomerFollowUpRecord,
   type CustomerFollowUpAnswer,
@@ -20,7 +19,7 @@ export const customerFollowUp: FollowUpDefinition<
 > = {
   kind: 'mrr_customer_follow_up',
   // Unusable evidence in an accepted parent is stored as a blocked child.
-  acceptsParent: (record) => record.kind === 'mrr_country_follow_up',
+  acceptsParent: ({ record }) => record.kind === 'mrr_country_follow_up',
   request: customerFollowUpRequestSchema,
   rejects: ({ country }, parent) => {
     const answer = countryAnswer(parent);
@@ -56,72 +55,21 @@ export const customerFollowUp: FollowUpDefinition<
         })
       : unavailable('customer_contributions_unavailable');
   },
-  fromParent: snapshotOf,
   answer: synthesizeCustomerFollowUpAnswer,
   blockedWarning: 'customer_contributions_unavailable_or_not_reconciled',
 };
 
-function countryAnswer({ record, evidence }: InvestigationSource) {
+function countryAnswer({ record, evidence, parent }: InvestigationSource) {
   if (record.kind !== 'mrr_country_follow_up') return undefined;
-  const result = synthesizeCountryFollowUpAnswer(record, evidence);
+  const result = synthesizeCountryFollowUpAnswer(record, evidence, parent);
   return result.status === 'ok' ? result.answer : undefined;
-}
-
-/** Copies the country record and its evidence under local IDs and input links. */
-function snapshotOf({ record, evidence }: InvestigationSource) {
-  if (record.kind !== 'mrr_country_follow_up') return undefined;
-  const local = (id: unknown) => `country_${String(id)}`;
-  const copied = evidence.map((item) => ({
-    ...structuredClone(item),
-    evidenceId: local(item.evidenceId),
-    content: {
-      ...structuredClone(item.content),
-      ...(Array.isArray(item.content.inputEvidenceIds)
-        ? { inputEvidenceIds: item.content.inputEvidenceIds.map(local) }
-        : {}),
-    },
-  }));
-  const evidenceIds = copied.map((item) => item.evidenceId);
-  const now = new Date().toISOString();
-  const snapshot: InvestigationEvidence = {
-    evidenceId: 'country_snapshot',
-    type: 'calculation',
-    source: 'investigation_snapshot',
-    sourceRef: record.investigationId,
-    observedAt: record.month,
-    retrievedAt: now,
-    freshness: now,
-    integrity: 'valid',
-    scope: { parentInvestigationId: record.investigationId },
-    content: {
-      record: {
-        ...structuredClone(record),
-        evidenceIds,
-        ...(record.evidenceRoles
-          ? {
-              evidenceRoles: Object.fromEntries(
-                Object.entries(record.evidenceRoles).map(([role, id]) => [
-                  role,
-                  local(id),
-                ]),
-              ),
-            }
-          : {}),
-      },
-      formula: 'immutable country comparison snapshot',
-      inputEvidenceIds: evidenceIds,
-    },
-  };
-  return {
-    evidence: [...copied, snapshot],
-    roles: { parent: snapshot.evidenceId },
-  };
 }
 
 /** Reads only retained evidence and rejects changed values or provenance. */
 export function synthesizeCustomerFollowUpAnswer(
   record: CustomerFollowUpRecord,
   evidence: readonly InvestigationEvidence[],
+  parent: InvestigationSource | undefined,
 ):
   | { status: 'ok'; answer: CustomerFollowUpAnswer }
   | { status: 'answer_unavailable'; error: string } {
@@ -144,47 +92,30 @@ export function synthesizeCustomerFollowUpAnswer(
   if (
     byId.size !== evidence.length ||
     new Set(record.evidenceIds).size !== evidence.length ||
+    evidence.length !== 3 ||
     record.evidenceIds.length !== evidence.length ||
     !record.evidenceIds.every((id) => byId.has(id))
   )
     return unavailable;
-  const snapshot = byId.get(roles.parent);
-  const parent = countryFollowUpRecordSchema.safeParse(
-    snapshot?.content.record,
-  );
   if (
-    !parent.success ||
-    snapshot?.source !== 'investigation_snapshot' ||
-    snapshot.type !== 'calculation' ||
-    snapshot.integrity !== 'valid' ||
-    snapshot.sourceRef !== record.parentInvestigationId ||
-    snapshot.scope.parentInvestigationId !== record.parentInvestigationId ||
-    evidence.length !== parent.data.evidenceIds.length + 4 ||
-    parent.data.investigationId !== record.parentInvestigationId ||
-    parent.data.month !== record.month ||
-    !sameIds(parent.data.permittedCustomerIds, record.permittedCustomerIds) ||
-    !Array.isArray(snapshot.content.inputEvidenceIds) ||
-    !sameIds(snapshot.content.inputEvidenceIds, parent.data.evidenceIds)
+    !parent ||
+    parent.record.status !== 'completed' ||
+    parent.record.investigationId !== record.parentInvestigationId ||
+    parent.record.month !== record.month ||
+    !sameIds(parent.record.permittedCustomerIds, record.permittedCustomerIds)
   )
     return unavailable;
-  const parentEvidence = parent.data.evidenceIds.map((id) => byId.get(id));
-  if (parentEvidence.some((item) => !item)) return unavailable;
-  const parentAnswer = synthesizeCountryFollowUpAnswer(
-    parent.data,
-    parentEvidence as InvestigationEvidence[],
-  );
-  if (parentAnswer.status !== 'ok') return unavailable;
-  const retainedCountry = parentAnswer.answer.comparison.rows.find(
+  const country = countryAnswer(parent);
+  const retainedCountry = country?.comparison.rows.find(
     (row) => row.country === record.country,
   );
-  if (!retainedCountry) return unavailable;
+  if (!country || !retainedCountry) return unavailable;
   const calculation = byId.get(roles.calculation);
   if (
     !calculation ||
     calculation.source !== 'trusted_mrr_service' ||
     calculation.type !== 'calculation' ||
-    calculation.integrity !== 'valid' ||
-    parent.data.evidenceIds.includes(calculation.evidenceId)
+    calculation.integrity !== 'valid'
   )
     return unavailable;
   const { formula, inputEvidenceIds, ...payload } = calculation.content;
@@ -202,7 +133,7 @@ export function synthesizeCustomerFollowUpAnswer(
   if (
     value.country !== record.country ||
     value.currentMonth !== record.month ||
-    value.previousMonth !== parentAnswer.answer.comparison.previousMonth ||
+    value.previousMonth !== country.comparison.previousMonth ||
     (
       [
         'previousMrrEurCents',
@@ -224,7 +155,6 @@ export function synthesizeCustomerFollowUpAnswer(
     if (
       !query ||
       !customerCountryQueryEvidenceSchema.safeParse(query).success ||
-      parent.data.evidenceIds.includes(query.evidenceId) ||
       query.type !== 'metric_query' ||
       query.source !== 'analytics.subscription_month' ||
       query.integrity !== 'valid' ||
@@ -266,6 +196,7 @@ export function synthesizeCustomerFollowUpAnswer(
     permittedCustomerIds: [...record.permittedCustomerIds],
     contributions: value,
     evidence: [...evidence],
+    parentEvidence: [...parent.evidence],
     sourceEvidenceIds: [roles.previous, roles.current, roles.calculation],
     limitations: [
       'Customer contributions measure changes in country MRR, including country transfers. They do not classify churn or acquisition or explain business causes.',

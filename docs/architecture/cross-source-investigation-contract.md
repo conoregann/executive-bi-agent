@@ -20,7 +20,10 @@ Month and permissions inherit exactly. Operational customer scope narrows to the
 retained largest losses, at most five. Other questions and scope overrides are
 rejected before tools; changed scope requires a new investigation. Cross-source
 children cannot parent further investigations. Each child has its own token,
-plan, terminal record and self-contained immutable parent evidence snapshot.
+plan, terminal record and
+[link to its parent](evidence-contract.md#parent-evidence). Parent evidence cannot
+support a hypothesis. A user who may no longer read a parent document cannot read
+the child.
 Authenticated record, answer and evidence reads survive restart without source
 queries or model execution. The parent is unchanged.
 

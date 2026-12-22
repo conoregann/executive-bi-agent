@@ -109,13 +109,14 @@ test('mixed synthesis retains supported hypotheses and rejects stale usage evide
   assert.ok(!child.warnings.includes('model_synthesis_unavailable'));
   assert.deepEqual(retained.record, child.record);
   assert.equal(
-    readCrossSourceAnswer(retained.record, retained.evidence).status,
+    readCrossSourceAnswer(retained.record, retained.evidence, retained.parent)
+      .status,
     'ok',
   );
   const tampered = structuredClone(retained.record);
   tampered.hypotheses.push(hypothesis('usage', ['ops_usage']));
   assert.equal(
-    readCrossSourceAnswer(tampered, retained.evidence).status,
+    readCrossSourceAnswer(tampered, retained.evidence, retained.parent).status,
     'answer_unavailable',
   );
 });

@@ -93,7 +93,7 @@ the overhaul; later phases depend on it.
   - [x] Customer
   - [x] MRR
   - [x] Cross-source
-- [ ] **2.3 Link follow-ups to their parent.** Reference the parent's immutable
+- [x] **2.3 Link follow-ups to their parent.** Reference the parent's immutable
       evidence instead of copying and renaming it.
 - [ ] **2.4 Use one access model.** Replace investigation tokens with session,
       ownership, and current grants. Require access control in every mode, and
