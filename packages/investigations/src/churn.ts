@@ -24,6 +24,7 @@ export const churnFollowUp: FollowUpDefinition<
   record: churnFollowUpRecordSchema,
   steps: ['get_customer_churn_rate'],
   maximumToolCalls: 1,
+  tool: 'get_customer_churn_rate',
   run: async (tools, parent) =>
     tools.getCustomerChurnRate
       ? tools.getCustomerChurnRate({

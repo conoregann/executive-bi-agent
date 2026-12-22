@@ -39,6 +39,7 @@ function setup(changes = {}, result = {}) {
     record: { parse: (value) => structuredClone(value) },
     steps: ['synthetic_step'],
     maximumToolCalls: 1,
+    tool: 'synthetic_tool',
     async run(_tools, record) {
       calls.push({ record, reserved: await store.get('child') });
       return {
@@ -113,6 +114,7 @@ test('an invalid parent or request reserves nothing and runs nothing', async () 
       'invalid_parent',
     ],
     [{}, { ...input, month: '2026-07-01' }, parent, 'invalid_request'],
+    [{ unsupported: () => 'Not supported.' }, input, parent, 'unsupported'],
   ]) {
     const { store, calls, start } = setup(changes);
     assert.equal((await start(body, from)).status, status);
@@ -156,10 +158,44 @@ test('a failing step is reported and stored as blocked', async () => {
   });
   const { status, record } = await start();
   assert.equal(status, 'blocked');
-  assert.deepEqual(failures, [['synthetic_step', 'synthetic failure']]);
+  assert.deepEqual(failures, [['synthetic_tool', 'synthetic failure']]);
   assert.deepEqual(record.warnings, [
     'tool_execution_failed',
     'synthetic_evidence_unavailable',
   ]);
   assert.deepEqual((await store.get('child')).evidence, []);
+});
+
+test('copied parent evidence is stored first and adds its roles', async () => {
+  const copied = { evidenceId: 'parent_total', integrity: 'valid' };
+  const fromParent = (source) => {
+    assert.equal(source, parent);
+    return { evidence: [copied], roles: { parentTotal: 'parent_total' } };
+  };
+  const completed = setup({ fromParent });
+  const { record } = await completed.start();
+  assert.deepEqual(record.evidenceIds, [
+    'parent_total',
+    'previous',
+    'current',
+    'calculation',
+  ]);
+  assert.deepEqual(record.evidenceRoles, {
+    previous: 'previous',
+    current: 'current',
+    calculation: 'calculation',
+    parentTotal: 'parent_total',
+  });
+  assert.deepEqual((await completed.store.get('child')).evidence, [
+    copied,
+    ...items,
+  ]);
+
+  const blocked = await setup(
+    { fromParent },
+    { status: 'data_unavailable', evidence: [] },
+  ).start();
+  assert.equal(blocked.status, 'blocked');
+  assert.deepEqual(blocked.record.evidenceIds, ['parent_total']);
+  assert.equal('evidenceRoles' in blocked.record, false);
 });
