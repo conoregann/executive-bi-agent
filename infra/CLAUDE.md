@@ -11,7 +11,8 @@ schema and fixture contract, not an application query layer.
   or a path that grants generated SQL write access.
 - Change the schema only by adding a numbered file to `postgres/migrations`.
   Never edit one that has been merged, and never put company data in one.
-- Keep `seed.sql` synthetic and safe to repeat.
+- Keep `seed.sql` synthetic and safe to repeat. It may replace rows in `raw`, but
+  never touch `app`.
 
 Run `pnpm db:verify` and `pnpm db:test` after edits to migrations, seeds, or
 verification SQL. Update the database guide or metric catalog if a durable

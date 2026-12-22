@@ -67,11 +67,11 @@ test("preserves the fixture's MRR reconciliation inputs", async () => {
   assert.deepEqual(
     august.map(({ customerId, mrrEurCents }) => [customerId, mrrEurCents]),
     [
-      ['cust_nordic', 60_000],
-      ['cust_berlin', 110_000],
-      ['cust_riviera', 30_000],
       ['cust_acme', 0],
+      ['cust_berlin', 110_000],
       ['cust_london', 50_000],
+      ['cust_nordic', 60_000],
+      ['cust_riviera', 30_000],
     ],
   );
 });
@@ -235,7 +235,9 @@ test('rejects malformed PostgreSQL rows and missing freshness', async () => {
 
 test('rejects duplicate or out-of-month PostgreSQL rows', async () => {
   const row = {
-    ...(await fixture()).rows.find((item) => item.month === '2026-07-01'),
+    ...(await fixture()).rows.find(
+      (item) => item.month === '2026-07-01' && !item.isActiveAtMonthEnd,
+    ),
     mrrEurCents: '0',
   };
   const duplicate = createPostgresSubscriptionMonthRepository({

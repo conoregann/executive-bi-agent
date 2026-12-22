@@ -6,8 +6,8 @@ Northstar Workspace is the fictional company used in all seeds, documents, dashb
 
 ## Implementation status
 
-This context defines the intended synthetic company. The current fixture covers
-June through August 2026, not the full January 2025 onward horizon. Broader
+This context defines the intended synthetic company. The current data covers
+January 2025 through August 2026. Broader
 source domains, target tracking, and some executive questions below are not
 implemented. The [scope](../scope.md) separates current and version 1
 capabilities.

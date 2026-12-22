@@ -47,7 +47,7 @@ Missing or unreconciled metric evidence ends the investigation as `blocked`.
 | `packages/retrieval`      | Document access policies, chunking, and customer-scoped word-match search.                                  |
 | `packages/ai`             | Model provider requests. Output is untrusted until the application validates it.                            |
 | `infra/postgres`          | Local schema, seeds, migration, and verification. See the [database guide](../../infra/postgres/README.md). |
-| `data/synthetic`          | Labeled fixtures: 5 customers, June–August 2026, and 2 documents.                                           |
+| `data/synthetic`          | The company generator, five-customer test fixtures, and 2 documents.                                        |
 | `evals`                   | Acceptance cases and a deterministic cross-source benchmark.                                                |
 
 ## Contracts

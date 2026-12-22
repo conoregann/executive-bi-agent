@@ -17,18 +17,18 @@ recreate the container; its data is kept.
 
 ## Commands
 
-| Command           | Use                                                             |
-| ----------------- | --------------------------------------------------------------- |
-| `pnpm db:up`      | Start PostgreSQL. A new volume is empty.                        |
-| `pnpm db:migrate` | Apply migrations that have not run yet. Safe to repeat.         |
-| `pnpm db:seed`    | Load the synthetic company. Keeps rows that already exist.      |
-| `pnpm db:verify`  | Check schema, fixtures, reconciliation, and reader permissions. |
-| `pnpm db:test`    | Test migrations in a temporary database; yours is not used.     |
-| `pnpm db:logs`    | Follow the database log.                                        |
-| `pnpm db:down`    | Stop PostgreSQL and keep its data.                              |
+| Command           | Use                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------------------- |
+| `pnpm db:up`      | Start PostgreSQL. A new volume is empty.                                                          |
+| `pnpm db:migrate` | Apply migrations that have not run yet. Safe to repeat.                                           |
+| `pnpm db:seed`    | Replace the company data with the generated synthetic company. Users and investigations are kept. |
+| `pnpm db:verify`  | Check schema, fixtures, reconciliation, and reader permissions.                                   |
+| `pnpm db:test`    | Test migrations in a temporary database; yours is not used.                                       |
+| `pnpm db:logs`    | Follow the database log.                                                                          |
+| `pnpm db:down`    | Stop PostgreSQL and keep its data.                                                                |
 
 A new volume needs `db:up`, `db:migrate`, then `db:seed`. After pulling an update,
-run `db:migrate`.
+run `db:migrate`, and `db:seed` if the synthetic company changed.
 
 ## Migrations
 
@@ -58,9 +58,20 @@ customer does not rewrite history.
 
 ## Synthetic data
 
-The fixtures in `data/synthetic` match the database row for row, and
-`pnpm db:verify` checks that they do. They cover 5 customers from June to August
-2026:
+`data/synthetic/generate-company.mjs` generates the company from a fixed seed: 200
+customers from January 2025 to August 2026, with monthly subscriptions, usage, CRM,
+and support records. The same code always gives the same company. It writes:
+
+| File                                                   | Use                                                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `company.json`                                         | The whole company, loaded by `db:seed`. Generated on demand, not committed |
+| `subscription-month-2026.json`, `operations-2026.json` | Test fixtures: five of the customers, June to August 2026                  |
+
+`pnpm db:verify` checks that the database matches the generated company row for row
+and that every month's movement explains its change in MRR.
+
+The five fixture customers are written by hand, so tests can state their expected
+results:
 
 | Month  |    MRR | Scenario                                                          |
 | ------ | -----: | ----------------------------------------------------------------- |
@@ -68,14 +79,15 @@ The fixtures in `data/synthetic` match the database row for row, and
 | July   | €4,200 | Berlin moves to Growth in DE at the same €900; Nordic is inactive |
 | August | €2,500 | €600 new, €200 expansion, €100 contraction, and €2,400 churned    |
 
-`generate-operations.mjs` generates the CRM, support, and usage records.
+For the whole company, MRR falls from €144,790 in July to €143,110 in August 2026.
+Acme is the largest loss.
 
 When changing data:
 
-- Add source records to `raw` first; never write directly to `analytics`.
-- Keep IDs stable across fixtures and documents.
+- Change the generator, never its output. Run
+  `node data/synthetic/generate-company.mjs` and commit the fixtures if they change.
+- Keep IDs stable across the generator and documents.
 - Add a check to `verify.sql` for any change that affects a metric.
-- A new month needs customer dimensions and a coverage status.
 
 ## Troubleshooting
 
@@ -84,7 +96,7 @@ When changing data:
 | `DATABASE_URL is required`                             | Load `.env` in the API terminal: `set -a; source .env; set +a`.                                                           |
 | Connection refused                                     | Wait until `docker compose ps` reports healthy, then check the port.                                                      |
 | Password authentication failed                         | The volume keeps its original password. Changing `.env` does not update it; use the original or alter the role.           |
-| Investigations are blocked and `raw` tables are empty  | Run `pnpm db:seed`.                                                                                                       |
+| `db:verify` reports differences, or `raw` is empty     | Run `pnpm db:seed`.                                                                                                       |
 | A relation does not exist                              | Run `pnpm db:migrate`.                                                                                                    |
 | Every new investigation returns `503` after an update  | Run `pnpm db:migrate`. Saved investigations are kept.                                                                     |
 | An investigation is blocked with `422`                 | Required analytics were unavailable or did not reconcile. There is no fixture fallback.                                   |
