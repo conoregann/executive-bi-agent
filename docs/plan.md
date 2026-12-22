@@ -4,7 +4,7 @@ This plan takes the project from a working prototype to the version 1 defined in
 [scope](scope.md). Work through the phases in order. Each numbered item is
 roughly one reviewable pull request.
 
-**Current phase: 1.** Update this line and the checkboxes as work merges.
+**Current phase: 2.** Update this line and the checkboxes as work merges.
 
 ## Milestones
 
@@ -63,10 +63,11 @@ Make a large refactor safe before starting it.
 - [x] **1.3 Make failures visible.** Log request ID, route, status, and duration;
       add liveness and readiness endpoints. Never log credentials, questions,
       or evidence content.
-- [ ] **1.4 Measure the starting point.** Add answer speed against PostgreSQL,
+- [x] **1.4 Measure the starting point.** Add answer speed against PostgreSQL,
       load, and memory to [results](results.md). Run the existing cross-source
-      scenarios against two live models and record accepted proposals, citation
-      validity, response time, tokens, and cost. Later phases compare with this.
+      scenarios once against a live model on a free tier and record accepted
+      proposals, citation validity, response time, tokens, and cost. Later
+      phases compare with this. A second model and repeated runs belong to 5.5.
 - [x] **1.5 Write the [threat model](threat-model.md).** Cover hostile questions
       and documents, stolen sessions, cross-customer access, model spend, and a
       public demo. Link each risk to its control, test, or plan item.
@@ -80,9 +81,10 @@ a baseline.
 One evidence model, one investigation engine, one way in. This is the center of
 the overhaul; later phases depend on it.
 
-- [ ] **2.1 Define evidence once.** Keep one shape in `schemas` and use it
-      everywhere. Store which evidence supports each claim instead of finding it
-      by search. Share month, money, and validation helpers.
+- [ ] **2.1a Define evidence once.** Keep one shape in `schemas` and use it
+      everywhere. Share the month and validation helpers that packages repeat.
+- [ ] **2.1b Store what supports each claim** when an investigation runs, instead
+      of finding it by search when an answer is read.
 - [ ] **2.2 Build one investigation engine.** It owns reserve, run, reconcile,
       finalize, and block. A workflow becomes a definition: permitted parent,
       input, steps, and answer. Move churn first, then country, customer, MRR,
@@ -245,7 +247,7 @@ Each is needed before the item it affects.
 | Remove the separate token for each investigation | Yes. Session, ownership, and current grants already identify the user and limit access.             | 2.4    |
 | Keep investigations saved under the old format   | No. They are local and synthetic; reset them once instead of supporting two formats.                | 2.2    |
 | Replace the grey, unbranded interface direction  | Yes. Keep it restrained, with a clear identity and color reserved for gains, losses, and citations. | 4.1    |
-| Choose two models and an evaluation budget       | Use one Gemini and one OpenAI model, since both are supported, with a fixed limit per run.          | 1.4    |
+| ~~Choose a model and an evaluation budget~~      | Decided: Gemini 3.5 Flash-Lite on the free tier, so nothing is spent. Choose a second model in 5.5. | 1.4    |
 | Choose a demo host and monthly limit             | Pick one that does not sleep between visits and supports a hard spending limit.                     | 6.2    |
 | Choose a licence                                 | MIT, unless you want to restrict reuse. The repository is public but has no licence today.          | 6.5    |
 

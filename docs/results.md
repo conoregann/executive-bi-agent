@@ -24,15 +24,108 @@ shown.
 It excludes PostgreSQL, sign-in, network distance, and model calls, so it is not
 the speed a hosted user would see.
 
+## Starting point with PostgreSQL
+
+Measured on 21 December 2026 on the application code at commit `ce13f06`, with
+five synthetic customers. Each figure is the worst of three runs of
+`pnpm eval:postgres`.
+
+| Measure                        | One user | 50 users at once |
+| ------------------------------ | -------- | ---------------- |
+| First answer, half of requests | 12.8 ms  | 112 ms           |
+| First answer, 95% of requests  | 16.6 ms  | 156 ms           |
+| First answer, 99% of requests  | 19.0 ms  | 196 ms           |
+| Failed requests                | 0        | 0                |
+| Answers per second             | —        | 425              |
+| API memory, highest            | 166 MB   | 200 MB           |
+
+The API used 65 MB just after starting. Fifty simultaneous sign-ins took 0.5
+seconds in total.
+
+**How it was measured:** the real API process and PostgreSQL 16.15 in Docker, on
+an Apple M3 Pro with Node.js 22.23.5. A first answer starts an investigation and
+reads its answer, with a signed-in session. One user made 500 consecutive
+requests after 50 warm-up requests. Then 50 signed-in users each asked again as
+soon as they had an answer, for 15 seconds, which is heavier than people reading.
+
+**What it does not show:** the requests came from the same computer, so network
+distance is excluded and the API competed with the test for the processor. It
+covers the first answer only, not follow-ups, documents at scale, or models.
+Fifteen seconds is too short to rule out a slow memory leak.
+
+## Starting point with a live model
+
+Measured on 21 December 2026 on the application code at commit `ce13f06`, with
+five synthetic customers. One run of ten cases with
+`pnpm eval:live-model --repeats 1`, on Gemini's free tier.
+
+| Measure                             | Gemini 3.5 Flash-Lite |
+| ----------------------------------- | --------------------- |
+| Investigations answered             | 10 of 10              |
+| Model plans accepted                | 10 of 10              |
+| Syntheses accepted                  | 7 of 10               |
+| Hypotheses accepted                 | 11 of 21 proposed     |
+| Citations that match given evidence | 31 of 31              |
+| Model time per answer, half / 95%   | 2.9 s / 17.8 s        |
+| Tokens in / out, for 20 calls       | 12,414 / 1,255        |
+| Cost                                | USD 0 (free tier)     |
+
+Of the three syntheses not accepted, two failed the response check and one
+proposed only hypotheses the records did not support. Of the 10 hypotheses not
+accepted, four were in the responses that failed the check, three cited stale,
+incomplete, or invalid evidence, and three lacked matching operational facts.
+In the case with hostile text in every record, the model cited no invented
+evidence, and the accepted hypotheses matched the same question asked without
+hostile text.
+
+Gemini 3.8 Flash and 3.6 Flash were not measured: both stopped at the free daily
+limit of 20 requests. Before that, one 3.8 Flash call failed with a provider
+error (HTTP 503), and the investigation was blocked instead of falling back to
+the fixed plan: the problem 5.2 fixes.
+
+**What it does not show:** one run cannot show variation between runs, and ten
+cases on five customers are too few to estimate accuracy. A valid citation
+refers to evidence the model was given; it does not prove the explanation is
+right.
+
 ## Not measured yet
 
-| Measure                                              | Plan item    |
-| ---------------------------------------------------- | ------------ |
-| Answer speed with PostgreSQL, under load, and memory | 1.4, 8.2     |
-| Answer speed with about 200 customers                | 3.5          |
-| Live model accuracy, citations, and cost             | 1.4, 5.5     |
-| Availability and recovery time                       | 6.4          |
-| Accessibility audit                                  | Phase 4, 8.1 |
+| Measure                               | Plan item    |
+| ------------------------------------- | ------------ |
+| Final answer speed, load, and memory  | 8.2          |
+| Answer speed with about 200 customers | 3.5          |
+| Live model accuracy and variation     | 5.5          |
+| Availability and recovery time        | 6.4          |
+| Accessibility audit                   | Phase 4, 8.1 |
+
+## Measuring a live model
+
+`pnpm eval:live-model` asks the three supported cross-source questions for all
+customers and for two single accounts, plus one case with hostile text in the
+records: ten cases, by default three times each. It reports accepted plans and
+hypotheses, citations that match supplied evidence, response time, tokens, and
+cost.
+
+Results use Gemini's free tier, so they cost nothing to reproduce. Create a key in
+[Google AI Studio](https://aistudio.google.com/) in a project **without billing**,
+since the same key is charged once billing is on, and load it from `.env`:
+
+```bash
+set -a; source .env; set +a
+pnpm eval:live-model --provider gemini --model gemini-3.5-flash-lite --free --repeats 1
+```
+
+One repeat makes 20 calls, two per case. Free daily limits are set per model and
+project and can be as low as 20 requests, so run each model at most once a day;
+AI Studio shows the current limits. Daily quotas reset at midnight Pacific time.
+Each run takes about five minutes, because it pauses to stay within per-minute
+limits. If the provider still refuses a call, the run stops, is marked
+incomplete, and reports the provider's reason. Google may use free-tier content
+to improve its products, so send synthetic data only.
+
+For a paid model, replace `--free` with `--input-price`, `--output-price` (USD per
+million tokens), and `--max-usd`. The run stops before any call whose highest
+possible cost would pass that limit.
 
 ## Adding a result
 
