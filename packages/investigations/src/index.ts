@@ -151,7 +151,7 @@ export type StoredPlan =
 export interface StoredInvestigation {
   plan: StoredPlan;
   accessTokenHash: string;
-  ownerId?: string;
+  ownerId: string;
   record?: StoredRecord;
   evidence: readonly InvestigationEvidence[];
 }
@@ -161,7 +161,7 @@ export interface InvestigationStore {
   reserve(
     plan: StoredPlan,
     accessTokenHash: string,
-    ownerId?: string,
+    ownerId: string,
   ): Promise<boolean>;
   finalize(
     investigationId: string,
@@ -177,13 +177,13 @@ export class InMemoryInvestigationStore implements InvestigationStore {
   async reserve(
     plan: StoredPlan,
     accessTokenHash: string,
-    ownerId?: string,
+    ownerId: string,
   ): Promise<boolean> {
     if (this.records.has(plan.investigationId)) return false;
     this.records.set(plan.investigationId, {
       plan,
       accessTokenHash,
-      ...(ownerId === undefined ? {} : { ownerId }),
+      ownerId,
       evidence: [],
     });
     return true;
@@ -229,8 +229,8 @@ export class MrrDeclineInvestigationService {
 
   async start(
     input: unknown,
-    viewer?: KnowledgeViewer,
-    ownerId?: string,
+    viewer: KnowledgeViewer,
+    ownerId: string,
   ): Promise<MrrDeclineInvestigationResult> {
     const result = await this.engine.start(mrrDecline, input, viewer, ownerId);
     if (result.status === 'conflict')
@@ -262,24 +262,23 @@ export class MrrDeclineInvestigationService {
       return { status: 'forbidden' };
     return {
       status: 'ok',
-      ownerId: stored.ownerId,
-      ...(await this.withParent(stored.record, stored.evidence)),
+      ...(await this.withParent(stored, stored.record)),
     };
   }
 
   /** Access to a child covers the immutable parents its answer relies on. */
   private async withParent(
+    { ownerId, evidence }: StoredInvestigation,
     record: StoredRecord,
-    evidence: readonly InvestigationEvidence[],
   ): Promise<InvestigationSource> {
-    if (!('parentInvestigationId' in record)) return { record, evidence };
+    if (!('parentInvestigationId' in record))
+      return { ownerId, record, evidence };
     const parent = await this.store.get(record.parentInvestigationId);
     return {
+      ownerId,
       record,
       evidence,
-      parent:
-        parent?.record &&
-        (await this.withParent(parent.record, parent.evidence)),
+      parent: parent?.record && (await this.withParent(parent, parent.record)),
     };
   }
 
@@ -332,18 +331,12 @@ export class MrrDeclineInvestigationService {
     parentId: string,
     token: string,
     input: unknown,
-    viewer?: KnowledgeViewer,
+    viewer: KnowledgeViewer,
   ) {
     const parent = await this.getInvestigation(parentId, token);
     if (parent.status !== 'ok') return { status: 'not_found' as const };
     return this.engine.plannedFollowUp(
-      crossSourceFollowUp(
-        this.crossSource,
-        viewer ?? {
-          role: 'restricted',
-          customerIds: parent.record.permittedCustomerIds,
-        },
-      ),
+      crossSourceFollowUp(this.crossSource, viewer),
       parent,
       input,
     );

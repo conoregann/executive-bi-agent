@@ -106,10 +106,7 @@ export const mrrDecline: InvestigationDefinition<
                 customerIds: driverCustomerIds,
                 limit: 5,
               },
-              viewer ?? {
-                role: 'restricted',
-                customerIds: permittedCustomerIds,
-              },
+              viewer,
             );
             return { ...search, evidence: hits.map((hit) => hit.evidence) };
           },

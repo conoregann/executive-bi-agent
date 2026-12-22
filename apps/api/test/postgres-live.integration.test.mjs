@@ -9,6 +9,8 @@ import {
   createSyntheticMrrDeclineApi,
 } from '../dist/index.js';
 import { PostgresInvestigationStore } from '../dist/postgres-store.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
+import { provisionAdmin } from './helpers/postgres-access.mjs';
 
 const hasDatabaseConnections = Boolean(
   process.env.DATABASE_URL && process.env.ANALYTICS_DATABASE_URL,
@@ -34,6 +36,7 @@ test(
       connectionString: process.env.ANALYTICS_DATABASE_URL,
     });
     const investigationId = `test_${randomUUID().replaceAll('-', '')}`;
+    const user = await provisionAdmin(pool);
     try {
       assert.equal(
         (await analyticsPool.query('SHOW default_transaction_read_only'))
@@ -47,9 +50,12 @@ test(
       ]) {
         await assert.rejects(analyticsPool.query(sql));
       }
-      const first = await createPostgresMrrDeclineApi(
-        analyticsPool,
-        new PostgresInvestigationStore(pool),
+      const first = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analyticsPool,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const response = await first.fetch(
         new Request('http://api.test/v1/investigations/mrr-decline', {
@@ -63,7 +69,9 @@ test(
         }),
       );
       assert.equal(response.status, 201);
-      const fixture = await createSyntheticMrrDeclineApi();
+      const fixture = signedIn(
+        await createSyntheticMrrDeclineApi(new MemoryAccess()),
+      );
       const fixtureResponse = await fixture.fetch(
         new Request('http://api.test/v1/investigations/mrr-decline', {
           method: 'POST',
@@ -85,9 +93,12 @@ test(
         ),
       );
       const created = await response.json();
-      const second = await createPostgresMrrDeclineApi(
-        analyticsPool,
-        new PostgresInvestigationStore(pool),
+      const second = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analyticsPool,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const headers = { authorization: `Bearer ${created.accessToken}` };
       const detail = await second.fetch(
@@ -149,10 +160,7 @@ test(
         404,
       );
     } finally {
-      await pool.query(
-        'DELETE FROM app.investigations WHERE investigation_id = $1',
-        [investigationId],
-      );
+      await user.remove([investigationId]);
       await analyticsPool.end();
       await pool.end();
     }
@@ -182,10 +190,14 @@ test(
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
+    const user = await provisionAdmin(pool);
     try {
-      const first = await createPostgresMrrDeclineApi(
-        analytics,
-        new PostgresInvestigationStore(pool),
+      const first = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analytics,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const created = await first.fetch(
         request('mrr-decline', undefined, {
@@ -207,9 +219,12 @@ test(
       const original = await (
         await first.fetch(request(`${childId}/answer`, follow.accessToken))
       ).json();
-      const second = await createPostgresMrrDeclineApi(
-        analytics,
-        new PostgresInvestigationStore(pool),
+      const second = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analytics,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const retained = await second.fetch(
         request(`${childId}/answer`, follow.accessToken),
@@ -241,10 +256,7 @@ test(
         404,
       );
     } finally {
-      await pool.query(
-        'DELETE FROM app.investigations WHERE investigation_id = ANY($1::text[])',
-        [[parentId, childId]],
-      );
+      await user.remove([parentId, childId]);
       await analytics.end();
       await pool.end();
     }
@@ -275,10 +287,14 @@ test(
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
+    const user = await provisionAdmin(pool);
     try {
-      const first = await createPostgresMrrDeclineApi(
-        analytics,
-        new PostgresInvestigationStore(pool),
+      const first = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analytics,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const created = await first.fetch(
         request('mrr-decline', undefined, {
@@ -308,13 +324,16 @@ test(
       const original = await (
         await first.fetch(request(`${childId}/answer`, follow.accessToken))
       ).json();
-      const second = await createPostgresMrrDeclineApi(
-        {
-          query: async () => {
-            throw new Error('analytics offline');
+      const second = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          {
+            query: async () => {
+              throw new Error('analytics offline');
+            },
           },
-        },
-        new PostgresInvestigationStore(pool),
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const retained = await second.fetch(
         request(`${childId}/answer`, follow.accessToken),
@@ -346,10 +365,7 @@ test(
         404,
       );
     } finally {
-      await pool.query(
-        'DELETE FROM app.investigations WHERE investigation_id = ANY($1::text[])',
-        [[parentId, countryId, childId]],
-      );
+      await user.remove([parentId, countryId, childId]);
       await analytics.end();
       await pool.end();
     }
@@ -375,10 +391,14 @@ test(
         },
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
+    const user = await provisionAdmin(pool);
     try {
-      const api = await createPostgresMrrDeclineApi(
-        analytics,
-        new PostgresInvestigationStore(pool),
+      const api = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          analytics,
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       const parent = await (
         await api.fetch(
@@ -414,13 +434,16 @@ test(
           .content.rows.some((row) => row.category === 'escalation'),
       );
       await analytics.end();
-      const restarted = await createPostgresMrrDeclineApi(
-        {
-          async query() {
-            throw Error('Analytics unavailable after restart');
+      const restarted = user.signedIn(
+        await createPostgresMrrDeclineApi(
+          {
+            async query() {
+              throw Error('Analytics unavailable after restart');
+            },
           },
-        },
-        new PostgresInvestigationStore(pool),
+          new PostgresInvestigationStore(pool),
+          user.access,
+        ),
       );
       assert.deepEqual(
         await (
@@ -439,10 +462,7 @@ test(
         404,
       );
     } finally {
-      await pool.query(
-        'DELETE FROM app.investigations WHERE investigation_id = ANY($1::text[])',
-        [[id, childId]],
-      );
+      await user.remove([id, childId]);
       if (!analytics.ended) await analytics.end();
       await pool.end();
     }

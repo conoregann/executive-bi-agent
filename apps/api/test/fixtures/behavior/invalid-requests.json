@@ -350,28 +350,6 @@
   },
   {
     "request": {
-      "method": "POST",
-      "path": "/sessions",
-      "headers": {
-        "content-type": "application/json"
-      },
-      "body": {
-        "username": "alice",
-        "password": "synthetic-password"
-      }
-    },
-    "response": {
-      "status": 404,
-      "contentType": "application/json",
-      "cacheControl": "no-store",
-      "body": {
-        "status": "not_found",
-        "error": "Resource not found."
-      }
-    }
-  },
-  {
-    "request": {
       "method": "GET",
       "path": "/investigations/scoped",
       "headers": {}

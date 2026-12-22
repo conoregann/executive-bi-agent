@@ -6,6 +6,10 @@ import { createOperationalRepository } from '../../packages/operations/dist/inde
 import { scenario, send } from '../../apps/api/test/helpers/cross-source.mjs';
 import { createMrrDeclineApi } from '../../apps/api/dist/features/mrr/composition.js';
 import { readCrossSourceAnswer } from '../../packages/investigations/dist/index.js';
+import {
+  MemoryAccess,
+  signedIn,
+} from '../../apps/api/test/helpers/memory-access.mjs';
 const cases = [];
 const add = (id, run) => cases.push({ id, run });
 const planFailures = [
@@ -209,7 +213,9 @@ add('scope-override', async () => {
 });
 add('restart', async () => {
   const result = await scenario();
-  const restarted = createMrrDeclineApi(result.dependencies, result.store);
+  const restarted = signedIn(
+    createMrrDeclineApi(result.dependencies, new MemoryAccess(), result.store),
+  );
   assert.equal(
     (await send(restarted, 'cross/answer', undefined, result.child.accessToken))
       .status,

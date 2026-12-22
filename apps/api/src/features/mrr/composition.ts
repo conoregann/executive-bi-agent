@@ -33,28 +33,28 @@ import {
 
 export function createMrrDeclineApi(
   dependencies: SyntheticMrrDeclineDependencies,
+  access: AccessStore,
   store?: InvestigationStore,
   operations?: OperationalRepository,
   model?: InvestigationModel,
-  access?: AccessStore,
 ): MrrDeclineApi {
   return composeMrrDeclineApi(
     createSubscriptionMonthRepository(dependencies.snapshot),
     dependencies.documents,
+    access,
     store,
     operations,
     model,
-    access,
   );
 }
 
 function composeMrrDeclineApi(
   repository: SubscriptionMonthRepository,
   documents: readonly KnowledgeDocument[],
+  access: AccessStore,
   store?: InvestigationStore,
   operations?: OperationalRepository,
   model?: InvestigationModel,
-  access?: AccessStore,
 ): MrrDeclineApi {
   const metrics = new TrustedMrrService(repository);
   const knowledge = createCompanyKnowledgeSearch(documents);
@@ -90,10 +90,12 @@ function composeMrrDeclineApi(
 }
 
 export async function createSyntheticMrrDeclineApi(
+  access: AccessStore,
   store?: InvestigationStore,
 ): Promise<MrrDeclineApi> {
   return createMrrDeclineApi(
     await loadSyntheticMrrDeclineDependencies(),
+    access,
     store,
     createOperationalRepository(
       JSON.parse(
@@ -113,17 +115,17 @@ export async function createSyntheticMrrDeclineApi(
 export async function createPostgresMrrDeclineApi(
   client: PostgresQueryClient,
   store: InvestigationStore,
-  access?: AccessStore,
+  access: AccessStore,
 ): Promise<MrrDeclineApi> {
   return composeMrrDeclineApi(
     createPostgresSubscriptionMonthRepository(client),
     await loadSyntheticKnowledgeDocuments(),
+    access,
     store,
     createPostgresOperationalRepository(client, (error) =>
       reportStepFailure('operational_records', error),
     ),
     configuredModel(),
-    access,
   );
 }
 

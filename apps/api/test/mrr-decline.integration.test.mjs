@@ -8,6 +8,7 @@ import {
   createSyntheticMrrDeclineApi,
   loadSyntheticMrrDeclineDependencies,
 } from '../dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 const endpoint = 'http://api.test/v1/investigations/mrr-decline';
 
@@ -16,7 +17,9 @@ test('synthetic partial month blocks the API and retains source coverage evidenc
   const snapshot = structuredClone(dependencies.snapshot);
   snapshot.coverage.find((item) => item.month === '2026-08-01').status =
     'incomplete';
-  const api = createMrrDeclineApi({ ...dependencies, snapshot });
+  const api = signedIn(
+    createMrrDeclineApi({ ...dependencies, snapshot }, new MemoryAccess()),
+  );
   const response = await api.fetch(
     request({ investigationId: 'partial-august', month: '2026-08-01' }),
   );
@@ -133,7 +136,7 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
 });
 
 test('rejects malformed input before it can reach the investigation service', async () => {
-  const api = await createSyntheticMrrDeclineApi();
+  const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
   const response = await api.fetch(
     request({
       investigationId: 'invalid',
@@ -152,7 +155,7 @@ test('rejects malformed input before it can reach the investigation service', as
 });
 
 test('returns a contract-valid conflict for a reused investigation ID', async () => {
-  const api = await createSyntheticMrrDeclineApi();
+  const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
   const first = await api.fetch(
     request({ investigationId: 'same-id', month: '2026-08-01' }),
   );
@@ -168,7 +171,9 @@ test('returns a contract-valid conflict for a reused investigation ID', async ()
 });
 
 async function withServer(run) {
-  const server = createMrrDeclineServer(await createSyntheticMrrDeclineApi());
+  const server = createMrrDeclineServer(
+    signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess())),
+  );
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const address = server.address();

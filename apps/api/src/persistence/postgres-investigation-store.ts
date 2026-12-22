@@ -20,7 +20,7 @@ export class PostgresInvestigationStore implements InvestigationStore {
   async reserve(
     plan: StoredPlan,
     accessTokenHash: string,
-    ownerId?: string,
+    ownerId: string,
   ): Promise<boolean> {
     const result = await this.pool.query(
       `WITH reserved AS (
@@ -31,15 +31,9 @@ export class PostgresInvestigationStore implements InvestigationStore {
        ), owned AS (
          INSERT INTO app.investigation_owners (investigation_id, user_id)
          SELECT investigation_id, $4::text FROM reserved
-         WHERE $4::text IS NOT NULL
        )
        SELECT investigation_id FROM reserved`,
-      [
-        plan.investigationId,
-        JSON.stringify(plan),
-        accessTokenHash,
-        ownerId ?? null,
-      ],
+      [plan.investigationId, JSON.stringify(plan), accessTokenHash, ownerId],
     );
     return result.rowCount === 1;
   }
@@ -68,11 +62,12 @@ export class PostgresInvestigationStore implements InvestigationStore {
       throw new Error('Investigation cannot be finalized.');
   }
 
+  /** Investigations saved before owners existed are not found. */
   async get(investigationId: string): Promise<StoredInvestigation | undefined> {
     const result = await this.pool.query(
       `SELECT plan, access_token_hash, record, evidence, user_id AS owner_id
        FROM app.investigations
-       LEFT JOIN app.investigation_owners USING (investigation_id)
+       JOIN app.investigation_owners USING (investigation_id)
        WHERE investigation_id = $1`,
       [investigationId],
     );
@@ -87,7 +82,7 @@ export class PostgresInvestigationStore implements InvestigationStore {
     return {
       plan,
       accessTokenHash: String(row.access_token_hash),
-      ...(typeof row.owner_id === 'string' ? { ownerId: row.owner_id } : {}),
+      ownerId: String(row.owner_id),
       ...(record === undefined ? {} : { record }),
       evidence,
     };

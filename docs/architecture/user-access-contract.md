@@ -10,7 +10,7 @@ The local runtime serves one fictional company. Operators provision named users 
 
 ## Investigation ownership
 
-Every investigation endpoint, including question resolution, requires `X-Session-Token`. The investigation bearer token is a second credential for stored resources; it does not identify a user. A stored investigation belongs to the user who started it, and a follow-up to the owner of its parent. The owner is saved in the same statement that reserves the investigation ID, before any tool runs; if one cannot be saved, neither is. Both credentials are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Older unowned records are not available through the authenticated runtime.
+Every investigation endpoint, including question resolution, requires `X-Session-Token`. The investigation bearer token is a second credential for stored resources; it does not identify a user. A stored investigation belongs to the user who started it, and a follow-up to the owner of its parent. The owner is saved in the same statement that reserves the investigation ID, before any tool runs; if one cannot be saved, neither is. Both credentials are checked for record, answer, evidence and follow-up access. Missing/expired sessions return `401`; another user's investigation returns `404`. Investigations saved before owners existed cannot be read.
 
 ## Customer scope
 
@@ -22,4 +22,4 @@ On every protected read and follow-up, the server reloads the user's active stat
 
 ## Provisioning
 
-For local setup, run `pnpm db:migrate` and build the API, then provision users with `BI_USER_PASSWORD=... DATABASE_URL=... pnpm --filter @executive-bi/api user:add alice restricted cust_acme`. Use `admin` with no customer IDs for a full-scope user. The command rejects duplicate usernames and grants. Operators revoke access by deleting rows from `app.user_customer_scopes` or setting `app.users.active = false`; the next request observes that change. Protect credentials and the writable database URL as application secrets. The synthetic test API factory can run without an access store for isolated legacy contract tests; the production entry point always supplies the PostgreSQL access store.
+For local setup, run `pnpm db:migrate` and build the API, then provision users with `BI_USER_PASSWORD=... DATABASE_URL=... pnpm --filter @executive-bi/api user:add alice restricted cust_acme`. Use `admin` with no customer IDs for a full-scope user. The command rejects duplicate usernames and grants. Operators revoke access by deleting rows from `app.user_customer_scopes` or setting `app.users.active = false`; the next request observes that change. Protect credentials and the writable database URL as application secrets. Every API instance requires an access store, including in tests and evaluations; there is no mode without sign-in.

@@ -10,10 +10,13 @@ import {
   synthesizeMrrDeclineAnswer,
 } from '../../../packages/investigations/dist/index.js';
 import { investigationAnswerSchema } from '../../../packages/schemas/dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 async function syntheticInvestigation(options = {}) {
   const store = new InMemoryInvestigationStore();
-  const api = await createSyntheticMrrDeclineApi(store);
+  const api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const created = await api.fetch(
     new Request('http://api.test/v1/investigations/mrr-decline', {
       method: 'POST',
@@ -220,7 +223,7 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
       ...item,
       month: item.month === '2026-07-01' ? '2025-12-01' : '2026-01-01',
     }));
-  const api = createMrrDeclineApi(dependencies);
+  const api = signedIn(createMrrDeclineApi(dependencies, new MemoryAccess()));
   const created = await api.fetch(
     new Request('http://api.test/v1/investigations/mrr-decline', {
       method: 'POST',
@@ -252,7 +255,7 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
 });
 
 test('an answer-named investigation or evidence ID retains its original route meaning', async () => {
-  const api = await createSyntheticMrrDeclineApi();
+  const api = signedIn(await createSyntheticMrrDeclineApi(new MemoryAccess()));
   const created = await api.fetch(
     new Request('http://api.test/v1/investigations/mrr-decline', {
       method: 'POST',

@@ -9,6 +9,7 @@ import {
 } from '@executive-bi/investigations';
 import { storedInvestigationRecordSchema } from '@executive-bi/schemas';
 import { createSyntheticMrrDeclineApi } from '../dist/index.js';
+import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
 
 const readers = {
   parent: synthesizeMrrDeclineAnswer,
@@ -30,7 +31,9 @@ async function source(store, id) {
 
 async function investigations({ restart = false } = {}) {
   const store = new InMemoryInvestigationStore();
-  let api = await createSyntheticMrrDeclineApi(store);
+  let api = signedIn(
+    await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+  );
   const start = async (path, body, token) => {
     const response = await api.fetch(
       new Request(`http://api.test/v1/investigations/${path}`, {
@@ -43,7 +46,10 @@ async function investigations({ restart = false } = {}) {
       }),
     );
     assert.equal(response.status, 201);
-    if (restart) api = await createSyntheticMrrDeclineApi(store);
+    if (restart)
+      api = signedIn(
+        await createSyntheticMrrDeclineApi(new MemoryAccess(), store),
+      );
     return (await response.json()).accessToken;
   };
   const parent = await start('mrr-decline', {
