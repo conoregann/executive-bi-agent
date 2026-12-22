@@ -255,7 +255,7 @@ Each is needed before the item it affects.
 | Replace the grey, unbranded interface direction  | Yes. Keep it restrained, with a clear identity and color reserved for gains, losses, and citations. | 4.1    |
 | ~~Choose a model and an evaluation budget~~      | Decided: Gemini 3.5 Flash-Lite on the free tier, so nothing is spent. Choose a second model in 5.5. | 1.4    |
 | Choose a demo host and monthly limit             | Pick one that does not sleep between visits and supports a hard spending limit.                     | 6.2    |
-| Choose a licence                                 | MIT, unless you want to restrict reuse. The repository is public but has no licence today.          | 6.5    |
+| ~~Choose a licence~~                             | Decided: MIT. See [LICENSE](../LICENSE).                                                            | 6.5    |
 
 ## Working agreement
 

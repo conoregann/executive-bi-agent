@@ -59,7 +59,8 @@ These override speed and convenience. Never bypass them.
 - Choose the simplest design that meets the request. Do not add speculative
   abstractions, configuration, dependencies, or infrastructure.
 - Keep changes surgical and match existing style. Remove only code your change
-  made unused; report unrelated problems without fixing them.
+  made unused; list unrelated problems at the end without fixing them.
+- Judge suggestions from other agents and bots on their merits.
 - Define observable acceptance criteria first. Reproduce a bug with a failing
   test before fixing it, and establish contract tests for public boundaries.
 - Update contracts, evaluations, and the plan with the behavior they describe.
@@ -76,7 +77,9 @@ These override speed and convenience. Never bypass them.
 
 ## Verification
 
-Run focused tests while working, then match the final checks to the change:
+Run focused tests once while working, then run the final checks for the change once.
+Don't re-run passing checks. Check as much as needed for access rules, schema changes,
+and hard-to-reproduce bugs.
 
 | Change                      | Required before completion                                                                   |
 | --------------------------- | -------------------------------------------------------------------------------------------- |
