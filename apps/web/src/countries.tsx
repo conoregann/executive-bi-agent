@@ -1,15 +1,30 @@
 import { formatEur } from '@executive-bi/schemas';
-import { EvidenceButton } from './evidence.tsx';
+import { Figure } from './figure.tsx';
 import { customerScope } from './format.ts';
 import { RequestStatus } from './request-status.tsx';
 import type { Investigation } from './use-investigation.ts';
 
 export function Countries({ investigation }: { investigation: Investigation }) {
-  const { busy, country, compareCountries, showCustomers, showEvidence } =
-    investigation;
+  const { busy, country, compareCountries, showCustomers } = investigation;
   const { answer } = country;
-  const inspect = (evidenceId: string) =>
-    void investigation.inspect(evidenceId, country.id);
+  const figure = (cents: number, country?: string | null, signed = false) =>
+    answer && (
+      <Figure
+        investigation={investigation}
+        target={{
+          investigationId: answer.investigationId,
+          evidenceId: answer.sourceEvidenceIds[2]!,
+          title:
+            country === undefined
+              ? 'MRR in all countries'
+              : `MRR in ${country ?? 'no country'}`,
+          value: formatEur(cents, { signed }),
+          ...(country === undefined
+            ? {}
+            : { focus: { field: 'country', value: country } }),
+        }}
+      />
+    );
   return (
     <section
       className="result-section follow-section"
@@ -47,24 +62,17 @@ export function Countries({ investigation }: { investigation: Investigation }) {
                   <th scope="col">Previous MRR</th>
                   <th scope="col">Current MRR</th>
                   <th scope="col">Change</th>
-                  <th scope="col">Evidence</th>
+                  <th scope="col">Customers</th>
                 </tr>
               </thead>
               <tbody>
                 {answer.comparison.rows.map((row) => (
                   <tr key={row.country ?? 'unassigned'}>
                     <th scope="row">{row.country ?? 'Unassigned country'}</th>
-                    <td>{formatEur(row.previousMrrEurCents)}</td>
-                    <td>{formatEur(row.currentMrrEurCents)}</td>
+                    <td>{figure(row.previousMrrEurCents, row.country)}</td>
+                    <td>{figure(row.currentMrrEurCents, row.country)}</td>
+                    <td>{figure(row.mrrChangeEurCents, row.country, true)}</td>
                     <td>
-                      {formatEur(row.mrrChangeEurCents, { signed: true })}
-                    </td>
-                    <td>
-                      <EvidenceButton
-                        onClick={() => inspect(answer.sourceEvidenceIds[2]!)}
-                      >
-                        Inspect country {row.country ?? 'unassigned'}
-                      </EvidenceButton>
                       <button
                         type="button"
                         disabled={busy}
@@ -81,20 +89,16 @@ export function Countries({ investigation }: { investigation: Investigation }) {
               <tfoot>
                 <tr>
                   <th scope="row">Total</th>
-                  <td>{formatEur(answer.comparison.previousMrrEurCents)}</td>
-                  <td>{formatEur(answer.comparison.currentMrrEurCents)}</td>
+                  <td>{figure(answer.comparison.previousMrrEurCents)}</td>
+                  <td>{figure(answer.comparison.currentMrrEurCents)}</td>
                   <td>
-                    {formatEur(answer.comparison.mrrChangeEurCents, {
-                      signed: true,
-                    })}
+                    {figure(
+                      answer.comparison.mrrChangeEurCents,
+                      undefined,
+                      true,
+                    )}
                   </td>
-                  <td>
-                    <EvidenceButton
-                      onClick={() => inspect(answer.sourceEvidenceIds[2]!)}
-                    >
-                      Inspect country total
-                    </EvidenceButton>
-                  </td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
@@ -104,27 +108,6 @@ export function Countries({ investigation }: { investigation: Investigation }) {
               <li key={text}>{text}</li>
             ))}
           </ul>
-          <details className="supporting-details nested-details">
-            <summary>Country sources</summary>
-            <div className="source-actions">
-              {answer.evidence.map((item) => (
-                <EvidenceButton
-                  key={item.evidenceId}
-                  onClick={() => inspect(item.evidenceId)}
-                >
-                  Inspect country evidence {item.evidenceId}
-                </EvidenceButton>
-              ))}
-              {answer.parentEvidence.map((item) => (
-                <EvidenceButton
-                  key={`parent-${item.evidenceId}`}
-                  onClick={() => showEvidence(item)}
-                >
-                  Inspect parent MRR total {item.evidenceId}
-                </EvidenceButton>
-              ))}
-            </div>
-          </details>
         </>
       )}
     </section>

@@ -26,6 +26,7 @@ export interface SubscriptionMonthRecord {
   month: string;
   mrrEurCents: number;
   isActiveAtMonthEnd: boolean;
+  cancelledAt: string | null;
   plan: string;
   country: string;
   region: string;
@@ -243,11 +244,13 @@ export class TrustedMrrService {
       currentValue,
       parsed.value.filters,
       current.freshness,
+      sourceRecords(current.rows.filter((row) => row.mrrEurCents > 0)),
     );
     const previousEvidence = this.metricEvidence(
       previousValue,
       parsed.value.filters,
       previous.freshness,
+      sourceRecords(previous.rows.filter((row) => row.mrrEurCents > 0)),
     );
     const calculation = this.calculationEvidence(
       'mrr_change = current_mrr - previous_mrr; percent_change = change / previous_mrr',
@@ -434,6 +437,7 @@ export class TrustedMrrService {
         parsed.value.limit,
       ),
     };
+    const ranked = new Set(value.rows.map((row) => row.customerId));
     const freshness =
       current.freshness < previous.freshness
         ? current.freshness
@@ -453,7 +457,14 @@ export class TrustedMrrService {
         sourceStatus: 'complete',
         definitionVersion: METRIC_DEFINITION_VERSION,
       },
-      content: { ...value },
+      content: {
+        ...value,
+        records: sourceRecords(
+          [...current.rows, ...previous.rows].filter((row) =>
+            ranked.has(row.customerId),
+          ),
+        ),
+      },
       freshness,
       integrity: 'valid',
     };
@@ -826,6 +837,7 @@ export class TrustedMrrService {
     value: MrrValue,
     filters: MetricFilters,
     freshness: string,
+    records?: readonly SourceRecord[],
   ): InvestigationEvidence {
     return {
       evidenceId: this.nextEvidenceId('metric'),
@@ -841,7 +853,7 @@ export class TrustedMrrService {
         sourceStatus: 'complete',
         definitionVersion: METRIC_DEFINITION_VERSION,
       },
-      content: { ...value },
+      content: { ...value, ...(records ? { records } : {}) },
       freshness,
       integrity: 'valid',
     };
@@ -1084,6 +1096,37 @@ function customerNames(
   return new Map(
     [...previous, ...current].map((row) => [row.customerId, row.customerName]),
   );
+}
+
+type SourceRecord = Pick<
+  SubscriptionMonthRecord,
+  | 'month'
+  | 'subscriptionId'
+  | 'customerId'
+  | 'customerName'
+  | 'mrrEurCents'
+  | 'cancelledAt'
+>;
+
+/** The rows a figure was added up from, largest first, kept with its evidence. */
+function sourceRecords(
+  rows: readonly SubscriptionMonthRecord[],
+): SourceRecord[] {
+  return rows
+    .map((row) => ({
+      month: row.month,
+      subscriptionId: row.subscriptionId,
+      customerId: row.customerId,
+      customerName: row.customerName,
+      mrrEurCents: row.mrrEurCents,
+      cancelledAt: row.cancelledAt,
+    }))
+    .sort(
+      (a, b) =>
+        b.mrrEurCents - a.mrrEurCents ||
+        a.month.localeCompare(b.month) ||
+        a.subscriptionId.localeCompare(b.subscriptionId),
+    );
 }
 
 function customerMrr(

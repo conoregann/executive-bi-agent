@@ -801,7 +801,17 @@
               },
               "content": {
                 "month": "2026-07-01",
-                "mrrEurCents": 240000
+                "mrrEurCents": 240000,
+                "records": [
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 240000,
+                    "cancelledAt": null
+                  }
+                ]
               },
               "freshness": "2026-09-01T08:00:00Z",
               "integrity": "valid"
@@ -826,7 +836,8 @@
               },
               "content": {
                 "month": "2026-08-01",
-                "mrrEurCents": 0
+                "mrrEurCents": 0,
+                "records": []
               },
               "freshness": "2026-09-01T08:00:00Z",
               "integrity": "valid"
@@ -1484,7 +1495,8 @@
               },
               "content": {
                 "month": "2026-08-01",
-                "mrrEurCents": 0
+                "mrrEurCents": 0,
+                "records": []
               },
               "freshness": "2026-09-01T08:00:00Z",
               "integrity": "valid"
@@ -1509,7 +1521,17 @@
               },
               "content": {
                 "month": "2026-07-01",
-                "mrrEurCents": 240000
+                "mrrEurCents": 240000,
+                "records": [
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 240000,
+                    "cancelledAt": null
+                  }
+                ]
               },
               "freshness": "2026-09-01T08:00:00Z",
               "integrity": "valid"
@@ -1645,6 +1667,24 @@
                     "currentMrrEurCents": 0,
                     "mrrChangeEurCents": -240000,
                     "movement": "churn"
+                  }
+                ],
+                "records": [
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 240000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 0,
+                    "cancelledAt": "2026-08-12T10:00:00Z"
                   }
                 ]
               },

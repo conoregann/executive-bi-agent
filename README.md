@@ -11,7 +11,7 @@ Executive BI Agent explains changes in monthly recurring revenue (MRR). It
 calculates the change, finds the customers behind it, and links every claim to
 its source.
 
-![An answer for August 2026: MRR fell €1,670 (1.1%), with a table of the five largest customer losses, led by Acme Industrial](docs/images/answer.png)
+![An answer for August 2026: MRR fell €1,670 (1.1%). Acme Industrial’s loss of €2,400 is selected, and a panel follows it from the answer to its calculation, query, and source records](docs/images/answer.png)
 
 > **Status:** working local prototype. The company and all of its data are
 > synthetic. A redesign, a larger dataset, and a public demo are [planned](docs/plan.md).

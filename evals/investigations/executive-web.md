@@ -15,7 +15,7 @@ Executable coverage: `apps/web/test/browser.test.mjs`.
 
 WEB-08: Malformed answer responses fail closed with a readable error. Markup in
 document evidence renders as plain text and cannot execute. Opening a citation
-moves keyboard focus to the evidence detail heading.
+moves keyboard focus to the trail's heading.
 
 WEB-09: Synthetic August scoped to `cust_riviera` shows €300 in the
 MRR-by-plan table, with exactly that resolved customer scope and no full-company
@@ -52,3 +52,8 @@ content remains within the viewport.
 WEB-15: Sign out, then reuse the old session token: the server returns 401. If
 the server cannot be reached, the page still signs out and says the session was
 not ended. After too many failed sign-ins, the page says when to try again.
+
+WEB-16: Select Acme's €2,400 loss. The trail shows the sentence, August €0 minus
+July €2,400, the query, and only Acme's subscription rows, including its
+cancellation date, with the figure highlighted. Escape or Close returns focus to the
+figure. On a narrow screen the page behind the sheet is unreachable.

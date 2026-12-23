@@ -1,13 +1,12 @@
-import { EvidenceButton, EvidenceLinks } from './evidence.tsx';
+import { Figure } from './figure.tsx';
 import { customerScope } from './format.ts';
 import { RequestStatus } from './request-status.tsx';
+import { percent } from './trail-content.ts';
 import type { Investigation } from './use-investigation.ts';
 
 export function Churn({ investigation }: { investigation: Investigation }) {
   const { busy, churn, calculateChurn } = investigation;
   const { answer } = churn;
-  const inspect = (evidenceId: string) =>
-    void investigation.inspect(evidenceId, churn.id);
   return (
     <section
       className="result-section follow-section"
@@ -32,9 +31,19 @@ export function Churn({ investigation }: { investigation: Investigation }) {
           </p>
           <div className="churn-highlight" aria-label="Customer churn result">
             <p className="churn-rate-value">
-              {answer.value.rate === null
-                ? '—'
-                : `${(answer.value.rate * 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}%`}
+              {answer.value.rate === null ? (
+                '—'
+              ) : (
+                <Figure
+                  investigation={investigation}
+                  target={{
+                    investigationId: answer.investigationId,
+                    evidenceId: answer.sourceEvidenceIds[2],
+                    title: 'Where the churn rate comes from',
+                    value: percent(answer.value.rate),
+                  }}
+                />
+              )}
             </p>
             <div className="churn-rate-copy">
               <p className="churn-rate-label">Customer churn rate</p>
@@ -50,33 +59,6 @@ export function Churn({ investigation }: { investigation: Investigation }) {
               )}
             </div>
           </div>
-          <EvidenceLinks>
-            <p className="meta-line">
-              Source status:{' '}
-              {answer.evidence
-                .filter((item) => item.type === 'metric_query')
-                .map(
-                  (item) =>
-                    `${String(item.scope.month).slice(0, 7)} ${(item.scope.sourceStatus as string | undefined) ?? 'unknown'}`,
-                )
-                .join(' · ')}
-            </p>
-
-            {answer.sourceEvidenceIds.map((id) => {
-              const item = answer.evidence.find(
-                (candidate) => candidate.evidenceId === id,
-              );
-              const label =
-                item?.type === 'metric_query'
-                  ? `Inspect churn query · ${String(item.scope.month).slice(0, 7)}`
-                  : 'Inspect churn calculation';
-              return (
-                <EvidenceButton key={id} onClick={() => inspect(id)}>
-                  {label}
-                </EvidenceButton>
-              );
-            })}
-          </EvidenceLinks>
           {answer.warnings.map((warning) => (
             <p className="data-note" key={warning}>
               {warning}

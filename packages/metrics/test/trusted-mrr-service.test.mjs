@@ -16,6 +16,7 @@ function record(customerId, month, mrrEurCents, options = {}) {
     month,
     mrrEurCents,
     isActiveAtMonthEnd: options.isActiveAtMonthEnd ?? mrrEurCents > 0,
+    cancelledAt: options.cancelledAt ?? null,
     plan: options.plan ?? 'enterprise',
     country: options.country ?? 'DE',
     region: options.region ?? 'EMEA',
@@ -760,4 +761,51 @@ test('evidence names each customer, using the latest name', async () => {
   });
   for (const { content } of contributions.evidence)
     assert.deepEqual(named(content.rows), expected);
+});
+
+test('evidence keeps the source records that add up to each figure', async () => {
+  const gone = { cancelledAt: '2026-08-12T10:00:00Z' };
+  const metrics = service(
+    fixtureRepository({
+      [JULY]: [
+        record('cust_gone', JULY, 300),
+        record('cust_two', JULY, 100),
+        record('cust_two', JULY, 50, { suffix: 'two' }),
+      ],
+      [AUGUST]: [
+        record('cust_gone', AUGUST, 0, gone),
+        record('cust_two', AUGUST, 100),
+        record('cust_two', AUGUST, 50, { suffix: 'two' }),
+      ],
+    }),
+  );
+  const { evidence } = await metrics.compareMrr({ month: AUGUST });
+  for (const { content } of evidence.slice(0, 2)) {
+    assert.equal(
+      content.records.reduce((total, row) => total + row.mrrEurCents, 0),
+      content.mrrEurCents,
+    );
+    assert.ok(content.records.every((row) => row.month === content.month));
+  }
+  assert.equal(evidence[1].content.records.length, 3);
+
+  // A customer's records cover both months, including the one it left in.
+  const movement = await metrics.getCustomerMrrMovement({ month: AUGUST });
+  assert.deepEqual(
+    movement.evidence[0].content.records.map((row) => [
+      row.month,
+      row.customerId,
+      row.mrrEurCents,
+      row.cancelledAt,
+    ]),
+    [
+      [JULY, 'cust_gone', 300, null],
+      [AUGUST, 'cust_gone', 0, gone.cancelledAt],
+    ],
+  );
+  const scoped = await metrics.compareMrr({
+    month: AUGUST,
+    filters: { customerIds: ['cust_two'] },
+  });
+  assert.doesNotMatch(JSON.stringify(scoped.evidence), /cust_gone/);
 });

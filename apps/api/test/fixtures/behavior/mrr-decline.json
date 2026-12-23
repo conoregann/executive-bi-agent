@@ -357,7 +357,41 @@
           },
           "content": {
             "month": "2026-08-01",
-            "mrrEurCents": 250000
+            "mrrEurCents": 250000,
+            "records": [
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 110000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 60000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_london",
+                "customerId": "cust_london",
+                "customerName": "London Retail Group",
+                "mrrEurCents": 50000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 30000,
+                "cancelledAt": null
+              }
+            ]
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -393,7 +427,41 @@
           },
           "content": {
             "month": "2026-07-01",
-            "mrrEurCents": 420000
+            "mrrEurCents": 420000,
+            "records": [
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 90000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_london",
+                "customerId": "cust_london",
+                "customerName": "London Retail Group",
+                "mrrEurCents": 50000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 40000,
+                "cancelledAt": null
+              }
+            ]
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -616,6 +684,72 @@
                 "currentMrrEurCents": 60000,
                 "mrrChangeEurCents": 60000,
                 "movement": "new"
+              }
+            ],
+            "records": [
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 110000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 90000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 60000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 40000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 30000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 0,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 0,
+                "cancelledAt": "2026-08-12T10:00:00Z"
               }
             ]
           },
@@ -1068,7 +1202,8 @@
           },
           "content": {
             "month": "2026-08-01",
-            "mrrEurCents": 0
+            "mrrEurCents": 0,
+            "records": []
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -1108,7 +1243,17 @@
           },
           "content": {
             "month": "2026-07-01",
-            "mrrEurCents": 240000
+            "mrrEurCents": 240000,
+            "records": [
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              }
+            ]
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -1319,6 +1464,24 @@
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -240000,
                 "movement": "churn"
+              }
+            ],
+            "records": [
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-08-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 0,
+                "cancelledAt": "2026-08-12T10:00:00Z"
               }
             ]
           },
@@ -1743,7 +1906,41 @@
           },
           "content": {
             "month": "2026-07-01",
-            "mrrEurCents": 420000
+            "mrrEurCents": 420000,
+            "records": [
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 90000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_london",
+                "customerId": "cust_london",
+                "customerName": "London Retail Group",
+                "mrrEurCents": 50000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 40000,
+                "cancelledAt": null
+              }
+            ]
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -1779,7 +1976,57 @@
           },
           "content": {
             "month": "2026-06-01",
-            "mrrEurCents": 480000
+            "mrrEurCents": 480000,
+            "records": [
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_acme",
+                "customerId": "cust_acme",
+                "customerName": "Acme Industrial",
+                "mrrEurCents": 240000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_berlin",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 70000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 60000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_london",
+                "customerId": "cust_london",
+                "customerName": "London Retail Group",
+                "mrrEurCents": 50000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_riviera",
+                "customerId": "cust_riviera",
+                "customerName": "Riviera Advisory",
+                "mrrEurCents": 40000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_berlin_extra",
+                "customerId": "cust_berlin",
+                "customerName": "Berlin Legal",
+                "mrrEurCents": 20000,
+                "cancelledAt": null
+              }
+            ]
           },
           "freshness": "2026-09-01T08:00:00Z",
           "integrity": "valid"
@@ -1978,6 +2225,24 @@
                 "currentMrrEurCents": 0,
                 "mrrChangeEurCents": -60000,
                 "movement": "churn"
+              }
+            ],
+            "records": [
+              {
+                "month": "2026-06-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 60000,
+                "cancelledAt": null
+              },
+              {
+                "month": "2026-07-01",
+                "subscriptionId": "sub_nordic",
+                "customerId": "cust_nordic",
+                "customerName": "Nordic Ventures",
+                "mrrEurCents": 0,
+                "cancelledAt": null
               }
             ]
           },

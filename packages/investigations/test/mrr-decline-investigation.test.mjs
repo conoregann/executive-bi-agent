@@ -462,6 +462,7 @@ function subscription(customerId, month, mrrEurCents) {
     month,
     mrrEurCents,
     isActiveAtMonthEnd: mrrEurCents > 0,
+    cancelledAt: null,
     plan: 'enterprise',
     country: 'DE',
     region: 'dach',
