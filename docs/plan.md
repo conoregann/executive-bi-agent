@@ -166,7 +166,7 @@ desktop and 390 px.
       selection and say so.
 - [x] **5.3 Show the boundary.** Display what the model proposed, what the
       application accepted, and why it rejected the rest.
-- [ ] **5.4 Build the evaluation set.** Write at least 100 questions with their
+- [x] **5.4 Build the evaluation set.** Write at least 100 questions with their
       expected interpretation, answer, and sources. Include ambiguous,
       unsupported, out-of-scope, and hostile cases. Keep a held-out portion that
       is never used for tuning.

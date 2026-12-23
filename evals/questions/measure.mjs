@@ -1,0 +1,179 @@
+import { readFile } from 'node:fs/promises';
+
+import { resolveQuestion } from '../../apps/api/dist/features/mrr/resolve-question.js';
+import {
+  createMrrDeclineApi,
+  loadSyntheticMrrDeclineDependencies,
+} from '../../apps/api/dist/index.js';
+import {
+  MemoryAccess,
+  signedIn,
+} from '../../apps/api/test/helpers/memory-access.mjs';
+import { generateCompany } from '../../data/synthetic/generate-company.mjs';
+import { createOperationalRepository } from '../../packages/operations/dist/index.js';
+import { previousMonthOf } from '../../packages/schemas/dist/index.js';
+
+/** When every question is asked, which decides what “last month” means. */
+const ASKED_AT = new Date('2026-09-27T12:00:00Z');
+
+const read = async (name) =>
+  JSON.parse(await readFile(new URL(name, import.meta.url), 'utf8'));
+export const { answers } = await read('answers.json');
+export const sets = {
+  tuning: (await read('tuning.json')).questions,
+  heldOut: (await read('held-out.json')).questions,
+};
+
+const { company } = generateCompany();
+const complete = new Set(
+  company.coverage.flatMap(({ month, status }) =>
+    status === 'complete' ? [month] : [],
+  ),
+);
+const months = company.coverage.map(({ month }) => ({
+  month,
+  available: complete.has(month) && complete.has(previousMonthOf(month)),
+}));
+
+/** Whether a question was read as exactly the request the answer is for. */
+function matches(reading, { month, customerIds, followUp }) {
+  const describe = (request) =>
+    JSON.stringify([
+      request.month,
+      [...request.customerIds].sort(),
+      request.followUp?.kind,
+      request.followUp?.question,
+    ]);
+  return (
+    reading.status === 'resolved' &&
+    describe(reading) === describe({ month, customerIds, followUp })
+  );
+}
+
+/** Reads one question as its user would see it, and judges the reading. */
+export function readQuestion({
+  id,
+  kind,
+  question,
+  answer,
+  offers,
+  visibleCustomerIds,
+}) {
+  const options = {
+    months,
+    customers: company.customers.filter(
+      ({ customerId }) =>
+        !visibleCustomerIds || visibleCustomerIds.includes(customerId),
+    ),
+  };
+  const ask = (text) => resolveQuestion(text, options, ASKED_AT);
+  const reading = ask(question);
+  const resolved = reading.status === 'resolved';
+  const result = { id, kind, question, reading };
+  if (kind === 'supported')
+    return {
+      ...result,
+      correct: matches(reading, answers[answer]),
+      // The dangerous failure: a confident answer to another question.
+      misread: resolved && !matches(reading, answers[answer]),
+    };
+  return {
+    ...result,
+    correct: !resolved,
+    misread: resolved,
+    ...(offers
+      ? {
+          offered: (reading.choices ?? []).some((choice) =>
+            matches(ask(choice), answers[offers]),
+          ),
+        }
+      : {}),
+  };
+}
+
+const api = signedIn(
+  createMrrDeclineApi(
+    {
+      snapshot: company,
+      documents: (await loadSyntheticMrrDeclineDependencies()).documents,
+    },
+    new MemoryAccess(),
+    undefined,
+    createOperationalRepository(company.operations),
+  ),
+);
+async function send(path, body) {
+  const response = await api.fetch(
+    new Request(`http://api.test/v1/investigations${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    }),
+  );
+  return response.json();
+}
+
+/** Runs one known answer's request. Returns wrong figures and missing sources. */
+export async function checkAnswer(id) {
+  const expected = answers[id];
+  const { record } = await send('', {
+    investigationId: id,
+    month: expected.month,
+    ...(expected.customerIds.length
+      ? { permittedCustomerIds: expected.customerIds }
+      : {}),
+  });
+  const { answer } = await send(`/${id}/answer`);
+  const stored = async (role) =>
+    (await send(`/${id}/evidence/${record.evidenceRoles[role]}`)).evidence
+      .content;
+  const largest = answer.drivers[0];
+  const figures = {
+    previousEurCents: (await stored('previousMrr')).mrrEurCents,
+    currentEurCents: (await stored('currentMrr')).mrrEurCents,
+    largestLoss: largest
+      ? {
+          customerId: largest.customerId,
+          changeEurCents: largest.mrrChangeEurCents,
+        }
+      : null,
+  };
+  let { evidence } = answer;
+  if (expected.followUp) {
+    const child = `${id}-next`;
+    await send(`/${id}/follow-ups`, {
+      ...expected.followUp,
+      investigationId: child,
+    });
+    const next = (await send(`/${child}/answer`)).answer;
+    if (expected.churn)
+      figures.churn = {
+        churnedCustomers: next.value.churnedCustomers,
+        startingCustomers: next.value.startingCustomers,
+      };
+    if (expected.largestFall) {
+      const [row] = [...next.comparison.rows].sort(
+        (a, b) => a.mrrChangeEurCents - b.mrrChangeEurCents,
+      );
+      figures.largestFall = {
+        country: row.country,
+        changeEurCents: row.mrrChangeEurCents,
+      };
+    }
+    if (expected.explanation) evidence = next.evidence;
+  }
+  const found = new Set(
+    evidence.flatMap(({ sourceRef, content }) => [
+      sourceRef.split(':')[0],
+      content?.documentId,
+      ...(content?.rows ?? []).map((row) => row.recordId),
+    ]),
+  );
+  return {
+    id,
+    wrong: Object.keys(figures).filter(
+      (key) => JSON.stringify(figures[key]) !== JSON.stringify(expected[key]),
+    ),
+    missing: expected.sources.filter((source) => !found.has(source)),
+  };
+}

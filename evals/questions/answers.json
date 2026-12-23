@@ -1,0 +1,463 @@
+{
+  "label": "synthetic",
+  "answers": {
+    "aug26": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["august-sales-review"]
+    },
+    "jul26": {
+      "month": "2026-07-01",
+      "customerIds": [],
+      "previousEurCents": 14919000,
+      "currentEurCents": 14600000,
+      "largestLoss": { "customerId": "cust_094", "changeEurCents": -176000 },
+      "sources": []
+    },
+    "jun26": {
+      "month": "2026-06-01",
+      "customerIds": [],
+      "previousEurCents": 14567000,
+      "currentEurCents": 14919000,
+      "largestLoss": { "customerId": "cust_139", "changeEurCents": -112000 },
+      "sources": []
+    },
+    "may26": {
+      "month": "2026-05-01",
+      "customerIds": [],
+      "previousEurCents": 13576000,
+      "currentEurCents": 14567000,
+      "largestLoss": { "customerId": "cust_035", "changeEurCents": -35000 },
+      "sources": []
+    },
+    "mar26": {
+      "month": "2026-03-01",
+      "customerIds": [],
+      "previousEurCents": 12440000,
+      "currentEurCents": 12837000,
+      "largestLoss": {
+        "customerId": "cust_tornvik",
+        "changeEurCents": -250000
+      },
+      "sources": ["march-outage-review"]
+    },
+    "oct25": {
+      "month": "2025-10-01",
+      "customerIds": [],
+      "previousEurCents": 10536000,
+      "currentEurCents": 10627000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": ["october-pricing-review"]
+    },
+    "aug25": {
+      "month": "2025-08-01",
+      "customerIds": [],
+      "previousEurCents": 10021000,
+      "currentEurCents": 10156000,
+      "largestLoss": { "customerId": "cust_080", "changeEurCents": -142000 },
+      "sources": ["selmara-return-review"]
+    },
+    "jun25": {
+      "month": "2025-06-01",
+      "customerIds": [],
+      "previousEurCents": 9485000,
+      "currentEurCents": 9699000,
+      "largestLoss": {
+        "customerId": "cust_selmara",
+        "changeEurCents": -210000
+      },
+      "sources": ["selmara-cancellation-review"]
+    },
+    "acme-aug26": {
+      "month": "2026-08-01",
+      "customerIds": ["cust_acme"],
+      "previousEurCents": 240000,
+      "currentEurCents": 0,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["august-sales-review"]
+    },
+    "selmara-aug25": {
+      "month": "2025-08-01",
+      "customerIds": ["cust_selmara"],
+      "previousEurCents": 0,
+      "currentEurCents": 210000,
+      "largestLoss": null,
+      "sources": ["selmara-return-review"]
+    },
+    "brannick-velmora-oct25": {
+      "month": "2025-10-01",
+      "customerIds": ["cust_brannick", "cust_velmora"],
+      "previousEurCents": 480000,
+      "currentEurCents": 150000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": ["october-pricing-review"]
+    },
+    "tornvik-mar26": {
+      "month": "2026-03-01",
+      "customerIds": ["cust_tornvik"],
+      "previousEurCents": 250000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_tornvik",
+        "changeEurCents": -250000
+      },
+      "sources": ["march-outage-review"]
+    },
+    "berlin-nordic-jul26": {
+      "month": "2026-07-01",
+      "customerIds": ["cust_berlin", "cust_nordic"],
+      "previousEurCents": 150000,
+      "currentEurCents": 90000,
+      "largestLoss": { "customerId": "cust_nordic", "changeEurCents": -60000 },
+      "sources": []
+    },
+    "aug26-churn": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["august-sales-review"],
+      "followUp": { "kind": "customer_churn_follow_up" },
+      "churn": { "churnedCustomers": 2, "startingCustomers": 174 }
+    },
+    "jul26-churn": {
+      "month": "2026-07-01",
+      "customerIds": [],
+      "previousEurCents": 14919000,
+      "currentEurCents": 14600000,
+      "largestLoss": { "customerId": "cust_094", "changeEurCents": -176000 },
+      "sources": [],
+      "followUp": { "kind": "customer_churn_follow_up" },
+      "churn": { "churnedCustomers": 3, "startingCustomers": 177 }
+    },
+    "jun26-churn": {
+      "month": "2026-06-01",
+      "customerIds": [],
+      "previousEurCents": 14567000,
+      "currentEurCents": 14919000,
+      "largestLoss": { "customerId": "cust_139", "changeEurCents": -112000 },
+      "sources": [],
+      "followUp": { "kind": "customer_churn_follow_up" },
+      "churn": { "churnedCustomers": 2, "startingCustomers": 170 }
+    },
+    "may26-churn": {
+      "month": "2026-05-01",
+      "customerIds": [],
+      "previousEurCents": 13576000,
+      "currentEurCents": 14567000,
+      "largestLoss": { "customerId": "cust_035", "changeEurCents": -35000 },
+      "sources": [],
+      "followUp": { "kind": "customer_churn_follow_up" },
+      "churn": { "churnedCustomers": 0, "startingCustomers": 159 }
+    },
+    "oct25-churn": {
+      "month": "2025-10-01",
+      "customerIds": [],
+      "previousEurCents": 10536000,
+      "currentEurCents": 10627000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": ["october-pricing-review"],
+      "followUp": { "kind": "customer_churn_follow_up" },
+      "churn": { "churnedCustomers": 2, "startingCustomers": 119 }
+    },
+    "aug26-countries": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["august-sales-review"],
+      "followUp": { "kind": "mrr_country_follow_up" },
+      "largestFall": { "country": "DE", "changeEurCents": -220000 }
+    },
+    "jul26-countries": {
+      "month": "2026-07-01",
+      "customerIds": [],
+      "previousEurCents": 14919000,
+      "currentEurCents": 14600000,
+      "largestLoss": { "customerId": "cust_094", "changeEurCents": -176000 },
+      "sources": [],
+      "followUp": { "kind": "mrr_country_follow_up" },
+      "largestFall": { "country": "BE", "changeEurCents": -166000 }
+    },
+    "jun26-countries": {
+      "month": "2026-06-01",
+      "customerIds": [],
+      "previousEurCents": 14567000,
+      "currentEurCents": 14919000,
+      "largestLoss": { "customerId": "cust_139", "changeEurCents": -112000 },
+      "sources": [],
+      "followUp": { "kind": "mrr_country_follow_up" },
+      "largestFall": { "country": "NL", "changeEurCents": -101000 }
+    },
+    "oct25-countries": {
+      "month": "2025-10-01",
+      "customerIds": [],
+      "previousEurCents": 10536000,
+      "currentEurCents": 10627000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": ["october-pricing-review"],
+      "followUp": { "kind": "mrr_country_follow_up" },
+      "largestFall": { "country": "US", "changeEurCents": -201000 }
+    },
+    "aug26-reasons": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": [
+        "synthetic_crm_0",
+        "synthetic_support_acme",
+        "august-sales-review",
+        "payment-incident-281"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "unconfirmed"
+    },
+    "acme-aug26-reasons": {
+      "month": "2026-08-01",
+      "customerIds": ["cust_acme"],
+      "previousEurCents": 240000,
+      "currentEurCents": 0,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": [
+        "synthetic_crm_0",
+        "synthetic_support_acme",
+        "august-sales-review",
+        "payment-incident-281"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "unconfirmed"
+    },
+    "aug26-support": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["synthetic_support_acme"],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Did those accounts have support escalations or declining usage?"
+      },
+      "explanation": "unconfirmed"
+    },
+    "aug26-pricing": {
+      "month": "2026-08-01",
+      "customerIds": [],
+      "previousEurCents": 14600000,
+      "currentEurCents": 14433000,
+      "largestLoss": { "customerId": "cust_acme", "changeEurCents": -240000 },
+      "sources": ["synthetic_crm_0", "august-sales-review"],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "What evidence supports a pricing-related explanation?"
+      },
+      "explanation": "unconfirmed"
+    },
+    "mar26-reasons": {
+      "month": "2026-03-01",
+      "customerIds": [],
+      "previousEurCents": 12440000,
+      "currentEurCents": 12837000,
+      "largestLoss": {
+        "customerId": "cust_tornvik",
+        "changeEurCents": -250000
+      },
+      "sources": [
+        "synthetic_crm_tornvik_2026-02-01",
+        "synthetic_support_tornvik_2026-03-01",
+        "march-outage-review"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "budget"
+    },
+    "tornvik-mar26-reasons": {
+      "month": "2026-03-01",
+      "customerIds": ["cust_tornvik"],
+      "previousEurCents": 250000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_tornvik",
+        "changeEurCents": -250000
+      },
+      "sources": [
+        "synthetic_crm_tornvik_2026-02-01",
+        "synthetic_support_tornvik_2026-03-01",
+        "march-outage-review"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "budget"
+    },
+    "tornvik-mar26-support": {
+      "month": "2026-03-01",
+      "customerIds": ["cust_tornvik"],
+      "previousEurCents": 250000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_tornvik",
+        "changeEurCents": -250000
+      },
+      "sources": ["synthetic_support_tornvik_2026-03-01"],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Did those accounts have support escalations or declining usage?"
+      },
+      "explanation": "budget"
+    },
+    "oct25-reasons": {
+      "month": "2025-10-01",
+      "customerIds": [],
+      "previousEurCents": 10536000,
+      "currentEurCents": 10627000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": [
+        "synthetic_crm_velmora_2025-10-01",
+        "synthetic_crm_brannick_2025-10-01",
+        "october-pricing-review",
+        "synthetic_crm_brannick_2025-09-01",
+        "synthetic_usage_brannick_2025-10-01"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "pricing"
+    },
+    "oct25-pricing": {
+      "month": "2025-10-01",
+      "customerIds": [],
+      "previousEurCents": 10536000,
+      "currentEurCents": 10627000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": [
+        "synthetic_crm_velmora_2025-10-01",
+        "synthetic_crm_brannick_2025-10-01",
+        "october-pricing-review",
+        "synthetic_crm_brannick_2025-09-01"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "What evidence supports a pricing-related explanation?"
+      },
+      "explanation": "pricing"
+    },
+    "brannick-oct25-reasons": {
+      "month": "2025-10-01",
+      "customerIds": ["cust_brannick"],
+      "previousEurCents": 220000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": [
+        "synthetic_crm_brannick_2025-10-01",
+        "october-pricing-review",
+        "synthetic_crm_brannick_2025-09-01",
+        "synthetic_usage_brannick_2025-10-01"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "pricing"
+    },
+    "brannick-velmora-oct25-pricing": {
+      "month": "2025-10-01",
+      "customerIds": ["cust_brannick", "cust_velmora"],
+      "previousEurCents": 480000,
+      "currentEurCents": 150000,
+      "largestLoss": {
+        "customerId": "cust_brannick",
+        "changeEurCents": -220000
+      },
+      "sources": [
+        "synthetic_crm_velmora_2025-10-01",
+        "synthetic_crm_brannick_2025-10-01",
+        "october-pricing-review",
+        "synthetic_crm_brannick_2025-09-01"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "What evidence supports a pricing-related explanation?"
+      },
+      "explanation": "pricing"
+    },
+    "selmara-jun25-reasons": {
+      "month": "2025-06-01",
+      "customerIds": ["cust_selmara"],
+      "previousEurCents": 210000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_selmara",
+        "changeEurCents": -210000
+      },
+      "sources": [
+        "synthetic_support_selmara_2025-05-01",
+        "synthetic_support_selmara_2025-06-01",
+        "synthetic_crm_selmara_2025-06-01",
+        "selmara-cancellation-review"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Investigate revenue losses across sources"
+      },
+      "explanation": "support"
+    },
+    "selmara-jun25-support": {
+      "month": "2025-06-01",
+      "customerIds": ["cust_selmara"],
+      "previousEurCents": 210000,
+      "currentEurCents": 0,
+      "largestLoss": {
+        "customerId": "cust_selmara",
+        "changeEurCents": -210000
+      },
+      "sources": [
+        "synthetic_support_selmara_2025-05-01",
+        "synthetic_support_selmara_2025-06-01"
+      ],
+      "followUp": {
+        "kind": "mrr_cross_source",
+        "question": "Did those accounts have support escalations or declining usage?"
+      },
+      "explanation": "support"
+    }
+  }
+}
