@@ -137,7 +137,7 @@ Design one flagship screen, then derive the rest from it.
 - [x] **4.1 Agree the design.** Mock up the August investigation on desktop and
       mobile. Set type, color, spacing, and chart tokens, and revise
       [the web guide](../apps/web/CLAUDE.md) to match.
-- [ ] **4.2 Rebuild the web app in components** around one investigation view and
+- [x] **4.2 Rebuild the web app in components** around one investigation view and
       one request-state hook, replacing the single file.
 - [ ] **4.3 Lead with the answer.** Write “MRR fell €1,670 (1.1%) in August”, then
       the named customers behind it, then what remains unknown.
