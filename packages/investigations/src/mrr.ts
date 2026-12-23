@@ -1,5 +1,6 @@
 import { createRetainedMrrWaterfall } from '@executive-bi/metrics';
 import {
+  formatEur,
   investigationAnswerSchema,
   mrrPlanChartSchema,
   investigationEvidenceSchema,
@@ -220,7 +221,9 @@ export function synthesizeMrrDeclineAnswer(
     !metricAt(previous, record, previousMonth) ||
     calculation.type !== 'calculation' ||
     calculation.integrity === 'invalid' ||
-    !cents(calculation.content.absoluteChangeEurCents) ||
+    calculation.content.absoluteChangeEurCents !==
+      Number(current.content.mrrEurCents) -
+        Number(previous.content.mrrEurCents) ||
     !references(calculation, current.evidenceId, previous.evidenceId) ||
     movement.type !== 'calculation' ||
     movement.integrity !== 'valid' ||
@@ -248,6 +251,8 @@ export function synthesizeMrrDeclineAnswer(
       ): row is {
         customerId: string;
         customerName?: string;
+        previousMrrEurCents: number;
+        currentMrrEurCents: number;
         mrrChangeEurCents: number;
       } =>
         typeof row === 'object' &&
@@ -258,7 +263,12 @@ export function synthesizeMrrDeclineAnswer(
         // Evidence saved before names were kept has none.
         (!('customerName' in row) ||
           (typeof row.customerName === 'string' && row.customerName !== '')) &&
-        cents(row.mrrChangeEurCents) &&
+        'previousMrrEurCents' in row &&
+        'currentMrrEurCents' in row &&
+        cents(row.previousMrrEurCents) &&
+        cents(row.currentMrrEurCents) &&
+        row.mrrChangeEurCents ===
+          row.currentMrrEurCents - row.previousMrrEurCents &&
         (record.permittedCustomerIds.length === 0 ||
           record.permittedCustomerIds.includes(row.customerId)),
     )
@@ -281,8 +291,16 @@ export function synthesizeMrrDeclineAnswer(
     return unavailable;
   const drivers = losses.map((row) => ({
     classification: 'observed_fact' as const,
-    text: `${row.customerName ? `${row.customerName} (${row.customerId})` : row.customerId}: MRR change ${money(row.mrrChangeEurCents)}.`,
+    text: `${row.customerName ? `${row.customerName} (${row.customerId})` : row.customerId} ${lossVerb(row)}: ${formatEur(row.mrrChangeEurCents)}.`,
     evidenceIds: [customers.evidenceId],
+    customerId: row.customerId,
+    ...(row.customerName ? { customerName: row.customerName } : {}),
+    movement:
+      row.currentMrrEurCents === 0
+        ? ('churn' as const)
+        : ('contraction' as const),
+    previousMrrEurCents: row.previousMrrEurCents,
+    mrrChangeEurCents: row.mrrChangeEurCents,
   }));
   const documents = roles.documents.flatMap((id) => {
     const item = byId.get(id);
@@ -305,10 +323,13 @@ export function synthesizeMrrDeclineAnswer(
     text: item.content.excerpt,
     evidenceIds: [item.evidenceId],
   }));
+  const previousMrr = previous.content.mrrEurCents as number;
+  const currentMrr = current.content.mrrEurCents as number;
+  const [largest] = losses;
   const claims = [
     {
       classification: 'calculated_delta' as const,
-      text: `MRR for ${record.month.slice(0, 7)} changed from ${money(previous.content.mrrEurCents as number)} to ${money(current.content.mrrEurCents as number)}; change ${money(calculation.content.absoluteChangeEurCents)} against ${previousMonth.slice(0, 7)}.`,
+      text: headline(record.month, previousMrr, currentMrr),
       evidenceIds: [
         current.evidenceId,
         previous.evidenceId,
@@ -316,9 +337,22 @@ export function synthesizeMrrDeclineAnswer(
         movement.evidenceId,
       ],
     },
+    {
+      classification: 'observed_fact' as const,
+      text: `It went from ${formatEur(previousMrr)} in ${monthName(previousMonth)} to ${formatEur(currentMrr)} in ${monthName(record.month)}. ${
+        largest
+          ? `The largest loss was ${largest.customerName ?? largest.customerId}, which ${lossVerb(largest)}.`
+          : 'No customer left or paid less.'
+      }`,
+      evidenceIds: [
+        previous.evidenceId,
+        current.evidenceId,
+        customers.evidenceId,
+      ],
+    },
     ...drivers,
     ...context,
-  ];
+  ] as const;
   const plans =
     roles.planBreakdown === undefined
       ? undefined
@@ -375,7 +409,40 @@ export function synthesizeMrrDeclineAnswer(
       permittedCustomerIds: [...record.permittedCustomerIds],
     },
     answer: claims[0],
+    summary: claims[1],
     drivers,
+    unknowns: [
+      ...(largest
+        ? [
+            losses.length === 1
+              ? `Why ${largest.customerName ?? largest.customerId} ${lossVerb(largest)}.`
+              : 'Why these customers left or paid less.',
+          ]
+        : []),
+      // Five is the most that are ranked, so there may be more.
+      ...(losses.length === 5
+        ? ['Whether other customers had smaller losses.']
+        : []),
+      ...(largest && context.length === 0
+        ? [
+            record.warnings.includes('knowledge_search_unavailable')
+              ? 'What company documents say about these customers. The search failed.'
+              : 'What company documents say about these customers. None were found for these months.',
+          ]
+        : []),
+      ...(previousMrr === 0
+        ? [
+            `The change in percent, because MRR in ${monthName(previousMonth)} was zero.`,
+          ]
+        : []),
+      ...(chart
+        ? chart.reconciles
+          ? []
+          : [
+              `Which plan ${formatEur(chart.unassignedMrrEurCents)} of MRR belongs to.`,
+            ]
+        : ['How MRR splits by plan. The breakdown is unavailable.']),
+    ],
     context,
     limitations: [
       ...new Set([
@@ -424,9 +491,28 @@ function cents(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value);
 }
 
-function money(value: number): string {
-  const digits = Math.abs(value).toString().padStart(3, '0');
-  return `EUR ${value < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
+function monthName(month: string): string {
+  return new Date(`${month}T00:00:00Z`).toLocaleDateString('en', {
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
+/** States the change. A percentage needs MRR to compare with. */
+function headline(month: string, previous: number, current: number): string {
+  const change = current - previous;
+  if (change === 0) return `MRR did not change in ${monthName(month)}.`;
+  const percent = Number(((Math.abs(change) / previous) * 100).toFixed(1));
+  const share =
+    previous === 0
+      ? ''
+      : ` (${percent === 0 ? 'less than 0.1' : percent.toLocaleString('en')}%)`;
+  return `MRR ${change < 0 ? 'fell' : 'rose'} ${formatEur(Math.abs(change))}${share} in ${monthName(month)}.`;
+}
+
+/** MRR shows that a customer left or paid less, not that it cancelled. */
+function lossVerb({ currentMrrEurCents }: { currentMrrEurCents: number }) {
+  return currentMrrEurCents === 0 ? 'left' : 'paid less';
 }
 
 function sameIds(left: readonly string[], right: readonly string[]): boolean {

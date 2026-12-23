@@ -147,8 +147,9 @@ test('synthetic investigation renders all answer sections and protected citation
   assert.ok(requestBox.width >= 260);
   await page.getByText('Sources & limitations').click();
   for (const name of [
-    'Answer',
-    'Drivers',
+    'MRR fell €1,700 (40.5%) in August',
+    'Customers who left or paid less',
+    'What we still don’t know',
     'Context',
     'Limitations',
     'Evidence',
@@ -158,7 +159,18 @@ test('synthetic investigation renders all answer sections and protected citation
       await page.getByRole('heading', { name, exact: true }).count(),
       1,
     );
-  assert.match(await page.getByRole('article').textContent(), /EUR -1700.00/);
+  const losses = page.getByRole('table', {
+    name: 'Customers who left or paid less',
+  });
+  assert.match(
+    await losses.getByRole('row').nth(1).textContent(),
+    /Acme Industrialcust_acmeLeft€2,400−€2,400/,
+  );
+  // The answer, the customers, and what is unknown come before any chart.
+  const tops = await page
+    .locator('.headline, #losses-heading, #waterfall-heading')
+    .evaluateAll((items) => items.map((item) => item.id));
+  assert.deepEqual(tops, ['', 'losses-heading', 'waterfall-heading']);
   const requestPromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
   );
@@ -230,7 +242,7 @@ test('header control hides the left panel fully and restores its form state', as
     await page
       .locator('.primary-button')
       .evaluate((button) => getComputedStyle(button).backgroundColor),
-    'rgb(41, 41, 41)',
+    'rgb(23, 35, 58)',
   );
   await page.getByLabel('Customer IDs (optional)').fill('cust_acme');
   const expandedResult = await page.locator('.empty-state').boundingBox();
@@ -449,8 +461,8 @@ test('synthetic chart and retained trail support scoped values and keyboard insp
     5,
   );
   const table = page.getByRole('table', { name: 'Plan MRR values (EUR)' });
-  assert.match(await table.textContent(), /EUR 300.00/);
-  assert.doesNotMatch(await table.textContent(), /2500.00/);
+  assert.match(await table.textContent(), /€300/);
+  assert.doesNotMatch(await table.textContent(), /2,500/);
   const inspect = page.getByRole('button', {
     name: 'Inspect chart evidence',
     exact: true,
@@ -492,7 +504,7 @@ test('synthetic incomplete and unavailable charts retain the executive answer', 
     await page
       .getByRole('table', { name: 'Plan MRR values (EUR)' })
       .textContent(),
-    /UnassignedEUR 1.00/,
+    /Unassigned€1/,
   );
   assert.match(
     await page.getByRole('article').textContent(),
@@ -570,7 +582,7 @@ test('country follow-up action show compared values and protected evidence on mo
     name: 'Country MRR comparison (EUR)',
   });
   assert.match(await table.textContent(), /Previous MRR.*Current MRR.*Change/);
-  assert.match(await table.textContent(), /EUR -1700.00/);
+  assert.match(await table.textContent(), /−€1,700/);
   await assertNoHorizontalOverflow(page);
   const requestPromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
@@ -630,7 +642,7 @@ test('synthetic country account drill-down shows cited contributions from its ow
   });
   assert.match(
     await table.textContent(),
-    /Acme Industrial\s+cust_acme.*EUR -2400.00/,
+    /Acme Industrial\s+cust_acme.*−€2,400/,
   );
   const section = page.locator('#customer-drilldown');
   assert.match(

@@ -1,5 +1,6 @@
+import { formatEur } from '@executive-bi/schemas';
 import { EvidenceButton } from './evidence.tsx';
-import { customerScope, eur } from './format.ts';
+import { customerScope } from './format.ts';
 import { RequestStatus } from './request-status.tsx';
 import type { Investigation } from './use-investigation.ts';
 
@@ -53,9 +54,11 @@ export function Countries({ investigation }: { investigation: Investigation }) {
                 {answer.comparison.rows.map((row) => (
                   <tr key={row.country ?? 'unassigned'}>
                     <th scope="row">{row.country ?? 'Unassigned country'}</th>
-                    <td>{eur(row.previousMrrEurCents)}</td>
-                    <td>{eur(row.currentMrrEurCents)}</td>
-                    <td>{eur(row.mrrChangeEurCents)}</td>
+                    <td>{formatEur(row.previousMrrEurCents)}</td>
+                    <td>{formatEur(row.currentMrrEurCents)}</td>
+                    <td>
+                      {formatEur(row.mrrChangeEurCents, { signed: true })}
+                    </td>
                     <td>
                       <EvidenceButton
                         onClick={() => inspect(answer.sourceEvidenceIds[2]!)}
@@ -78,9 +81,13 @@ export function Countries({ investigation }: { investigation: Investigation }) {
               <tfoot>
                 <tr>
                   <th scope="row">Total</th>
-                  <td>{eur(answer.comparison.previousMrrEurCents)}</td>
-                  <td>{eur(answer.comparison.currentMrrEurCents)}</td>
-                  <td>{eur(answer.comparison.mrrChangeEurCents)}</td>
+                  <td>{formatEur(answer.comparison.previousMrrEurCents)}</td>
+                  <td>{formatEur(answer.comparison.currentMrrEurCents)}</td>
+                  <td>
+                    {formatEur(answer.comparison.mrrChangeEurCents, {
+                      signed: true,
+                    })}
+                  </td>
                   <td>
                     <EvidenceButton
                       onClick={() => inspect(answer.sourceEvidenceIds[2]!)}

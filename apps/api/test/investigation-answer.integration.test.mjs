@@ -44,7 +44,9 @@ test('returns a deterministic executive answer with inspectable metric and docum
   );
   assert.deepEqual(Object.keys(result.answer).slice(2), [
     'answer',
+    'summary',
     'drivers',
+    'unknowns',
     'context',
     'limitations',
     'evidence',
@@ -52,10 +54,14 @@ test('returns a deterministic executive answer with inspectable metric and docum
     'waterfall',
     'recommendedNextStep',
   ]);
-  assert.match(
-    result.answer.answer.text,
-    /2026-08.*EUR 4200.00.*EUR 2500.00.*EUR -1700.00.*2026-07/,
+  assert.equal(result.answer.answer.text, 'MRR fell €1,700 (40.5%) in August.');
+  assert.equal(
+    result.answer.summary.text,
+    'It went from €4,200 in July to €2,500 in August. The largest loss was Acme Industrial, which left.',
   );
+  assert.deepEqual(result.answer.unknowns, [
+    'Why these customers left or paid less.',
+  ]);
   assert.equal(result.answer.context.length, 1);
   assert.match(result.answer.limitations.join(' '), /causal link.*unconfirmed/);
   assert.deepEqual(
@@ -83,10 +89,12 @@ test('preserves scoped metrics and driver recommendations', async () => {
   const result = await (await api.fetch(new Request(url))).json();
   assert.equal(result.status, 'ok');
   assert.deepEqual(result.answer.scope.permittedCustomerIds, ['cust_riviera']);
-  assert.match(
-    result.answer.answer.text,
-    /EUR 400.00.*EUR 300.00.*EUR -100.00/,
-  );
+  assert.equal(result.answer.answer.text, 'MRR fell €100 (25%) in August.');
+  assert.match(result.answer.summary.text, /€400 in July to €300 in August/);
+  assert.deepEqual(result.answer.unknowns, [
+    'Why Riviera Advisory paid less.',
+    'What company documents say about these customers. None were found for these months.',
+  ]);
   assert.deepEqual(result.answer.recommendedNextStep.customerIds, [
     'cust_riviera',
   ]);
@@ -223,10 +231,14 @@ test('zero baselines, increases and year boundaries retain truthful comparison w
   );
   assert.equal(response.status, 200);
   const result = await response.json();
-  assert.match(
-    result.answer.answer.text,
-    /2026-01.*EUR 0.00.*EUR 2500.00.*EUR 2500.00.*2025-12/,
+  assert.equal(result.answer.answer.text, 'MRR rose €2,500 in January.');
+  assert.equal(
+    result.answer.summary.text,
+    'It went from €0 in December to €2,500 in January. No customer left or paid less.',
   );
+  assert.deepEqual(result.answer.unknowns, [
+    'The change in percent, because MRR in December was zero.',
+  ]);
   assert.deepEqual(result.answer.drivers, []);
   assert.ok(result.answer.limitations.includes('zero_comparison_denominator'));
   assert.doesNotMatch(result.answer.answer.text, /fell|declined|%|Infinity/);

@@ -139,7 +139,7 @@ Design one flagship screen, then derive the rest from it.
       [the web guide](../apps/web/CLAUDE.md) to match.
 - [x] **4.2 Rebuild the web app in components** around one investigation view and
       one request-state hook, replacing the single file.
-- [ ] **4.3 Lead with the answer.** Write “MRR fell €1,670 (1.1%) in August”, then
+- [x] **4.3 Lead with the answer.** Write “MRR fell €1,670 (1.1%) in August”, then
       the named customers behind it, then what remains unknown.
 - [ ] **4.4 Make evidence the signature.** Select any number to open its trail in
       a side panel: claim, calculation, query, and source records.

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { calendarMonthPattern, previousMonthOf } from './values.js';
 
 export {
+  formatEur,
   hasOnlyKeys,
   isCalendarMonth,
   isIsoTimestamp,
@@ -172,9 +173,24 @@ export const investigationAnswerSchema = z
     answer: answerClaimSchema.extend({
       classification: z.literal('calculated_delta'),
     }),
+    /** The totals behind the change, and the largest loss. */
+    summary: answerClaimSchema.extend({
+      classification: z.literal('observed_fact'),
+    }),
     drivers: z.array(
-      answerClaimSchema.extend({ classification: z.literal('observed_fact') }),
+      answerClaimSchema.extend({
+        classification: z.literal('observed_fact'),
+        customerId: z.string().min(1),
+        /** Missing from evidence saved before names were kept. */
+        customerName: z.string().min(1).optional(),
+        /** `churn` means no MRR at month end, not a recorded cancellation. */
+        movement: z.enum(['churn', 'contraction']),
+        previousMrrEurCents: z.number().int().positive().safe(),
+        mrrChangeEurCents: z.number().int().negative().safe(),
+      }),
     ),
+    /** Questions the evidence leaves open, in plain words. */
+    unknowns: z.array(z.string().min(1)),
     context: z.array(
       answerClaimSchema.extend({ classification: z.literal('context') }),
     ),
@@ -241,7 +257,23 @@ export const investigationAnswerSchema = z
         message:
           'Waterfall requires inspectable movement calculation evidence.',
       });
-    for (const claim of [answer.answer, ...answer.drivers, ...answer.context]) {
+    if (
+      answer.drivers.some(
+        (driver) =>
+          (driver.movement === 'churn') !==
+          (driver.previousMrrEurCents + driver.mrrChangeEurCents === 0),
+      )
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'A driver’s movement must match its values.',
+      });
+    for (const claim of [
+      answer.answer,
+      answer.summary,
+      ...answer.drivers,
+      ...answer.context,
+    ]) {
       const citations = claim.evidenceIds.map((id) => evidence.get(id));
       if (
         citations.some((citation) => citation === undefined) ||

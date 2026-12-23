@@ -483,7 +483,7 @@
           },
           "answer": {
             "classification": "calculated_delta",
-            "text": "MRR for 2026-08 changed from EUR 2400.00 to EUR 0.00; change EUR -2400.00 against 2026-07.",
+            "text": "MRR fell €2,400 (100%) in August.",
             "evidenceIds": [
               "metric_1",
               "metric_2",
@@ -491,14 +491,31 @@
               "calculation_6"
             ]
           },
+          "summary": {
+            "classification": "observed_fact",
+            "text": "It went from €2,400 in July to €0 in August. The largest loss was Acme Industrial, which left.",
+            "evidenceIds": [
+              "metric_2",
+              "metric_1",
+              "metric_7"
+            ]
+          },
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme) left: −€2,400.",
               "evidenceIds": [
                 "metric_7"
-              ]
+              ],
+              "customerId": "cust_acme",
+              "customerName": "Acme Industrial",
+              "movement": "churn",
+              "previousMrrEurCents": 240000,
+              "mrrChangeEurCents": -240000
             }
+          ],
+          "unknowns": [
+            "Why Acme Industrial left."
           ],
           "context": [
             {

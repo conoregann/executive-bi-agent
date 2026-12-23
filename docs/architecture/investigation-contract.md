@@ -108,13 +108,21 @@ step 5 is skipped.
 The answer holds these fields in order. It is rebuilt from stored evidence, calls
 no model, and calculates no new metric:
 
-1. `answer`: both totals and the change between them.
-2. `drivers`: up to five losses, largest first. They are not a full decomposition.
-3. `context`: document excerpts copied word for word.
-4. `limitations`: warnings, missing coverage, and that no cause is established.
-5. `evidence`: every cited item, with its source and freshness.
-6. `recommendedNextStep`: a review for Revenue operations. Nothing is done
+1. `answer`: the change, such as “MRR fell €1,700 (40.5%) in August.” The percentage
+   is left out when the earlier month had no MRR.
+2. `summary`: both totals and the largest loss.
+3. `drivers`: up to five losses, largest first, each with its customer and values.
+   They are not a full decomposition. “Left” means no MRR at month end and “paid
+   less” means lower MRR; neither proves a cancellation or a reason.
+4. `unknowns`: questions the evidence leaves open, in plain words.
+5. `context`: document excerpts copied word for word.
+6. `limitations`: warnings, missing coverage, and that no cause is established.
+7. `evidence`: every cited item, with its source and freshness.
+8. `recommendedNextStep`: a review for Revenue operations. Nothing is done
    automatically.
+
+The answer is unavailable if a stated change does not equal the difference between
+its two totals.
 
 It may add two charts, each citing its source: `chart`, this month's MRR by plan
 with unassigned MRR shown separately, and `waterfall`, the reconciled movement. A

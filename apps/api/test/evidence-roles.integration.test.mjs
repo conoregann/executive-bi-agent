@@ -229,7 +229,7 @@ test('synthetic answers name customers beside their IDs', async () => {
   assert.match(
     synthesizeMrrDeclineAnswer(parent.record, parent.evidence).answer.drivers[0]
       .text,
-    /^Acme Industrial \(cust_acme\): /u,
+    /^Acme Industrial \(cust_acme\) left: −€2,400\.$/u,
   );
   const accounts = await source(store, 'accounts');
   const { answer } = readers.accounts(
@@ -254,7 +254,7 @@ test('synthetic answers saved before names were kept show IDs', async () => {
   assert.match(
     synthesizeMrrDeclineAnswer(parent.record, withoutNames(parent.evidence))
       .answer.drivers[0].text,
-    /^cust_acme: /u,
+    /^cust_acme left: /u,
   );
   const accounts = await source(store, 'accounts');
   const read = (evidence) =>
@@ -300,5 +300,27 @@ test('a scoped synthetic investigation holds no other customer names', async () 
       /(?<="customerName":")[^"]+/gu,
     );
     assert.deepEqual([...new Set(names)], ['Acme Industrial'], id);
+  }
+});
+
+test('synthetic answers refuse a change that does not match its totals', async () => {
+  const store = await investigations();
+  const { record, evidence } = await source(store, 'parent');
+  for (const mutate of [
+    (byId) => {
+      byId.get(record.evidenceRoles.change).content.absoluteChangeEurCents = -1;
+    },
+    (byId) => {
+      byId.get(
+        record.evidenceRoles.customerMovement,
+      ).content.rows[0].currentMrrEurCents = 1;
+    },
+  ]) {
+    const changed = structuredClone(evidence);
+    mutate(new Map(changed.map((item) => [item.evidenceId, item])));
+    assert.equal(
+      synthesizeMrrDeclineAnswer(record, changed).status,
+      'answer_unavailable',
+    );
   }
 });

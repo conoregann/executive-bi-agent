@@ -1,5 +1,5 @@
+import { formatEur } from '@executive-bi/schemas';
 import { EvidenceButton } from './evidence.tsx';
-import { eur } from './format.ts';
 import type { Investigation } from './use-investigation.ts';
 
 export function Customers({ investigation }: { investigation: Investigation }) {
@@ -53,9 +53,11 @@ export function Customers({ investigation }: { investigation: Investigation }) {
                         <span className="meta-line"> {row.customerId}</span>
                       )}
                     </th>
-                    <td>{eur(row.previousMrrEurCents)}</td>
-                    <td>{eur(row.currentMrrEurCents)}</td>
-                    <td>{eur(row.mrrChangeEurCents)}</td>
+                    <td>{formatEur(row.previousMrrEurCents)}</td>
+                    <td>{formatEur(row.currentMrrEurCents)}</td>
+                    <td>
+                      {formatEur(row.mrrChangeEurCents, { signed: true })}
+                    </td>
                     <td>
                       <EvidenceButton
                         onClick={() => inspect(answer.sourceEvidenceIds[2]!)}
@@ -74,16 +76,18 @@ export function Customers({ investigation }: { investigation: Investigation }) {
           )}
           <dl>
             <dt>Positive offsets</dt>
-            <dd>{eur(answer.contributions.positiveOffsetsEurCents)}</dd>
+            <dd>{formatEur(answer.contributions.positiveOffsetsEurCents)}</dd>
             <dt>Remaining net movement</dt>
-            <dd>{eur(answer.contributions.remainingNetMovementEurCents)}</dd>
+            <dd>
+              {formatEur(answer.contributions.remainingNetMovementEurCents)}
+            </dd>
             <dt>Country MRR: previous → current</dt>
             <dd>
-              {eur(answer.contributions.previousMrrEurCents)} →{' '}
-              {eur(answer.contributions.currentMrrEurCents)}
+              {formatEur(answer.contributions.previousMrrEurCents)} →{' '}
+              {formatEur(answer.contributions.currentMrrEurCents)}
             </dd>
             <dt>Country net movement</dt>
-            <dd>{eur(answer.contributions.mrrChangeEurCents)}</dd>
+            <dd>{formatEur(answer.contributions.mrrChangeEurCents)}</dd>
           </dl>
           <EvidenceButton onClick={() => inspect(answer.sourceEvidenceIds[2]!)}>
             Inspect offsets, remainder and country totals

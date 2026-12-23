@@ -147,7 +147,7 @@
           },
           "answer": {
             "classification": "calculated_delta",
-            "text": "MRR for 2026-08 changed from EUR 4200.00 to EUR 2500.00; change EUR -1700.00 against 2026-07.",
+            "text": "MRR fell €1,700 (40.5%) in August.",
             "evidenceIds": [
               "metric_1",
               "metric_2",
@@ -155,21 +155,43 @@
               "calculation_6"
             ]
           },
+          "summary": {
+            "classification": "observed_fact",
+            "text": "It went from €4,200 in July to €2,500 in August. The largest loss was Acme Industrial, which left.",
+            "evidenceIds": [
+              "metric_2",
+              "metric_1",
+              "metric_7"
+            ]
+          },
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme) left: −€2,400.",
               "evidenceIds": [
                 "metric_7"
-              ]
+              ],
+              "customerId": "cust_acme",
+              "customerName": "Acme Industrial",
+              "movement": "churn",
+              "previousMrrEurCents": 240000,
+              "mrrChangeEurCents": -240000
             },
             {
               "classification": "observed_fact",
-              "text": "Riviera Advisory (cust_riviera): MRR change EUR -100.00.",
+              "text": "Riviera Advisory (cust_riviera) paid less: −€100.",
               "evidenceIds": [
                 "metric_7"
-              ]
+              ],
+              "customerId": "cust_riviera",
+              "customerName": "Riviera Advisory",
+              "movement": "contraction",
+              "previousMrrEurCents": 40000,
+              "mrrChangeEurCents": -10000
             }
+          ],
+          "unknowns": [
+            "Why these customers left or paid less."
           ],
           "context": [
             {
@@ -856,7 +878,7 @@
           },
           "answer": {
             "classification": "calculated_delta",
-            "text": "MRR for 2026-08 changed from EUR 2400.00 to EUR 0.00; change EUR -2400.00 against 2026-07.",
+            "text": "MRR fell €2,400 (100%) in August.",
             "evidenceIds": [
               "metric_9",
               "metric_10",
@@ -864,14 +886,31 @@
               "calculation_14"
             ]
           },
+          "summary": {
+            "classification": "observed_fact",
+            "text": "It went from €2,400 in July to €0 in August. The largest loss was Acme Industrial, which left.",
+            "evidenceIds": [
+              "metric_10",
+              "metric_9",
+              "metric_15"
+            ]
+          },
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "Acme Industrial (cust_acme): MRR change EUR -2400.00.",
+              "text": "Acme Industrial (cust_acme) left: −€2,400.",
               "evidenceIds": [
                 "metric_15"
-              ]
+              ],
+              "customerId": "cust_acme",
+              "customerName": "Acme Industrial",
+              "movement": "churn",
+              "previousMrrEurCents": 240000,
+              "mrrChangeEurCents": -240000
             }
+          ],
+          "unknowns": [
+            "Why Acme Industrial left."
           ],
           "context": [
             {
@@ -1523,7 +1562,7 @@
           },
           "answer": {
             "classification": "calculated_delta",
-            "text": "MRR for 2026-07 changed from EUR 4800.00 to EUR 4200.00; change EUR -600.00 against 2026-06.",
+            "text": "MRR fell €600 (12.5%) in July.",
             "evidenceIds": [
               "metric_17",
               "metric_18",
@@ -1531,14 +1570,32 @@
               "calculation_22"
             ]
           },
+          "summary": {
+            "classification": "observed_fact",
+            "text": "It went from €4,800 in June to €4,200 in July. The largest loss was Nordic Ventures, which left.",
+            "evidenceIds": [
+              "metric_18",
+              "metric_17",
+              "metric_23"
+            ]
+          },
           "drivers": [
             {
               "classification": "observed_fact",
-              "text": "Nordic Ventures (cust_nordic): MRR change EUR -600.00.",
+              "text": "Nordic Ventures (cust_nordic) left: −€600.",
               "evidenceIds": [
                 "metric_23"
-              ]
+              ],
+              "customerId": "cust_nordic",
+              "customerName": "Nordic Ventures",
+              "movement": "churn",
+              "previousMrrEurCents": 60000,
+              "mrrChangeEurCents": -60000
             }
+          ],
+          "unknowns": [
+            "Why Nordic Ventures left.",
+            "What company documents say about these customers. None were found for these months."
           ],
           "context": [],
           "limitations": [

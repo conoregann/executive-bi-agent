@@ -18,8 +18,12 @@ the retained parent scope.
 
 ## Layout and disclosure
 
-Neutral greys, consistent controls, and thin dividers organize the interface.
-The reporting month, comparison, and customer scope are separate labeled fields.
+The result opens with the answer as its headline, then both totals and the largest
+loss, a table of the customers behind the losses, what is still unknown, and the
+recommended next step. Charts, context, and follow-ups come after.
+The reporting month, comparison, and customer scope are labeled above the headline.
+Amounts read `€1,670`; losses have a minus sign and changes in tables a plus or
+minus sign. Each customer's name is shown with its ID.
 Claims keep nearby “Sources” disclosures; chart values, operational records,
 model execution details, source inventory, and the retained plan are expandable.
 Hypotheses and their uncertainty remain visible with coverage warnings.
@@ -29,9 +33,8 @@ The trusted churn percentage is emphasized beside its cohort counts.
 
 ## Answers and evidence
 
-The interface validates responses with shared schemas and presents the answer,
-drivers, plan breakdown, context, and recommended next step in a clear reading
-order. Limitations, source inventory, and the retained plan use keyboard-operable
+The interface validates responses with shared schemas and shows their wording
+unchanged. Limitations, source inventory, and the retained plan use keyboard-operable
 disclosures so they remain inspectable without crowding the result. The header
 uses plain MRR language without company branding or a dataset badge. The request
 panel sits to the left of a continuous result surface on desktop. A keyboard

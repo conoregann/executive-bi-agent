@@ -1,6 +1,6 @@
+import { formatEur } from '@executive-bi/schemas';
 import type { InvestigationAnswer } from '@executive-bi/schemas';
 import { EvidenceButton } from './evidence.tsx';
-import { eur } from './format.ts';
 
 export function PlanChart({
   chart,
@@ -27,7 +27,7 @@ export function PlanChart({
               <div key={row.dimensionValue}>
                 <div className="flex justify-between gap-3">
                   <span>{row.dimensionValue}</span>
-                  <span>{eur(row.mrrEurCents)}</span>
+                  <span>{formatEur(row.mrrEurCents)}</span>
                 </div>
                 <div className="bar-track">
                   <div
@@ -54,13 +54,13 @@ export function PlanChart({
               {chart.data.map((row) => (
                 <tr key={row.dimensionValue}>
                   <th scope="row">{row.dimensionValue}</th>
-                  <td>{eur(row.mrrEurCents)}</td>
+                  <td>{formatEur(row.mrrEurCents)}</td>
                 </tr>
               ))}
               {!chart.reconciles && (
                 <tr>
                   <th scope="row">Unassigned</th>
-                  <td>{eur(chart.unassignedMrrEurCents)}</td>
+                  <td>{formatEur(chart.unassignedMrrEurCents)}</td>
                 </tr>
               )}
             </tbody>
