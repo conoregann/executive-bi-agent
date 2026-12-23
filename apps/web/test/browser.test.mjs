@@ -68,7 +68,13 @@ async function complete(page) {
     .getByRole('button', { name: 'Investigate MRR', exact: true })
     .click();
   await page.getByRole('article', { name: 'Executive answer' }).waitFor();
-  await page.locator('.result-hero .citation-details summary').click();
+}
+/** Opens a figure's trail and waits for its last step. */
+async function openTrail(page, figure) {
+  await figure.click();
+  const trail = page.locator('#trail');
+  await trail.getByText('Technical details').waitFor();
+  return trail;
 }
 async function assertNoHorizontalOverflow(page) {
   const layout = await page.evaluate(() => ({
@@ -102,13 +108,6 @@ test('default presentation keeps supporting details collapsed and churn aligned'
     path: '/tmp/executive-bi-minimal-desktop.png',
     fullPage: true,
   });
-  const sources = page.locator('.result-hero .citation-details summary');
-  await sources.focus();
-  await page.keyboard.press('Enter');
-  assert.equal(
-    await page.locator('.result-hero .citation-details').getAttribute('open'),
-    '',
-  );
   await page.getByRole('button', { name: 'Calculate customer churn' }).click();
   await page.locator('.churn-rate-value').waitFor();
   const section = await page
@@ -174,10 +173,7 @@ test('synthetic investigation renders all answer sections and protected citation
   const requestPromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
   );
-  await page
-    .getByRole('button', { name: /^Inspect / })
-    .first()
-    .click();
+  await page.locator('.headline .figure').click();
   const request = await requestPromise;
   const session = request.headers()['x-session-token'];
   assert.match(session, /^[A-Za-z0-9_-]{43}$/);
@@ -188,9 +184,7 @@ test('synthetic investigation renders all answer sections and protected citation
     headers: { 'x-session-token': COLLEAGUE_SESSION },
   });
   assert.equal(colleague.status(), 404);
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
+  await page.locator('#trail').getByText('Technical details').waitFor();
   assert.equal(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
     0,
@@ -214,18 +208,12 @@ test('synthetic customer churn follow-up shows retained 1 / 4 and inspectable ci
     await page.locator('.churn-highlight').textContent(),
     /1 of 4 starting customers churned/,
   );
-  assert.equal(await page.getByText('25%', { exact: true }).count(), 1);
-  await page
-    .locator('[aria-labelledby=churn-heading] .citation-details summary')
-    .click();
-  await page.getByRole('button', { name: 'Inspect churn calculation' }).click();
-  await page.getByRole('heading', { name: 'Evidence detail' }).waitFor();
-  await page.getByText('View structured values', { exact: true }).click();
-  await page.getByText(/customer_churn_rate = churned_customers/).waitFor();
+  const trail = await openTrail(page, page.locator('.churn-rate-value button'));
   assert.match(
-    await page.locator('#evidence-detail').textContent(),
-    /customer_churn_rate/,
+    await trail.locator('.sum').textContent(),
+    /Paying in July4No longer paying in August1Customer churn rate25%/,
   );
+  assert.match(await trail.textContent(), /customer_churn_rate/);
   await assertNoHorizontalOverflow(page);
 });
 test('header control hides the left panel fully and restores its form state', async (t) => {
@@ -305,18 +293,23 @@ test('scoped answer preserves scope, mobile width and keyboard access', async (t
     path: '/tmp/executive-bi-web-mobile.png',
     fullPage: true,
   });
-  await page.locator('.result-hero .citation-details summary').click();
-  const citation = page.getByRole('button', { name: /^Inspect / }).first();
-  await citation.focus();
+  const figure = page.locator('.headline .figure');
+  await figure.focus();
   await page.keyboard.press('Enter');
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
-  assert.equal(
-    await page
-      .getByRole('heading', { name: 'Evidence detail', exact: true })
-      .evaluate((element) => element === document.activeElement),
-    true,
+  const focused = (locator) =>
+    locator.evaluate((element) => element === document.activeElement);
+  const sheet = page.getByRole('dialog', {
+    name: 'Where this change comes from',
+  });
+  await sheet.getByText('Technical details').waitFor();
+  assert.equal(await focused(sheet.getByRole('heading').first()), true);
+  await assertNoHorizontalOverflow(page);
+  // The page behind the sheet cannot be reached until it closes.
+  assert.equal(await page.locator('.page').getAttribute('inert'), '');
+  await page.keyboard.press('Escape');
+  await sheet.waitFor({ state: 'detached' });
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('.headline .figure'),
   );
 });
 test('service and evidence failures are recoverable without stale evidence', async (t) => {
@@ -336,20 +329,12 @@ test('service and evidence failures are recoverable without stale evidence', asy
   await page.route('**/evidence/**', (route) =>
     route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }),
   );
-  await page
-    .getByRole('button', { name: /^Inspect / })
-    .first()
-    .click();
+  await page.locator('.headline .figure').click();
   await page
     .getByRole('status')
-    .filter({ hasText: 'Evidence unavailable' })
+    .filter({ hasText: 'The evidence is unavailable' })
     .waitFor();
-  assert.equal(
-    await page
-      .getByRole('heading', { name: 'Supporting values or document excerpt' })
-      .count(),
-    0,
-  );
+  assert.equal(await page.locator('#trail').getByText('Source').count(), 0);
 });
 
 test('malformed answers fail closed and document Markdown renders safely with its source available', async (t) => {
@@ -427,19 +412,12 @@ test('malformed answers fail closed and document Markdown renders safely with it
     await route.fulfill({ response, json: body });
   });
   await page.getByRole('button', { name: /^Inspect source excerpt/ }).click();
-  await page
-    .getByRole('heading', {
-      name: 'Supporting values or document excerpt',
-    })
-    .waitFor();
-  assert.match(
-    await page.locator('#evidence-detail').textContent(),
-    /<img src=x/,
-  );
-  assert.equal(await page.locator('#evidence-detail img').count(), 0);
+  await page.locator('#trail').getByText('Technical details').waitFor();
+  assert.match(await page.locator('#trail').textContent(), /<img src=x/);
+  assert.equal(await page.locator('#trail img').count(), 0);
   assert.equal(await page.evaluate(() => window.injected), undefined);
   await page
-    .locator('#evidence-detail')
+    .locator('#trail')
     .getByRole('button', { name: 'Copy source as Markdown' })
     .click();
   assert.equal(
@@ -460,19 +438,22 @@ test('synthetic chart and retained trail support scoped values and keyboard insp
     await page.locator('.waterfall-section svg .chart-connector').count(),
     5,
   );
-  const table = page.getByRole('table', { name: 'Plan MRR values (EUR)' });
-  assert.match(await table.textContent(), /€300/);
-  assert.doesNotMatch(await table.textContent(), /2,500/);
-  const inspect = page.getByRole('button', {
-    name: 'Inspect chart evidence',
-    exact: true,
-  });
-  await inspect.focus();
+  const plans = page.locator('.plan-section');
+  assert.match(await plans.textContent(), /growth€300/);
+  assert.doesNotMatch(await plans.textContent(), /2,500/);
+  await plans.locator('.figure').focus();
   await page.keyboard.press('Enter');
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
-  assert.match(await page.locator('#evidence-detail').textContent(), /by:plan/);
+  const plan = page.getByRole('dialog', { name: 'MRR on the growth plan' });
+  await plan.getByText(/MRR by plan, August 2026/).waitFor();
+  assert.equal(await plan.locator('mark').textContent(), '€300');
+  // Focus is back at once, so it is never taken from what comes next.
+  assert.equal(
+    await plan.getByRole('button', { name: 'Close' }).evaluate((button) => {
+      button.click();
+      return document.activeElement?.textContent;
+    }),
+    '€300',
+  );
   const summary = page.getByText('How this answer was generated');
   await summary.focus();
   await page.keyboard.press('Enter');
@@ -480,13 +461,10 @@ test('synthetic chart and retained trail support scoped values and keyboard insp
   assert.equal(await trail.getAttribute('open'), '');
   assert.equal(await trail.locator('ol li').count(), 5);
   assert.match(await trail.textContent(), /completed/);
-  await page
-    .getByRole('button', { name: /^Inspect trail / })
-    .first()
-    .click();
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
+  await openTrail(
+    page,
+    page.getByRole('button', { name: /^Inspect trail / }).first(),
+  );
   await assertNoHorizontalOverflow(page);
 });
 
@@ -501,9 +479,7 @@ test('synthetic incomplete and unavailable charts retain the executive answer', 
   });
   await complete(page);
   assert.match(
-    await page
-      .getByRole('table', { name: 'Plan MRR values (EUR)' })
-      .textContent(),
+    await page.locator('.plan-section').textContent(),
     /Unassigned€1/,
   );
   assert.match(
@@ -518,10 +494,7 @@ test('synthetic incomplete and unavailable charts retain the executive answer', 
     await route.fulfill({ response, json: body });
   });
   await complete(page);
-  assert.equal(
-    await page.getByRole('table', { name: 'Plan MRR values (EUR)' }).count(),
-    0,
-  );
+  assert.equal(await page.locator('.bar-list').count(), 0);
   assert.match(
     await page.getByRole('article').textContent(),
     /chart unavailable/,
@@ -550,11 +523,7 @@ test('minimal input and session history reopen scoped results and child evidence
     .click();
   assert.match(await page.locator('.scope').textContent(), /All customers/);
   assert.equal(await page.locator('.churn-rate-value').textContent(), '25%');
-  await page
-    .locator('[aria-labelledby=churn-heading] .citation-details summary')
-    .click();
-  await page.getByRole('button', { name: 'Inspect churn calculation' }).click();
-  await page.getByRole('heading', { name: 'Evidence detail' }).waitFor();
+  await openTrail(page, page.locator('.churn-rate-value button'));
   assert.equal(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
     0,
@@ -587,26 +556,16 @@ test('country follow-up action show compared values and protected evidence on mo
   const requestPromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
   );
-  await page
-    .getByRole('button', { name: 'Inspect country total', exact: true })
-    .click();
-  await requestPromise;
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
-  assert.match(
-    await page.locator('#evidence-detail').textContent(),
-    /country_change/,
+  const trail = await openTrail(
+    page,
+    table.getByRole('row').last().getByRole('button').last(),
   );
-  await page.getByText('Country sources', { exact: true }).click();
-  await page
-    .getByRole('button', { name: /^Inspect parent MRR total / })
-    .first()
-    .click();
-  await page
-    .locator('#evidence-detail')
-    .getByText(/"mrrEurCents"/)
-    .waitFor({ state: 'attached' });
+  await requestPromise;
+  assert.match(
+    await trail.locator('.sum').textContent(),
+    /August€2,500July−€4,200Change−€1,700/,
+  );
+  await trail.getByRole('button', { name: 'Close' }).click();
   assert.match(
     await page.getByRole('article').textContent(),
     /not churn or acquisition/,
@@ -652,20 +611,17 @@ test('synthetic country account drill-down shows cited contributions from its ow
   const evidencePromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
   );
-  await section
-    .getByRole('button', { name: /^Inspect contribution / })
-    .first()
-    .click();
+  const trail = await openTrail(
+    page,
+    table.getByRole('button', { name: '−€2,400', exact: true }),
+  );
   const evidence = await evidencePromise;
   assert.ok(
     evidence.url().includes(`/${created.record.investigationId}/evidence/`),
   );
-  await page
-    .getByRole('heading', { name: 'Supporting values or document excerpt' })
-    .waitFor();
   assert.match(
-    await page.locator('#evidence-detail').textContent(),
-    /customer_country_change/,
+    await trail.textContent(),
+    /Acme Industrial.*August€0July−€2,400Change−€2,400.*MRR by customer in DE, July 2026.*customer_country_change/s,
   );
   assert.equal(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
@@ -676,6 +632,7 @@ test('synthetic country account drill-down shows cited contributions from its ow
     path: '/tmp/executive-bi-customer-mobile.png',
     fullPage: true,
   });
+  await trail.getByRole('button', { name: 'Close' }).click();
   await page
     .getByRole('button', { name: 'Break down by country', exact: true })
     .click();
@@ -765,15 +722,16 @@ test('cross-source journey retains country scope and cites operational records o
     })
     .click();
   await page
-    .locator('#evidence-detail')
+    .locator('#trail')
     .getByText(/synthetic_ops_query/)
-    .waitFor();
+    .waitFor({ state: 'attached' });
+  await page.locator('#trail').getByRole('button', { name: 'Close' }).click();
   await section.getByText('Retained revenue evidence', { exact: true }).click();
   await section
     .getByRole('button', { name: /^Inspect parent evidence calculation_/ })
     .click();
   await page
-    .locator('#evidence-detail')
+    .locator('#trail')
     .getByText(/"largestLosses"/)
     .waitFor({ state: 'attached' });
   await page.screenshot({
@@ -863,4 +821,47 @@ test('sign-in and sign-out explain when the server refuses or cannot be reached'
     .getByRole('alert')
     .filter({ hasText: 'Too many sign-in attempts' })
     .waitFor();
+});
+
+test('a figure leads from the answer to its source records beside the page', async (t) => {
+  const page = await pageForTest(t, { width: 1440, height: 900 });
+  await complete(page);
+  // On a wide screen the headline's trail is already open, without taking focus.
+  const trail = page.getByRole('complementary');
+  await trail.getByText('Technical details').waitFor();
+  assert.match(
+    await trail.locator('.sum').textContent(),
+    /August€2,500July−€4,200Change−€1,700/,
+  );
+  assert.equal(
+    await trail.evaluate((element) => element.contains(document.activeElement)),
+    false,
+  );
+  const headline = page.locator('.headline .figure');
+  assert.equal(await headline.getAttribute('aria-expanded'), 'true');
+
+  // Another figure replaces it, with only that customer's records.
+  const losses = page.getByRole('table', {
+    name: 'Customers who left or paid less',
+  });
+  await openTrail(page, losses.getByRole('button', { name: '−€2,400' }));
+  await trail.getByRole('heading', { name: 'Acme Industrial' }).waitFor();
+  assert.equal(await headline.getAttribute('aria-expanded'), 'false');
+  assert.deepEqual(await trail.locator('mark').allTextContents(), [
+    '−€2,400',
+    '−€2,400',
+    '−€2,400',
+    '€2,400',
+  ]);
+  assert.match(
+    await trail.locator('.trail-steps').textContent(),
+    /sub_acme, cancelled 12 August 2026€0/,
+  );
+  assert.doesNotMatch(
+    await trail.locator('.trail-steps').textContent(),
+    /Berlin|Riviera|Nordic|London/,
+  );
+  await assertNoHorizontalOverflow(page);
+  await trail.getByRole('button', { name: 'Close' }).click();
+  assert.equal(await trail.count(), 0);
 });

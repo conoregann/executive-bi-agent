@@ -27,6 +27,12 @@ Metric evidence that lists customers gives each one's `customerId` and
 the one in use when the evidence was gathered. Evidence saved before names were kept
 has only IDs.
 
+The totals in a month comparison, and the ranked customer changes, also hold
+`records`: the subscription rows they were read from, with each one's month,
+customer, MRR, and cancellation date. A total's records add up to it. They follow
+the same customer scope as the figure. Evidence saved before records were kept has
+none.
+
 ## Evidence roles
 
 A completed MRR, churn, country, or customer record stores `evidenceRoles`: the

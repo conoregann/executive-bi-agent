@@ -35,7 +35,7 @@ The page reads like an audited ledger: state the answer, then let the reader tra
 - **Spacing.** 4, 8, 16, 24, 40, and 64 px. Separate sections with space and rows with rules. Do not put content in cards. Controls have 6 px corners and are at least 40 px high.
 - **Question.** Month and customers are controls inside a sentence at the top of the page.
 - **Order.** Answer, movement, customers, reasons, what is unknown, trend. Each heading states the finding. Offer the next question under the finding it extends.
-- **Figures.** A figure with evidence is a button with a dotted underline. Selecting it opens its trail: answer, calculation, query, source. The trail sits beside the answer from 1041 px and becomes a bottom sheet below that, closed by a button or Escape, which returns focus to the figure.
+- **Figures.** A figure with evidence is a button with a dotted underline. Selecting it opens its trail: answer, calculation, query, source. The trail sits beside the answer from 1280 px (1041 px once the request panel is gone in 4.6) and becomes a bottom sheet below that, closed by a button or Escape, which returns focus to the figure.
 - **Movement chart.** Bars extend from a shared zero line, losses left and gains right, each with its amount. Do not draw monthly totals on the same scale, because they hide the changes.
 - **Trend chart.** One line with its first, highest, and latest values labelled. Break it where a month has no complete data, and say so.
 - **Amounts.** Write `€1,670`, with a real minus sign for losses. Write months as words.

@@ -28,6 +28,23 @@ export type MrrRecord = Extract<
 >;
 export type MainAnswer = { record: MrrRecord; answer: InvestigationAnswer };
 
+/** The figure or citation whose trail is open. */
+export type TrailTarget = {
+  /** The investigation that stored the evidence. */
+  investigationId: string;
+  evidenceId: string;
+  title: string;
+  /** The sentence the figure belongs to. */
+  claim?: string;
+  /** The figure as written, highlighted at every step. */
+  value?: string;
+  /** The row a figure belongs to; without it, the figure is a total. */
+  focus?: {
+    field: 'customerId' | 'country' | 'dimensionValue';
+    value: string | null;
+  };
+};
+
 export type HistoryEntry = {
   main: RequestState<MainAnswer> & { answer: MainAnswer };
   churn: RequestState<ChurnFollowUpAnswer>;
@@ -35,6 +52,9 @@ export type HistoryEntry = {
   customers: RequestState<CustomerFollowUpAnswer>;
   context: RequestState<CrossSourceAnswer>;
 };
+
+/** Wide enough for the trail to sit beside the answer. */
+export const WIDE = '(min-width: 1280px)';
 
 export type Investigation = ReturnType<typeof useInvestigation>;
 
@@ -45,7 +65,8 @@ export function useInvestigation() {
   const country = useRequest<CountryFollowUpAnswer>();
   const customers = useRequest<CustomerFollowUpAnswer>();
   const context = useRequest<CrossSourceAnswer>();
-  const evidence = useRequest<InvestigationEvidence>();
+  const evidence = useRequest<readonly InvestigationEvidence[]>();
+  const [trail, setTrail] = useState<TrailTarget>();
   const [earlier, setEarlier] = useState<HistoryEntry[]>([]);
   const busy = [main, churn, country, customers, context].some(
     (request) => request.state.busy,
@@ -71,7 +92,7 @@ export function useInvestigation() {
     country.set();
     customers.set();
     context.set();
-    evidence.set();
+    closeTrail();
     return main.run('Running the five-step MRR investigation…', async () => {
       const result = await startInvestigation(month, customerIds);
       const { record } = result;
@@ -81,11 +102,9 @@ export function useInvestigation() {
           id,
           message: `Investigation blocked: ${result.error ?? 'Required evidence is unavailable.'} ${result.warnings.join(' ')}`,
         };
-      return {
-        id,
-        answer: { record, answer: await readAnswer(id) },
-        message: '',
-      };
+      const answer = await readAnswer(id);
+      showHeadlineTrail(record, answer);
+      return { id, answer: { record, answer }, message: '' };
     });
   }
 
@@ -181,32 +200,48 @@ export function useInvestigation() {
     );
   }
 
-  /** Reads one evidence item of the investigation that stored it. */
-  async function inspect(evidenceId: string, investigationId?: string) {
-    if (!investigationId) return;
-    await evidence.run('Loading protected evidence…', async () => {
+  /** Reads the evidence behind a figure, and what that was calculated from. */
+  async function openTrail(target: TrailTarget) {
+    setTrail(target);
+    await evidence.run('Loading the evidence…', async () => {
+      const read = (evidenceId: string) =>
+        readEvidence(target.investigationId, evidenceId);
       try {
+        const root = await read(target.evidenceId);
+        const inputs = root.content.inputEvidenceIds;
         return {
-          answer: await readEvidence(investigationId, evidenceId),
+          answer: [
+            root,
+            ...(Array.isArray(inputs)
+              ? await Promise.all((inputs as string[]).map(read))
+              : []),
+          ],
           message: '',
         };
       } catch {
         throw new Error(
-          'Evidence unavailable. Try opening the citation again.',
+          'The evidence is unavailable. Try selecting the figure again.',
         );
       }
     });
   }
 
-  /** Shows evidence an answer already returned, so nothing is requested. */
-  function showEvidence(item: InvestigationEvidence) {
-    evidence.set({ busy: false, message: '', answer: item });
+  function closeTrail() {
+    setTrail(undefined);
+    evidence.set();
+  }
+
+  /** Beside the answer, the trail of the headline is open from the start. */
+  function showHeadlineTrail(record: MrrRecord, answer: InvestigationAnswer) {
+    const target = headlineTarget(record, answer);
+    if (target && matchMedia(WIDE).matches) void openTrail(target);
   }
 
   /** Restores a finished investigation without running anything again. */
   function reopen(entry: HistoryEntry) {
     setEarlier(history);
-    evidence.set();
+    closeTrail();
+    showHeadlineTrail(entry.main.answer.record, entry.main.answer.answer);
     main.set({ ...entry.main, message: '' });
     churn.set({ ...entry.churn, message: '' });
     country.set({ ...entry.country, message: '' });
@@ -221,6 +256,7 @@ export function useInvestigation() {
     country: country.state,
     customers: customers.state,
     context: context.state,
+    trail,
     evidence: evidence.state,
     history,
     start,
@@ -228,8 +264,24 @@ export function useInvestigation() {
     compareCountries,
     showCustomers,
     findContext,
-    inspect,
-    showEvidence,
+    openTrail,
+    closeTrail,
     reopen,
+  };
+}
+
+/** The trail of the change stated in the headline, if there was a change. */
+export function headlineTarget(
+  record: MrrRecord,
+  { answer }: InvestigationAnswer,
+): (TrailTarget & { value: string }) | undefined {
+  const value = /€[\d,.]*\d/u.exec(answer.text)?.[0];
+  if (!value || !record.evidenceRoles) return undefined;
+  return {
+    investigationId: record.investigationId,
+    evidenceId: record.evidenceRoles.change,
+    title: 'Where this change comes from',
+    claim: answer.text,
+    value,
   };
 }

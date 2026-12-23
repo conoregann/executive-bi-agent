@@ -1,12 +1,31 @@
 import { formatEur } from '@executive-bi/schemas';
-import { EvidenceButton } from './evidence.tsx';
+import { Figure } from './figure.tsx';
 import type { Investigation } from './use-investigation.ts';
 
 export function Customers({ investigation }: { investigation: Investigation }) {
   const { busy, customers } = investigation;
   const { answer } = customers;
-  const inspect = (evidenceId: string) =>
-    void investigation.inspect(evidenceId, customers.id);
+  const figure = (
+    cents: number,
+    signed = false,
+    row?: { customerId: string; customerName?: string | undefined },
+  ) =>
+    answer && (
+      <Figure
+        investigation={investigation}
+        target={{
+          investigationId: answer.investigationId,
+          evidenceId: answer.sourceEvidenceIds[2]!,
+          title: row
+            ? (row.customerName ?? row.customerId)
+            : `MRR in ${answer.contributions.country ?? 'no country'}`,
+          value: formatEur(cents, { signed }),
+          ...(row
+            ? { focus: { field: 'customerId', value: row.customerId } }
+            : {}),
+        }}
+      />
+    );
   return (
     <section
       id="customer-drilldown"
@@ -41,7 +60,6 @@ export function Customers({ investigation }: { investigation: Investigation }) {
                   <th scope="col">Previous MRR</th>
                   <th scope="col">Current MRR</th>
                   <th scope="col">Contribution</th>
-                  <th scope="col">Evidence</th>
                 </tr>
               </thead>
               <tbody>
@@ -53,19 +71,9 @@ export function Customers({ investigation }: { investigation: Investigation }) {
                         <span className="meta-line"> {row.customerId}</span>
                       )}
                     </th>
-                    <td>{formatEur(row.previousMrrEurCents)}</td>
-                    <td>{formatEur(row.currentMrrEurCents)}</td>
-                    <td>
-                      {formatEur(row.mrrChangeEurCents, { signed: true })}
-                    </td>
-                    <td>
-                      <EvidenceButton
-                        onClick={() => inspect(answer.sourceEvidenceIds[2]!)}
-                      >
-                        Inspect contribution{' '}
-                        {row.customerName ?? row.customerId}
-                      </EvidenceButton>
-                    </td>
+                    <td>{figure(row.previousMrrEurCents, false, row)}</td>
+                    <td>{figure(row.currentMrrEurCents, false, row)}</td>
+                    <td>{figure(row.mrrChangeEurCents, true, row)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -76,37 +84,26 @@ export function Customers({ investigation }: { investigation: Investigation }) {
           )}
           <dl>
             <dt>Positive offsets</dt>
-            <dd>{formatEur(answer.contributions.positiveOffsetsEurCents)}</dd>
+            <dd>
+              {figure(answer.contributions.positiveOffsetsEurCents, true)}
+            </dd>
             <dt>Remaining net movement</dt>
             <dd>
-              {formatEur(answer.contributions.remainingNetMovementEurCents)}
+              {figure(answer.contributions.remainingNetMovementEurCents, true)}
             </dd>
             <dt>Country MRR: previous → current</dt>
             <dd>
-              {formatEur(answer.contributions.previousMrrEurCents)} →{' '}
-              {formatEur(answer.contributions.currentMrrEurCents)}
+              {figure(answer.contributions.previousMrrEurCents)} →{' '}
+              {figure(answer.contributions.currentMrrEurCents)}
             </dd>
             <dt>Country net movement</dt>
-            <dd>{formatEur(answer.contributions.mrrChangeEurCents)}</dd>
+            <dd>{figure(answer.contributions.mrrChangeEurCents, true)}</dd>
           </dl>
-          <EvidenceButton onClick={() => inspect(answer.sourceEvidenceIds[2]!)}>
-            Inspect offsets, remainder and country totals
-          </EvidenceButton>
           <ul>
             {answer.limitations.map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
-          <details className="supporting-details nested-details">
-            <summary>Customer sources</summary>
-            <div className="source-actions">
-              {answer.sourceEvidenceIds.map((id) => (
-                <EvidenceButton key={id} onClick={() => inspect(id)}>
-                  Inspect customer evidence {id}
-                </EvidenceButton>
-              ))}
-            </div>
-          </details>
         </>
       )}
     </section>

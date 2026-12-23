@@ -1,13 +1,15 @@
-import { formatEur } from '@executive-bi/schemas';
-import type { InvestigationAnswer } from '@executive-bi/schemas';
-import { EvidenceButton } from './evidence.tsx';
+import { formatEur, type InvestigationAnswer } from '@executive-bi/schemas';
+import { Figure } from './figure.tsx';
+import type { Investigation } from './use-investigation.ts';
 
 export function PlanChart({
   chart,
-  onInspect,
+  investigation,
+  investigationId,
 }: {
   chart: InvestigationAnswer['chart'];
-  onInspect: (evidenceId: string) => void;
+  investigation: Investigation;
+  investigationId: string;
 }) {
   return (
     <section
@@ -22,14 +24,26 @@ export function PlanChart({
               Incomplete breakdown · unassigned MRR shown below.
             </p>
           )}
-          <div aria-hidden="true" className="bar-list">
+          <ul className="bar-list">
             {chart.data.map((row) => (
-              <div key={row.dimensionValue}>
+              <li key={row.dimensionValue}>
                 <div className="flex justify-between gap-3">
                   <span>{row.dimensionValue}</span>
-                  <span>{formatEur(row.mrrEurCents)}</span>
+                  <Figure
+                    investigation={investigation}
+                    target={{
+                      investigationId,
+                      evidenceId: chart.sourceEvidenceId,
+                      title: `MRR on the ${row.dimensionValue} plan`,
+                      value: formatEur(row.mrrEurCents),
+                      focus: {
+                        field: 'dimensionValue',
+                        value: row.dimensionValue,
+                      },
+                    }}
+                  />
                 </div>
-                <div className="bar-track">
+                <div className="bar-track" aria-hidden="true">
                   <div
                     className="bar-fill"
                     style={{
@@ -37,41 +51,16 @@ export function PlanChart({
                     }}
                   />
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
-          <table className="sr-only">
-            <caption className="text-left font-semibold">
-              Plan MRR values (EUR)
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Plan</th>
-                <th scope="col">MRR</th>
-              </tr>
-            </thead>
-            <tbody>
-              {chart.data.map((row) => (
-                <tr key={row.dimensionValue}>
-                  <th scope="row">{row.dimensionValue}</th>
-                  <td>{formatEur(row.mrrEurCents)}</td>
-                </tr>
-              ))}
-              {!chart.reconciles && (
-                <tr>
-                  <th scope="row">Unassigned</th>
-                  <td>{formatEur(chart.unassignedMrrEurCents)}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+            {!chart.reconciles && (
+              <li className="flex justify-between gap-3">
+                <span>Unassigned</span>
+                <span>{formatEur(chart.unassignedMrrEurCents)}</span>
+              </li>
+            )}
+          </ul>
           {!chart.data.length && <p>No named plan MRR is available.</p>}
-          <EvidenceButton
-            className="text-button"
-            onClick={() => onInspect(chart.sourceEvidenceId)}
-          >
-            Inspect chart evidence
-          </EvidenceButton>
         </>
       ) : (
         <p>

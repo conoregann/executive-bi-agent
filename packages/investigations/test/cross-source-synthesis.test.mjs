@@ -30,6 +30,7 @@ async function run(hypotheses) {
         month,
         mrrEurCents: month === '2026-07-01' ? 240000 : 0,
         isActiveAtMonthEnd: month === '2026-07-01',
+        cancelledAt: null,
         plan: 'enterprise',
         country: 'DE',
         region: 'dach',

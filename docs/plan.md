@@ -141,7 +141,7 @@ Design one flagship screen, then derive the rest from it.
       one request-state hook, replacing the single file.
 - [x] **4.3 Lead with the answer.** Write “MRR fell €1,670 (1.1%) in August”, then
       the named customers behind it, then what remains unknown.
-- [ ] **4.4 Make evidence the signature.** Select any number to open its trail in
+- [x] **4.4 Make evidence the signature.** Select any number to open its trail in
       a side panel: claim, calculation, query, and source records.
 - [ ] **4.5 Make follow-ups a path.** Offer the next question beside the finding
       it extends, and show the investigation as a connected trail.

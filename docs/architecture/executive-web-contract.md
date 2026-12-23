@@ -24,7 +24,8 @@ recommended next step. Charts, context, and follow-ups come after.
 The reporting month, comparison, and customer scope are labeled above the headline.
 Amounts read `€1,670`; losses have a minus sign and changes in tables a plus or
 minus sign. Each customer's name is shown with its ID.
-Claims keep nearby “Sources” disclosures; chart values, operational records,
+Every figure with evidence is a button with a dotted underline that opens its
+[trail](#evidence-trail). Document excerpts keep a “Sources” disclosure; chart values, operational records,
 model execution details, source inventory, and the retained plan are expandable.
 Hypotheses and their uncertainty remain visible with coverage warnings.
 Copy controls sit on their own line below full-width document excerpts, copy
@@ -43,9 +44,7 @@ state; collapsed inputs are not focusable. On narrow screens the request comes
 first. Thin rules separate result sections.
 Fixture and source provenance remain in their records.
 It shows the resolved month, previous-month comparison, and customer scope.
-Claim citations use human-readable evidence descriptions and open the
-authenticated evidence route. Evidence shows source references, scope,
-freshness, integrity, and supporting content. Retrieved document excerpts use a
+Figures and citations open the authenticated evidence route. Retrieved document excerpts use a
 safe Markdown subset; raw HTML is never interpreted, and a copy control places
 the verbatim Markdown excerpt on the clipboard.
 
@@ -56,8 +55,21 @@ page session. Reopening restores the retained answer, completed follow-up result
 and their evidence without rerunning tools. A new submission
 replaces the active result and leaves completed investigations in that session
 history. History is not persisted to browser storage or available after reload.
-Only the latest evidence request may update the evidence panel. Reads use
+Only the latest evidence request may update the trail. Reads use
 `no-store`; the API also marks responses `no-store`.
+
+## Evidence trail
+
+Selecting a figure shows, in order: the sentence it belongs to, the stored values
+it was calculated from, the queries that read them, and the source records. The
+figure is highlighted at every step where it appears. The browser formats stored
+values and calculates none. Evidence without stored records names its source only.
+Evidence IDs, scope, and raw values are under “Technical details”.
+
+From 1280 px the trail sits beside the answer, and the headline's trail is open from
+the start. On narrower screens it opens as a sheet, and the page behind it cannot be
+reached until it closes. Focus moves to the trail when a figure is selected, and
+returns to the figure on Close or Escape.
 
 ## Charts and investigation trail
 

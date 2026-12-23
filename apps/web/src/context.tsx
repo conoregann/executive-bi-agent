@@ -26,10 +26,14 @@ const QUESTIONS = [
 ] as const;
 
 export function Context({ investigation }: { investigation: Investigation }) {
-  const { busy, context, findContext, showEvidence } = investigation;
+  const { busy, context, findContext } = investigation;
   const { answer } = context;
-  const inspect = (evidenceId: string) =>
-    void investigation.inspect(evidenceId, context.id);
+  const inspect = (evidenceId: string, title = 'Evidence') =>
+    void investigation.openTrail({
+      investigationId: answer!.record.investigationId,
+      evidenceId,
+      title,
+    });
   return (
     <section
       className="result-section cross-section"
@@ -106,7 +110,12 @@ export function Context({ investigation }: { investigation: Investigation }) {
               <OperationalRecords
                 key={item.evidenceId}
                 item={item}
-                onInspect={() => inspect(item.evidenceId)}
+                onInspect={() =>
+                  inspect(
+                    item.evidenceId,
+                    `${String(item.scope.source)} records`,
+                  )
+                }
               />
             ))}
           {answer.evidence
@@ -122,7 +131,9 @@ export function Context({ investigation }: { investigation: Investigation }) {
                     text={(item.content.excerpt as string | undefined) ?? ''}
                   />
                 </div>
-                <EvidenceButton onClick={() => inspect(item.evidenceId)}>
+                <EvidenceButton
+                  onClick={() => inspect(item.evidenceId, 'Document')}
+                >
                   Inspect document {item.sourceRef}
                 </EvidenceButton>
               </div>
@@ -140,7 +151,13 @@ export function Context({ investigation }: { investigation: Investigation }) {
                 {answer.parentEvidence.map((item) => (
                   <EvidenceButton
                     key={item.evidenceId}
-                    onClick={() => showEvidence(item)}
+                    onClick={() =>
+                      void investigation.openTrail({
+                        investigationId: answer.record.parentInvestigationId,
+                        evidenceId: item.evidenceId,
+                        title: 'Revenue evidence',
+                      })
+                    }
                   >
                     Inspect parent evidence {item.evidenceId}
                   </EvidenceButton>
