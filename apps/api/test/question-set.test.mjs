@@ -39,12 +39,11 @@ test('every known answer has the figures calculated from the source rows', async
   );
 });
 
-test('no question is read as a different one', () => {
+test('no question is read as a different one', async () => {
   // How many are understood is measured by `pnpm eval:questions`. Only the IDs
   // appear here, so a failure does not reveal a held-out question.
   assert.deepEqual(
-    questions
-      .map(readQuestion)
+    (await Promise.all(questions.map((item) => readQuestion(item))))
       .filter(({ misread }) => misread)
       .map(({ id }) => id),
     [],

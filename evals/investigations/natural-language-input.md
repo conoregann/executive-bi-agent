@@ -28,3 +28,10 @@ the synthetic company at `2026-09-27`, unless they name another date.
 - **NL-10:** Every question offered instead resolves when asked.
 - **NL-11:** On the page, a typed question fills the sentence with its month, customers,
   and follow-up. No investigation starts until the user selects Investigate.
+- **NL-12:** With a model that answers `reasons`, “Why did business with Acme Industrial
+  collapse in August 2026?” resolves to `cust_acme`, August 2026, and the reasons
+  follow-up, and names “business collapse” as unknown. The model sees `[customer]`, not
+  the name, and cannot set a month or a customer.
+- **NL-13:** A model reply that fails, is late, breaks the format, or does not cover the
+  whole question changes nothing. No model is asked about a question with an unknown
+  name, number, or excluding word, including a customer the user may not see.

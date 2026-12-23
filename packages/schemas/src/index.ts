@@ -429,6 +429,10 @@ const resolvedQuestionSchema = z
     customerIds: z.array(z.string().min(1)).max(50),
     /** Asked after the investigation completes. */
     followUp: questionFollowUpSchema.optional(),
+    /** `model` when it chose the topic. The rules read everything else. */
+    readBy: z.enum(['rules', 'model']),
+    /** Words the rules do not know, which the model's topic is meant to cover. */
+    unknownWords: z.string().min(1).max(1000).optional(),
   })
   .strict();
 export type ResolvedQuestion = z.infer<typeof resolvedQuestionSchema>;
@@ -445,6 +449,24 @@ export const resolveQuestionResponseSchema = z.discriminatedUnion('status', [
     .strict(),
 ]);
 export type QuestionResolution = z.infer<typeof resolveQuestionResponseSchema>;
+
+/** All a model may say about a question that the rules cannot read. */
+export const modelReadingSchema = z
+  .object({
+    topic: z.enum([
+      'change',
+      'churn',
+      'countries',
+      'reasons',
+      'support',
+      'pricing',
+      'none',
+    ]),
+    /** Whether that topic answers every part of the question. */
+    coversEverything: z.boolean(),
+  })
+  .strict();
+export type ModelReading = z.infer<typeof modelReadingSchema>;
 
 export const countryFollowUpRequestSchema = z
   .object({

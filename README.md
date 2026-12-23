@@ -97,7 +97,9 @@ BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add 
 <summary><strong>Connect a model</strong></summary>
 
 Add one provider to `.env`, then reload it and restart the API. Without a model,
-follow-ups use a fixed set of sources.
+follow-ups use a fixed set of sources, and questions are read by fixed rules alone.
+With one, questions the rules cannot read are sent to the provider, without the names
+of your customers. Google may use free-tier content to improve its products.
 
 | Provider | Variables                                                 |
 | -------- | --------------------------------------------------------- |

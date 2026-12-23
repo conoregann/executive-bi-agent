@@ -170,7 +170,8 @@ defines when a source counts as missing or stale.
 
 ## Model use
 
-Only cross-source investigations use a model. The [README](../../README.md)
+Only cross-source investigations use a model; it may also help
+[read a question](../discovery/question-contract.md#what-a-model-may-decide). The [README](../../README.md)
 shows how to connect one. Without one, `modelStatus` is `disabled` and every
 approved source is read.
 

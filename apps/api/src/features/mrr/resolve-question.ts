@@ -2,7 +2,9 @@ import {
   previousMonthOf,
   resolveQuestionResponseSchema,
   type InvestigationOptions,
+  type ModelReading,
   type QuestionFollowUp,
+  type QuestionResolution,
   type ResolvedQuestion,
 } from '@executive-bi/schemas';
 
@@ -70,15 +72,39 @@ const PLAIN_WORDS = new Set(
     when where which who whose why with would you`.split(/\s+/u),
 );
 
+/** Words that narrow, exclude, or state a figure. No model may set them aside. */
+const BINDING =
+  /[\d€$£%*;<>=]|\b(?:except|excluding|exclude|without|not|no|but|other|only|above|below|over|under|since|until|before|after|between|will|if|top|first|second)\b|n't\b/iu;
+
+type Reading = {
+  resolution: QuestionResolution;
+  /**
+   * The question for a model to read, without customer names. Only present when
+   * the rules met words that they do not know.
+   */
+  forModel?: string;
+};
+
+/** Reads a question with the fixed rules alone. */
+export function resolveQuestion(
+  input: string,
+  options: Options,
+  now = new Date(),
+) {
+  return readQuestion(input, options, now).resolution;
+}
+
 /**
  * Reads a question into a request. Every word must be understood: what cannot be
  * used is named, with questions that can be asked instead. Nothing runs here.
+ * A `suggested` topic replaces the words the rules do not know, and no others.
  */
-export function resolveQuestion(
+export function readQuestion(
   input: string,
   { customers, months }: Options,
   now = new Date(),
-) {
+  suggested?: Exclude<ModelReading['topic'], 'none'>,
+): Reading {
   const question = input.trim();
   let rest = question.replace(/[’‘]/gu, "'");
   /** Removes what a pattern matches, so that only unread words remain. */
@@ -93,6 +119,7 @@ export function resolveQuestion(
   const has = (pattern: RegExp) => take(pattern).length > 0;
 
   const named = takeCustomers(customers, take, question);
+  const masked = rest.replaceAll(' ~ ', '[customer]');
   const otherMetric = OTHER_METRICS.filter(([, pattern]) => has(pattern))[0];
 
   // Topics. Leaving comes first, because “customers churned” is not the rate.
@@ -126,12 +153,22 @@ export function resolveQuestion(
   ];
 
   const period = readPeriod(take, now);
-  const unread = rest
+  const unknown = rest
     .split(/[^\p{L}\p{N}_€$%&'.*/-]+/u)
     .map((word) => word.replace(/^[.'-]+|[.'-]+$/gu, ''))
     .filter(
       (word) => word && word !== 's' && !PLAIN_WORDS.has(word.toLowerCase()),
     );
+  // A capital inside a question is probably a name, which only the reader can
+  // confirm: setting it aside would answer for every customer instead.
+  const mayHoldName = unknown.some(
+    (word) => /^\p{Lu}/u.test(word) && !question.startsWith(word),
+  );
+  const forModel =
+    suggested || mayHoldName || BINDING.test(unknown.join(' '))
+      ? {}
+      : { forModel: masked };
+  const unread = suggested ? [] : unknown;
 
   const available = months.filter((item) => item.available);
   const latest = available.at(-1)?.month;
@@ -153,14 +190,15 @@ export function resolveQuestion(
     status: 'clarification_required' | 'unsupported',
     message: string,
     choices: readonly string[],
-  ) =>
-    resolveQuestionResponseSchema.parse({
+  ): Reading => ({
+    resolution: resolveQuestionResponseSchema.parse({
       status,
       message,
       choices: [...new Set(choices)]
         .filter((choice) => choice.length <= 1000)
         .slice(0, MAX_CHOICES),
-    });
+    }),
+  });
 
   if (otherMetric)
     return refuse(
@@ -180,17 +218,25 @@ export function resolveQuestion(
   } else if ((churn || leaving) && count) {
     topics.push(CHURN);
   }
+  if (suggested) {
+    const chosen = topicOf(suggested);
+    topics.splice(0, topics.length, ...(chosen ? [chosen] : []));
+  }
   const known =
+    suggested !== undefined ||
     topics.length > 0 ||
     [leaving, mrr, revenue, segment].includes(true) ||
     dimension !== undefined ||
     place.length > 0;
   if (!known)
-    return refuse(
-      'unsupported',
-      'This question names no available metric. You can ask about MRR or customer churn.',
-      [...ask(undefined), ...ask(CHURN)],
-    );
+    return {
+      ...refuse(
+        'unsupported',
+        'This question names no available metric. You can ask about MRR or customer churn.',
+        [...ask(undefined), ...ask(CHURN)],
+      ),
+      ...forModel,
+    };
   const [topic] = topics;
 
   if (unread.length > 0) {
@@ -216,13 +262,16 @@ export function resolveQuestion(
     const text = unread.join(' ');
     // Leaving someone out is the opposite of asking about them.
     const excludes = /\b(?:except|excluding|exclude|without|not|but|other)\b/iu;
-    return refuse(
-      'unsupported',
-      `This part of the question cannot be used: “${text.length > 80 ? `${text.slice(0, 80)}…` : text}”.`,
-      choices.length > 0
-        ? choices
-        : ask(topic, undefined, excludes.test(text) ? [] : named),
-    );
+    return {
+      ...refuse(
+        'unsupported',
+        `This part of the question cannot be used: “${text.length > 80 ? `${text.slice(0, 80)}…` : text}”.`,
+        choices.length > 0
+          ? choices
+          : ask(topic, undefined, excludes.test(text) ? [] : named),
+      ),
+      ...forModel,
+    };
   }
   if (place.length > 0)
     return refuse(
@@ -250,12 +299,21 @@ export function resolveQuestion(
     );
   const direction =
     /\b(?:rise|rose|risen|increased?|fall|fell|fallen|drop(?:ped)?|decreased?|changed?|grew)\b/iu;
-  if (churn && !mrr && topic === CHURN && (why || direction.test(question)))
-    return refuse(
-      'unsupported',
-      'Customer churn is available for a month, but not how or why it changed.',
-      [...ask(CHURN), ...ask(LOSSES)],
-    );
+  if (
+    !suggested &&
+    churn &&
+    !mrr &&
+    topic === CHURN &&
+    (why || direction.test(question))
+  )
+    return {
+      ...refuse(
+        'unsupported',
+        'Customer churn is available for a month, but not how or why it changed.',
+        [...ask(CHURN), ...ask(LOSSES)],
+      ),
+      ...forModel,
+    };
   if (revenue && !mrr && topic === undefined && !leaving)
     return refuse(
       'clarification_required',
@@ -314,17 +372,34 @@ export function resolveQuestion(
       `There is not enough data for ${monthLabel(period.month)}. ${latest ? `The latest month available is ${monthLabel(latest)}.` : 'No month is available.'}`,
       ask(topic, latest),
     );
-  return resolveQuestionResponseSchema.parse({
-    status: 'resolved',
-    question,
-    metric: 'mrr',
-    month: period.month,
-    comparison: 'previous_period',
-    responseMode: 'investigation',
-    customerIds: named.map(({ customerId }) => customerId),
-    ...(topic ? { followUp: topic } : {}),
-  } satisfies ResolvedQuestion);
+  return {
+    resolution: resolveQuestionResponseSchema.parse({
+      status: 'resolved',
+      question,
+      metric: 'mrr',
+      month: period.month,
+      comparison: 'previous_period',
+      responseMode: 'investigation',
+      customerIds: named.map(({ customerId }) => customerId),
+      ...(topic ? { followUp: topic } : {}),
+      readBy: suggested ? 'model' : 'rules',
+      ...(suggested && unknown.length > 0
+        ? { unknownWords: unknown.join(' ') }
+        : {}),
+    } satisfies ResolvedQuestion),
+  };
 }
+
+/** What each topic a model may choose stands for. It decides nothing else. */
+const topicOf = (topic: Exclude<ModelReading['topic'], 'none'>) =>
+  ({
+    change: undefined,
+    churn: CHURN,
+    countries: COUNTRY,
+    reasons: LOSSES,
+    support: USAGE,
+    pricing: PRICING,
+  })[topic];
 
 const isShortFor = (word: string, customerName: string) =>
   word.length > 2 &&

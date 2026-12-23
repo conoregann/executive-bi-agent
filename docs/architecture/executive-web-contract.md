@@ -11,7 +11,7 @@ _month_ for _customers_?”
 
 - **Reading.** The API [reads](../discovery/question-contract.md#new-questions) a typed
   question, and the sentence then shows the month, customers, and follow-up it was read
-  as. Nothing runs until the user selects Investigate, and each part can be changed first.
+  as. It says when a model chose the topic, and over which words. Nothing runs until the user selects Investigate, and each part can be changed first.
 - **Clarifying.** A question that is unclear or cannot be fully answered gets the
   reason and questions to ask instead. The sentence stays as it was.
 - **Follow-up.** One that the question asked for runs after the answer, as the first step

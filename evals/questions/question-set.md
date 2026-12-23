@@ -3,7 +3,16 @@
 Contract: [question resolution](../../docs/discovery/question-contract.md).
 
 `pnpm eval:questions` reads 152 synthetic questions, asked on 27 September 2026, and
-runs the investigations they should lead to. It uses no model and costs nothing.
+runs the investigations they should lead to. By itself it uses no model and costs
+nothing. To let a model read what the rules cannot, name one:
+
+```bash
+pnpm eval:questions --provider gemini --model gemini-3.5-flash-lite --free
+```
+
+[Measuring a live model](../../docs/results.md#measuring-a-live-model) explains the key
+and the limits. It makes at most one call for each question the rules cannot read, held
+out ones first. A set that the provider cuts short is reported as incomplete.
 
 | File                           | Contents                                                             |
 | ------------------------------ | -------------------------------------------------------------------- |
@@ -28,7 +37,7 @@ the asking user may see.
   into code or prompts, or give either file to a model as an example. The command
   prints totals for them and lists failures for the tuning questions only. Replace a
   held-out question that has been used, and say so in the results.
-- **Never misread.** `pnpm test` fails if any question is read as a different one.
+- **Never misread.** `pnpm test` fails if the rules read any question as a different one.
   Refusing a supported question is a gap; answering another question is an error.
 - **Figures come from the source rows**, added up without the application's own metric
   code. Sources and explanations follow the

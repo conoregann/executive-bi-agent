@@ -69,9 +69,11 @@ export function QuestionBar({
       return {
         answer: read,
         message:
-          read.status === 'resolved'
-            ? 'Read as the question below. Check it, then select Investigate.'
-            : read.message,
+          read.status !== 'resolved'
+            ? read.message
+            : read.readBy === 'model'
+              ? `An AI model matched your question to the one below${read.unknownWords ? `, because the app does not know “${read.unknownWords}”` : ''}. Check it, then select Investigate.`
+              : 'Read as the question below. Check it, then select Investigate.',
       };
     });
     if (!latest || read?.status !== 'resolved') return;

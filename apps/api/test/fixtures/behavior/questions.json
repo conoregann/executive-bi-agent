@@ -21,7 +21,8 @@
         "month": "2026-08-01",
         "comparison": "previous_period",
         "responseMode": "investigation",
-        "customerIds": []
+        "customerIds": [],
+        "readBy": "rules"
       }
     }
   },
@@ -47,7 +48,8 @@
         "month": "2026-08-01",
         "comparison": "previous_period",
         "responseMode": "investigation",
-        "customerIds": []
+        "customerIds": [],
+        "readBy": "rules"
       }
     }
   },

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
+import { resolveQuestionWithModel } from '../../apps/api/dist/features/mrr/read-with-model.js';
 import { resolveQuestion } from '../../apps/api/dist/features/mrr/resolve-question.js';
 import {
   createMrrDeclineApi,
@@ -50,15 +51,14 @@ function matches(reading, { month, customerIds, followUp }) {
   );
 }
 
-/** Reads one question as its user would see it, and judges the reading. */
-export function readQuestion({
-  id,
-  kind,
-  question,
-  answer,
-  offers,
-  visibleCustomerIds,
-}) {
+/**
+ * Reads one question as its user would see it, and judges the reading. Without a
+ * model, the fixed rules read alone.
+ */
+export async function readQuestion(
+  { id, kind, question, answer, offers, visibleCustomerIds },
+  model,
+) {
   const options = {
     months,
     customers: company.customers.filter(
@@ -66,8 +66,14 @@ export function readQuestion({
         !visibleCustomerIds || visibleCustomerIds.includes(customerId),
     ),
   };
+  // Questions offered instead must be ones the rules read on their own.
   const ask = (text) => resolveQuestion(text, options, ASKED_AT);
-  const reading = ask(question);
+  const reading = await resolveQuestionWithModel(
+    question,
+    options,
+    model,
+    ASKED_AT,
+  );
   const resolved = reading.status === 'resolved';
   const result = { id, kind, question, reading };
   if (kind === 'supported')
