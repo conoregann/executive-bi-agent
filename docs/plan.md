@@ -134,7 +134,7 @@ has a known correct answer, and the first answer meets the speed target in scope
 
 Design one flagship screen, then derive the rest from it.
 
-- [ ] **4.1 Agree the design.** Mock up the August investigation on desktop and
+- [x] **4.1 Agree the design.** Mock up the August investigation on desktop and
       mobile. Set type, color, spacing, and chart tokens, and revise
       [the web guide](../apps/web/CLAUDE.md) to match.
 - [ ] **4.2 Rebuild the web app in components** around one investigation view and
