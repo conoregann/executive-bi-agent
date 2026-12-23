@@ -23,6 +23,13 @@ const customerIds = z
     'Customer IDs must be unique.',
   );
 
+/** The questions about reasons that other sources can answer. */
+const crossSourceQuestionSchema = z.enum([
+  'Investigate revenue losses across sources',
+  'Did those accounts have support escalations or declining usage?',
+  'What evidence supports a pricing-related explanation?',
+]);
+
 export const mrrDeclineRequestSchema = z
   .object({
     investigationId: opaqueIdentifier,
@@ -397,24 +404,47 @@ export const resolveQuestionRequestSchema = z
   })
   .strict();
 
-export const resolveQuestionResponseSchema = z.discriminatedUnion('status', [
+/** A follow-up a question asks for, without the ID each one receives later. */
+const questionFollowUpSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('mrr_country_follow_up') }).strict(),
+  z.object({ kind: z.literal('customer_churn_follow_up') }).strict(),
   z
     .object({
-      status: z.literal('resolved'),
-      question: z.string().min(1).max(1000),
-      metric: z.literal('mrr'),
-      month: calendarMonth,
-      comparison: z.literal('previous_period'),
-      responseMode: z.literal('investigation'),
+      kind: z.literal('mrr_cross_source'),
+      question: crossSourceQuestionSchema,
     })
     .strict(),
+]);
+export type QuestionFollowUp = z.infer<typeof questionFollowUpSchema>;
+
+const resolvedQuestionSchema = z
+  .object({
+    status: z.literal('resolved'),
+    question: z.string().min(1).max(1000),
+    metric: z.literal('mrr'),
+    month: calendarMonth,
+    comparison: z.literal('previous_period'),
+    responseMode: z.literal('investigation'),
+    /** The customers named. Empty means every customer the user may see. */
+    customerIds: z.array(z.string().min(1)).max(50),
+    /** Asked after the investigation completes. */
+    followUp: questionFollowUpSchema.optional(),
+  })
+  .strict();
+export type ResolvedQuestion = z.infer<typeof resolvedQuestionSchema>;
+
+export const resolveQuestionResponseSchema = z.discriminatedUnion('status', [
+  resolvedQuestionSchema,
   z
     .object({
       status: z.enum(['clarification_required', 'unsupported']),
       message: z.string().min(1),
+      /** Questions that can be asked instead. Each one resolves. */
+      choices: z.array(z.string().min(1).max(1000)).max(5),
     })
     .strict(),
 ]);
+export type QuestionResolution = z.infer<typeof resolveQuestionResponseSchema>;
 
 export const countryFollowUpRequestSchema = z
   .object({
@@ -840,11 +870,7 @@ export const crossSourceRequestSchema = z
   .object({
     kind: z.literal('mrr_cross_source'),
     investigationId: opaqueIdentifier,
-    question: z.enum([
-      'Investigate revenue losses across sources',
-      'Did those accounts have support escalations or declining usage?',
-      'What evidence supports a pricing-related explanation?',
-    ]),
+    question: crossSourceQuestionSchema,
   })
   .strict();
 export const modelPlanSchema = z

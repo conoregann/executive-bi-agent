@@ -1,8 +1,8 @@
 # Semantic-foundation investigation evaluations
 
 These cases are fixture-backed acceptance criteria for the first implementation. MRR and retained-scope behavior have executable tests. Natural-language
-clarification and conversion diagnosis remain planned acceptance criteria, not
-implemented capabilities.
+clarification is covered by its [own cases](natural-language-input.md). Conversion
+diagnosis remains a planned acceptance criterion, not an implemented capability.
 
 ## Case: MRR decline investigation
 

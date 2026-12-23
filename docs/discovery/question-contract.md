@@ -9,32 +9,56 @@ wording is ambiguous, ask instead of guessing.
 
 ### New questions
 
-The current resolver supports a bounded English MRR-decline grammar:
-“Why did MRR fall in August 2026?”, ISO months such as `2026-08`, and
-“Why did MRR drop last month?”. `monthly recurring revenue` is an alias;
-fall, drop, decline, decrease and their supported past forms are accepted.
-Matching is case-insensitive. It does not use an LLM, calculate metrics, run SQL,
-or execute investigation tools.
+`POST /v1/investigations/resolve-question` reads an English question of 1–1000
+characters, sent as `{ "question": "..." }`. Nothing runs and nothing is stored; an
+investigation needs a separate request. Reading uses fixed rules, not a language
+model, so the same question on the same data and date always reads the same way, and
+no question text leaves the API or enters its logs.
 
-`POST /v1/investigations/resolve-question` accepts only `{ "question": "..." }`
-with 1–1000 trimmed characters and the existing 16 KiB JSON limit. It returns
-`200` with a typed `resolved`, `clarification_required`, or `unsupported` result;
-malformed requests return `400`. A resolved result includes original trimmed
-wording, `metric: mrr`, a first-of-month `month`, `comparison: previous_period`,
-and `responseMode: investigation`. No record is created.
+**Every word must be understood.** A word the reader cannot use is named in the reply,
+never dropped. Replies have one of three statuses:
 
-Named months require an explicit year. “Last month” uses the server request-time
-UTC calendar, including year rollover. No active-investigation year is inferred.
-The resolver does not check data availability; the existing investigation returns
-a retained blocked outcome when comparison evidence is missing.
+| Status                   | Meaning                                         | Contents                                              |
+| ------------------------ | ----------------------------------------------- | ----------------------------------------------------- |
+| `resolved`               | The whole question fits one investigation       | Month, named customers, and at most one follow-up     |
+| `clarification_required` | It has more than one meaning, or lacks a detail | What to clarify, and up to five questions that say it |
+| `unsupported`            | Part of it cannot be answered                   | Which part, and up to five questions that can be      |
 
-All unmatched wording is rejected without silently dropping constraints. Other
-metrics, dimensions, country/plan/customer filters in prose, custom comparisons,
-quarters, and general conversational follow-ups remain unsupported. Customer scope stays
-in the separate explicit form field. The web interface uses the structured
-month/customer form directly and does not expose the optional resolver helper.
-The resolver remains available to API clients. Question text is not persisted
-as investigation evidence or used as authorization.
+Every question offered resolves when sent back. A malformed request returns `400`,
+and a user without any customers gets `403`.
+
+#### What is understood
+
+| Part      | Supported                                                                                                                                                                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Metric    | MRR, also as “recurring revenue”, and customer churn                                                                                                                     |
+| Month     | “August 2026”, “Aug 2026”, `2026-08`, `08/2026`, “this month”, and “last month” in UTC. The month before may be named as the comparison                                  |
+| Customers | Full names and IDs among those the user may see. None means all of them                                                                                                  |
+| Follow-up | The share of customers who left, the countries behind the change, or [reasons](../architecture/investigation-contract.md#cross-source): any, support and usage, or price |
+
+#### What is asked
+
+- **Year.** A month without a year is never guessed. The years with data are offered.
+- **Month.** A missing or invalid month, or one without
+  [enough data](../architecture/investigation-contract.md#routes), is asked for.
+- **Segment.** “Which segment” names no dimension, so the available breakdowns are offered.
+- **Customer.** A shortened name is never matched silently, even when only one fits.
+- **Revenue.** Total revenue is not available, so MRR is offered.
+- **Two topics.** One question covers one follow-up.
+
+#### What is refused
+
+- Metrics that are not calculated, such as ARR or retention. MRR and churn are offered.
+- Why or how churn changed. Its rate, and the reasons customers left, are offered.
+- One country, or a breakdown by plan, region, industry, or company size. The country
+  comparison is offered.
+- Quarters, years, and comparisons with any other month.
+- Anything else, including instructions and SQL.
+
+A customer the user may not see gets the same reply as one that does not exist.
+
+The [web interface](../architecture/executive-web-contract.md#scope) shows what was read
+before anything runs.
 
 ### Follow-ups
 

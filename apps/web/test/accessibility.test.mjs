@@ -71,6 +71,17 @@ for (const width of [1440, 390, 320])
     await page.getByRole('button', { name: /^Customers: / }).click();
     await audit(page, 'customer picker');
     await page.keyboard.press('Escape');
+    const box = page.getByLabel('Your question');
+    await box.fill('Which segment drove the MRR decline in August?');
+    await box.press('Enter');
+    const choice = page.getByRole('button', { name: 'Which countries did' });
+    await choice.waitFor();
+    await audit(page, 'question to clarify');
+    await choice.click();
+    const then = page.getByRole('checkbox', { name: /^Then: / });
+    await then.waitFor();
+    await audit(page, 'question as read');
+    await then.click();
     await openAnswer(page);
     await audit(page, 'answer');
     await page.locator('.headline .figure').click();
@@ -103,7 +114,7 @@ test('every control is reached by keyboard, in view, with a visible focus ring',
     await askEverything(page);
     await page.evaluate(() => {
       window.reached = new Set();
-      document.querySelector('.question-bar select').focus();
+      document.querySelector('.question-bar input').focus();
       window.reached.add(document.activeElement);
     });
     for (let stop = 0; stop < 200; stop += 1) {

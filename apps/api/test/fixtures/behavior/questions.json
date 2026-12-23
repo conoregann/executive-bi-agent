@@ -20,7 +20,8 @@
         "metric": "mrr",
         "month": "2026-08-01",
         "comparison": "previous_period",
-        "responseMode": "investigation"
+        "responseMode": "investigation",
+        "customerIds": []
       }
     }
   },
@@ -45,7 +46,8 @@
         "metric": "mrr",
         "month": "2026-08-01",
         "comparison": "previous_period",
-        "responseMode": "investigation"
+        "responseMode": "investigation",
+        "customerIds": []
       }
     }
   },
@@ -66,7 +68,10 @@
       "cacheControl": "no-store",
       "body": {
         "status": "clarification_required",
-        "message": "Which year do you mean for august? Include it in your question."
+        "message": "Which year do you mean for August?",
+        "choices": [
+          "Why did MRR change in August 2026?"
+        ]
       }
     }
   },
@@ -87,7 +92,11 @@
       "cacheControl": "no-store",
       "body": {
         "status": "unsupported",
-        "message": "This version supports MRR-decline questions only. Try “Why did MRR fall in August 2026?” Select customer scope separately; other metrics, filters, comparisons and follow-ups are not supported."
+        "message": "Customer churn is available for a month, but not how or why it changed.",
+        "choices": [
+          "What was customer churn in August 2026?",
+          "Why did customers leave or pay less in August 2026?"
+        ]
       }
     }
   },

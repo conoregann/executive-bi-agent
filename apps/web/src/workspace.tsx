@@ -55,7 +55,7 @@ export function Workspace({
       <div className="page" inert={covered}>
         {!main.answer && !busy && !main.message && (
           <section className="empty-state" aria-label="Getting started">
-            <h2>Choose a month to see what changed.</h2>
+            <h2>Ask a question, or choose a month.</h2>
             <p>The answer, and everything behind it, will appear here.</p>
           </section>
         )}

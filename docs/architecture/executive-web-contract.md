@@ -6,8 +6,16 @@
 trusted values and calculates no metrics. Routes are explicit API paths; there is no
 filesystem URL routing.
 
-The request is a sentence at the top of the page: “Why did MRR change in _month_ for
-_customers_?”
+A question can be typed, or built from the sentence below it: “Why did MRR change in
+_month_ for _customers_?”
+
+- **Reading.** The API [reads](../discovery/question-contract.md#new-questions) a typed
+  question, and the sentence then shows the month, customers, and follow-up it was read
+  as. Nothing runs until the user selects Investigate, and each part can be changed first.
+- **Clarifying.** A question that is unclear or cannot be fully answered gets the
+  reason and questions to ask instead. The sentence stays as it was.
+- **Follow-up.** One that the question asked for runs after the answer, as the first step
+  of the path. Reasons are skipped when no customer lost MRR.
 
 - **Months.** The latest month that can be investigated is chosen first. A month
   without complete data, or without a complete month before it, is listed but cannot

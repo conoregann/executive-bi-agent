@@ -33,7 +33,7 @@ The page reads like an audited ledger: state the answer, then let the reader tra
 
 - **Type.** Instrument Sans throughout. Sizes are 14, 16, and 20 px, plus one headline of 32–52 px. Use tabular figures wherever amounts line up. Use sentence case, never all capitals.
 - **Spacing.** 4, 8, 16, 24, 40, and 64 px. Separate sections with space and rows with rules. Do not put content in cards. Controls have 6 px corners and are at least 40 px high.
-- **Question.** Month and customers are controls inside a sentence at the top of the page.
+- **Question.** A typed question is read into a sentence whose month and customers are controls. The sentence is what runs, so it always shows the exact request.
 - **Order.** Answer, movement, customers, reasons, what is unknown, trend. Each heading states the finding. Offer the next question under the finding it extends.
 - **Figures.** A figure with evidence is a button with a dotted underline. Selecting it opens its trail: answer, calculation, query, source. The trail sits beside the answer from 1041 px and becomes a bottom sheet below that, closed by a button or Escape, which returns focus to the figure.
 - **Movement chart.** Bars extend from a shared zero line, losses left and gains right, each with its amount. Do not draw monthly totals on the same scale, because they hide the changes.

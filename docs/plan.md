@@ -4,7 +4,7 @@ This plan takes the project from a working prototype to the version 1 defined in
 [scope](scope.md). Work through the phases in order. Each numbered item is
 roughly one reviewable pull request.
 
-**Current phase: 3.** Update this line and the checkboxes as work merges.
+**Current phase: 5.** Update this line and the checkboxes as work merges.
 
 ## Milestones
 
@@ -157,7 +157,7 @@ desktop and 390 px.
 
 ## Phase 5: Let the agent earn its name
 
-- [ ] **5.1 Accept questions.** Turn a question into a typed request and show the
+- [x] **5.1 Accept questions.** Turn a question into a typed request and show the
       interpretation before the answer. Ask when it is ambiguous, including a
       “which segment” question that names no dimension. Offer the supported
       metrics for an unknown term, and say which part of a request cannot be

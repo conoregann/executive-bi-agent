@@ -1078,6 +1078,49 @@ select.pick {
   background: none;
   padding: 0 8px;
 }
+.question-bar .ask {
+  flex: 1 1 480px;
+  flex-wrap: nowrap;
+}
+.ask input {
+  max-width: 640px;
+  height: 40px;
+  border-radius: 6px;
+  font: inherit;
+}
+.ask button {
+  min-height: 40px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: white;
+  padding: 0 16px;
+  font: inherit;
+  font-weight: 600;
+}
+.question-bar > .reading,
+.question-bar > .next-questions,
+.question-bar > .ask ~ form {
+  flex-basis: 100%;
+  margin: 0;
+}
+.reading:empty {
+  display: none;
+}
+.reading p {
+  margin: 0;
+  line-height: 1.5;
+}
+.then {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+.then input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
 .question-bar > .inline-status {
   flex-basis: 100%;
   margin: 0;

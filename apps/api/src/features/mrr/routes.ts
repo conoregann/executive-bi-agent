@@ -14,6 +14,7 @@ import {
   investigationResponseSchema,
   mrrDeclineRequestSchema,
   storedInvestigationRecordSchema,
+  type InvestigationOptions,
 } from '@executive-bi/schemas';
 import { resolveQuestion } from './resolve-question.js';
 import { resolveQuestionRequestSchema } from '@executive-bi/schemas';
@@ -84,8 +85,10 @@ export class MrrDeclineApi {
       );
       return new Response(null, { status: 204 });
     }
-    if (pathname === OPTIONS_PATH && request.method === 'GET')
-      return this.options(user);
+    if (pathname === OPTIONS_PATH && request.method === 'GET') {
+      const options = await this.options(user);
+      return options ? Response.json(options) : forbidden();
+    }
     if (pathname === QUESTION_PATH && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
@@ -93,7 +96,9 @@ export class MrrDeclineApi {
       if (!body.ok) return invalidResponse(body.error);
       const parsed = resolveQuestionRequestSchema.safeParse(body.value);
       if (!parsed.success) return invalidResponse(parsed.error.message);
-      return Response.json(resolveQuestion(parsed.data.question));
+      const options = await this.options(user);
+      if (!options) return forbidden();
+      return Response.json(resolveQuestion(parsed.data.question, options));
     }
     if (pathname === INVESTIGATIONS_PATH && request.method === 'GET')
       return this.history(user);
@@ -151,9 +156,11 @@ export class MrrDeclineApi {
   }
 
   /** The customers this user may see, and the months that can be compared. */
-  private async options(user: UserAccess): Promise<Response> {
+  private async options(
+    user: UserAccess,
+  ): Promise<InvestigationOptions | undefined> {
     const scope = resolveScope(user);
-    if (!scope) return forbidden();
+    if (!scope) return undefined;
     const [customers, months] = await Promise.all([
       this.source.customers(scope.length ? scope : undefined),
       this.source.months(),
@@ -163,17 +170,14 @@ export class MrrDeclineApi {
         status === 'complete' ? [month] : [],
       ),
     );
-    return Response.json(
-      investigationOptionsSchema.parse({
-        status: 'ok',
-        customers,
-        months: months.map(({ month }) => ({
-          month,
-          available:
-            complete.has(month) && complete.has(previousMonthOf(month)),
-        })),
-      }),
-    );
+    return investigationOptionsSchema.parse({
+      status: 'ok',
+      customers,
+      months: months.map(({ month }) => ({
+        month,
+        available: complete.has(month) && complete.has(previousMonthOf(month)),
+      })),
+    });
   }
 
   private async login(request: Request): Promise<Response> {
