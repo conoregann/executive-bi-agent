@@ -164,7 +164,7 @@ desktop and 390 px.
       answered.
 - [x] **5.2 Fail safely.** When a model plan fails, use the fixed source
       selection and say so.
-- [ ] **5.3 Show the boundary.** Display what the model proposed, what the
+- [x] **5.3 Show the boundary.** Display what the model proposed, what the
       application accepted, and why it rejected the rest.
 - [ ] **5.4 Build the evaluation set.** Write at least 100 questions with their
       expected interpretation, answer, and sources. Include ambiguous,

@@ -8,15 +8,19 @@ before(async () => {
   app = await startApp();
 });
 after(() => app?.close());
-async function pageForTest(t, viewport = { width: 1200, height: 900 }) {
-  const context = await app.browser.newContext({
+async function pageForTest(
+  t,
+  viewport = { width: 1200, height: 900 },
+  { browser, url } = app,
+) {
+  const context = await browser.newContext({
     viewport,
     reducedMotion: 'reduce',
   });
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
-  await page.goto(app.url);
+  await page.goto(url);
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -759,12 +763,14 @@ test('a failed model plan is explained beside the sources read instead', async (
   const section = page.locator('[aria-labelledby=step-context]');
   await section.getByText('Tentative hypotheses').waitFor();
   assert.equal(await notice.count(), 0);
+  assert.equal(await page.locator('.model-review').count(), 0);
   await page.route('**/answer', async (route) => {
     const response = await route.fetch();
     const body = await response.json();
     if (body.answer?.record?.kind === 'mrr_cross_source') {
       body.answer.record.plan.planner = 'unavailable';
       body.answer.record.modelStatus = 'unavailable';
+      body.answer.record.modelReview = { plan: { rejection: 'no_reply' } };
     }
     await route.fulfill({ response, json: body });
   });
@@ -773,7 +779,50 @@ test('a failed model plan is explained beside the sources read instead', async (
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await notice.waitFor();
-  assert.equal(await section.getByText('CRM records').count(), 1);
+  await section.getByText('The model gave no usable reply in time.').waitFor();
+  await section.getByText('The model was not asked for reasons').waitFor();
+  assert.equal(
+    await section.locator('summary', { hasText: 'CRM records' }).count(),
+    1,
+  );
+});
+
+test('model proposals are shown with the decision on each', async (t) => {
+  const cites = (kind, ...ids) => ({
+    kind,
+    supportingEvidenceIds: ids,
+    contradictoryEvidenceIds: [],
+  });
+  const replies = {
+    plan: { tools: ['crm', 'support'] },
+    synthesis: {
+      hypotheses: [
+        cites('support', 'ops_support'),
+        cites('usage', 'ops_support'),
+        cites('pricing', 'invented_1'),
+      ],
+    },
+  };
+  const modelApp = await startApp(
+    {},
+    { complete: async (phase) => replies[phase] },
+  );
+  t.after(() => modelApp.close());
+  const page = await pageForTest(t, { width: 390, height: 844 }, modelApp);
+  await complete(page);
+  await page.getByRole('button', { name: REASONS }).click();
+  const review = page.locator('.model-review');
+  await review.waitFor();
+  assert.deepEqual(await review.locator('tbody tr').allInnerTexts(), [
+    'Read CRM and support records\tAccepted',
+    'Support problems played a part\nBased on support records\n\tAccepted as possible, not proven',
+    'Falling usage played a part\nBased on support records\n\tRejected\nNo matching record supports it.',
+    'Pricing played a part\nBased on invented_1\n\tRejected\nIt cited evidence that this investigation does not have.',
+  ]);
+  await assertNoHorizontalOverflow(page);
+  await review.screenshot({
+    path: '/tmp/executive-bi-model-review-mobile.png',
+  });
 });
 
 test('sign-out clears retained answers and requires another sign-in', async (t) => {

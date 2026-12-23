@@ -125,6 +125,11 @@
           "question": "Investigate revenue losses across sources",
           "hypotheses": [],
           "modelStatus": "unavailable",
+          "modelReview": {
+            "plan": {
+              "rejection": "malformed"
+            }
+          },
           "elapsedMs": 0
         },
         "warnings": [
@@ -186,6 +191,11 @@
             "question": "Investigate revenue losses across sources",
             "hypotheses": [],
             "modelStatus": "unavailable",
+            "modelReview": {
+              "plan": {
+                "rejection": "malformed"
+              }
+            },
             "elapsedMs": 0
           },
           "evidence": [

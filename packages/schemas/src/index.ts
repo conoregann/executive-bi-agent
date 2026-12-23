@@ -880,21 +880,53 @@ export const modelPlanSchema = z
     (plan) => new Set(plan.tools).size === plan.tools.length,
     'Tools must be unique.',
   );
-export const modelSynthesisSchema = z
+const hypothesisSchema = z
   .object({
-    hypotheses: z
-      .array(
-        z
-          .object({
-            kind: z.enum(['pricing', 'support', 'usage']),
-            supportingEvidenceIds: z.array(opaqueIdentifier).min(1).max(10),
-            contradictoryEvidenceIds: z.array(opaqueIdentifier).max(10),
-          })
-          .strict(),
-      )
-      .max(3),
+    kind: z.enum(['pricing', 'support', 'usage']),
+    supportingEvidenceIds: z.array(opaqueIdentifier).min(1).max(10),
+    contradictoryEvidenceIds: z.array(opaqueIdentifier).max(10),
   })
   .strict();
+export const modelSynthesisSchema = z
+  .object({ hypotheses: z.array(hypothesisSchema).max(3) })
+  .strict();
+
+/** `malformed` replies are never stored, because they can say anything. */
+const replyRejection = z.enum(['no_reply', 'malformed']);
+/** What the model proposed, and why the application refused any of it. */
+export const modelReviewSchema = z
+  .object({
+    plan: z
+      .object({
+        proposed: modelPlanSchema.innerType().shape.tools.optional(),
+        rejection: z
+          .enum([...replyRejection.options, 'not_approved'])
+          .optional(),
+      })
+      .strict(),
+    /** Absent when the plan failed, because the model was not asked again. */
+    synthesis: z
+      .object({
+        rejection: replyRejection.optional(),
+        hypotheses: z
+          .array(
+            hypothesisSchema.extend({
+              rejection: z
+                .enum([
+                  'evidence_unavailable',
+                  'evidence_unreliable',
+                  'facts_do_not_match',
+                ])
+                .optional(),
+            }),
+          )
+          .max(3),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+export type ModelReview = z.infer<typeof modelReviewSchema>;
 export const crossSourcePlanSchema = z
   .object({
     investigationId: opaqueIdentifier,
@@ -920,6 +952,8 @@ export const crossSourceRecordSchema = z
     question: crossSourceRequestSchema.shape.question,
     hypotheses: modelSynthesisSchema.shape.hypotheses,
     modelStatus: z.enum(['disabled', 'completed', 'unavailable']),
+    /** Absent without a model, and from records saved before it was kept. */
+    modelReview: modelReviewSchema.optional(),
     elapsedMs: z.number().nonnegative(),
   })
   .strict();

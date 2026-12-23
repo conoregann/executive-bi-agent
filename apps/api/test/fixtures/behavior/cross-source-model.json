@@ -144,6 +144,44 @@
             }
           ],
           "modelStatus": "completed",
+          "modelReview": {
+            "plan": {
+              "proposed": [
+                "crm",
+                "support",
+                "usage"
+              ]
+            },
+            "synthesis": {
+              "hypotheses": [
+                {
+                  "kind": "pricing",
+                  "supportingEvidenceIds": [
+                    "ops_crm",
+                    "cross_doc_0"
+                  ],
+                  "contradictoryEvidenceIds": [
+                    "ops_crm"
+                  ]
+                },
+                {
+                  "kind": "support",
+                  "supportingEvidenceIds": [
+                    "ops_support"
+                  ],
+                  "contradictoryEvidenceIds": []
+                },
+                {
+                  "kind": "usage",
+                  "supportingEvidenceIds": [
+                    "ops_usage"
+                  ],
+                  "contradictoryEvidenceIds": [],
+                  "rejection": "evidence_unreliable"
+                }
+              ]
+            }
+          },
           "elapsedMs": 0
         },
         "warnings": [
@@ -225,6 +263,44 @@
               }
             ],
             "modelStatus": "completed",
+            "modelReview": {
+              "plan": {
+                "proposed": [
+                  "crm",
+                  "support",
+                  "usage"
+                ]
+              },
+              "synthesis": {
+                "hypotheses": [
+                  {
+                    "kind": "pricing",
+                    "supportingEvidenceIds": [
+                      "ops_crm",
+                      "cross_doc_0"
+                    ],
+                    "contradictoryEvidenceIds": [
+                      "ops_crm"
+                    ]
+                  },
+                  {
+                    "kind": "support",
+                    "supportingEvidenceIds": [
+                      "ops_support"
+                    ],
+                    "contradictoryEvidenceIds": []
+                  },
+                  {
+                    "kind": "usage",
+                    "supportingEvidenceIds": [
+                      "ops_usage"
+                    ],
+                    "contradictoryEvidenceIds": [],
+                    "rejection": "evidence_unreliable"
+                  }
+                ]
+              }
+            },
             "elapsedMs": 0
           },
           "evidence": [

@@ -186,6 +186,10 @@ approved source is read.
   or incomplete evidence, or that no matching record supports. A warning names
   each one. `modelStatus` is `completed` if any survive or none were proposed,
   and `unavailable` if all fail.
+- **Review.** `modelReview` stores the sources and hypotheses proposed, and a reason
+  for each refusal. The page shows them all. A malformed reply is recorded as refused,
+  but its content is not kept, because it could say anything. An answer whose review
+  and hypotheses disagree is not shown. Without a model there is no review.
 - **Limits.** Planning, sources, and synthesis share a 30-second deadline and at
   most four source reads. Planning may use half of that time. If synthesis fails, the observed evidence is kept.
 
