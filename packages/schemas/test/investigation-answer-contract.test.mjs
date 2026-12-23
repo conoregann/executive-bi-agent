@@ -13,10 +13,26 @@ function answer() {
     },
     answer: {
       classification: 'calculated_delta',
-      text: 'MRR fell EUR 100.00.',
+      text: 'MRR fell €100.',
       evidenceIds: ['change'],
     },
-    drivers: [],
+    summary: {
+      classification: 'observed_fact',
+      text: 'It went from €200 to €100.',
+      evidenceIds: ['customers'],
+    },
+    drivers: [
+      {
+        classification: 'observed_fact',
+        text: 'Synthetic customer left: −€100.',
+        evidenceIds: ['customers'],
+        customerId: 'cust_synthetic',
+        movement: 'churn',
+        previousMrrEurCents: 10000,
+        mrrChangeEurCents: -10000,
+      },
+    ],
+    unknowns: [],
     context: [],
     limitations: [],
     evidence: [
@@ -24,6 +40,12 @@ function answer() {
         evidenceId: 'change',
         sourceRef: 'mrr_calculation',
         type: 'calculation',
+        freshness: '2026-09-01T00:00:00Z',
+      },
+      {
+        evidenceId: 'customers',
+        sourceRef: 'mrr_movement:2026-08-01:customers',
+        type: 'metric_query',
         freshness: '2026-09-01T00:00:00Z',
       },
     ],
@@ -52,6 +74,12 @@ test('accepts cited answers and rejects missing, mistyped or duplicate citations
     },
     (value) => {
       value.answer.classification = 'hypothesis';
+    },
+    (value) => {
+      value.summary.evidenceIds = ['change'];
+    },
+    (value) => {
+      value.drivers[0].movement = 'contraction';
     },
   ]) {
     const value = answer();

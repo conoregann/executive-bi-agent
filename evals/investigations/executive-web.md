@@ -3,21 +3,21 @@
 Contract: [Executive web](../../docs/architecture/executive-web-contract.md).
 Executable coverage: `apps/web/test/browser.test.mjs`.
 
-| Case   | Input / fixture                   | Expected outcome                                                                                                                     |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| WEB-01 | Synthetic August 2026, full scope | Six ordered answer sections; supplied EUR -1700.00 delta; inspectable citations.                                                     |
-| WEB-02 | Open metric citation              | Authenticated evidence details; no token in URL or browser storage. Missing session returns 401, another user's session returns 404. |
-| WEB-03 | Duplicate customer IDs            | Visible validation error; no investigation submitted.                                                                                |
-| WEB-04 | May 2026 without source coverage  | Blocked outcome; no executive answer invented.                                                                                       |
-| WEB-05 | August scoped to `cust_acme`      | Resolved scope retains exactly that customer; mobile layout and keyboard citation access work.                                       |
-| WEB-06 | Service 503 or evidence 404       | Recoverable visible error; no stale evidence displayed.                                                                              |
-| WEB-07 | Reload after completion           | Answer and in-memory session cleared.                                                                                                |
+| Case   | Input / fixture                   | Expected outcome                                                                                                                         |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| WEB-01 | Synthetic August 2026, full scope | Headline “MRR fell €1,700 (40.5%) in August”, then the customers behind it and what is unknown, before any chart; inspectable citations. |
+| WEB-02 | Open metric citation              | Authenticated evidence details; no token in URL or browser storage. Missing session returns 401, another user's session returns 404.     |
+| WEB-03 | Duplicate customer IDs            | Visible validation error; no investigation submitted.                                                                                    |
+| WEB-04 | May 2026 without source coverage  | Blocked outcome; no executive answer invented.                                                                                           |
+| WEB-05 | August scoped to `cust_acme`      | Resolved scope retains exactly that customer; mobile layout and keyboard citation access work.                                           |
+| WEB-06 | Service 503 or evidence 404       | Recoverable visible error; no stale evidence displayed.                                                                                  |
+| WEB-07 | Reload after completion           | Answer and in-memory session cleared.                                                                                                    |
 
 WEB-08: Malformed answer responses fail closed with a readable error. Markup in
 document evidence renders as plain text and cannot execute. Opening a citation
 moves keyboard focus to the evidence detail heading.
 
-WEB-09: Synthetic August scoped to `cust_riviera` shows EUR 300.00 in the
+WEB-09: Synthetic August scoped to `cust_riviera` shows €300 in the
 MRR-by-plan table, with exactly that resolved customer scope and no full-company
 values. Chart citation opens its protected query evidence. The recorded-plan
 disclosure opens with Enter, lists five steps and the terminal outcome, and

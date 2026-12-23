@@ -421,7 +421,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
   assert.equal(answer.status, 'ok');
   assert.match(
     answer.answer.answer.text,
-    /EUR 3400.00.*EUR 1000.00.*EUR -2400.00/,
+    /^MRR fell €2,400 \(70\.6%\) in August\.$/,
   );
   assert.equal(answer.answer.context.length, 1);
   const contextEvidence = found.evidence.find(

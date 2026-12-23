@@ -1,6 +1,6 @@
+import { formatEur } from '@executive-bi/schemas';
 import type { InvestigationAnswer } from '@executive-bi/schemas';
 import { EvidenceButton } from './evidence.tsx';
-import { eur } from './format.ts';
 
 export function Waterfall({
   waterfall,
@@ -15,7 +15,7 @@ export function Waterfall({
     ...rows.flatMap((row) => [row.startEurCents, row.endEurCents]),
   );
   const axisMax = Math.ceil(maxValue / 4 / 10000) * 10000 * 4 || 10000;
-  const left = Math.max(104, eur(axisMax).length * 7 + 20);
+  const left = Math.max(104, formatEur(axisMax).length * 7 + 20);
   const right = 880;
   const top = 28;
   const bottom = 310;
@@ -41,7 +41,7 @@ export function Waterfall({
         <svg
           viewBox="0 0 900 390"
           role="img"
-          aria-label={`MRR movement from ${eur(waterfall.data[0]?.startEurCents ?? 0)} to ${eur(waterfall.data.at(-1)?.endEurCents ?? 0)}`}
+          aria-label={`MRR movement from ${formatEur(waterfall.data[0]?.startEurCents ?? 0)} to ${formatEur(waterfall.data.at(-1)?.endEurCents ?? 0)}`}
         >
           {[0, 1, 2, 3, 4].map((tick) => {
             const value = (axisMax * tick) / 4;
@@ -61,7 +61,7 @@ export function Waterfall({
                   textAnchor="end"
                   className="chart-axis-label"
                 >
-                  {eur(value)}
+                  {formatEur(value)}
                 </text>
               </g>
             );
@@ -104,7 +104,7 @@ export function Waterfall({
                   textAnchor="middle"
                   className="chart-value-label"
                 >
-                  {eur(row.valueEurCents)}
+                  {formatEur(row.valueEurCents)}
                 </text>
                 <text
                   x={x + 39}
@@ -148,7 +148,7 @@ export function Waterfall({
               {waterfall.data.map((row) => (
                 <tr key={row.label}>
                   <th scope="row">{row.label}</th>
-                  <td>{eur(row.valueEurCents)}</td>
+                  <td>{formatEur(row.valueEurCents)}</td>
                 </tr>
               ))}
             </tbody>

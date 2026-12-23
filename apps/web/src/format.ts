@@ -1,10 +1,5 @@
 import type { InvestigationAnswer } from '@executive-bi/schemas';
 
-export function eur(cents: number) {
-  const digits = Math.abs(cents).toString().padStart(3, '0');
-  return `EUR ${cents < 0 ? '-' : ''}${digits.slice(0, -2)}.${digits.slice(-2)}`;
-}
-
 export function monthLabel(value: string) {
   return new Date(value.slice(0, 7) + '-01T12:00:00Z').toLocaleDateString(
     'en',
@@ -14,6 +9,11 @@ export function monthLabel(value: string) {
       timeZone: 'UTC',
     },
   );
+}
+
+/** `August`, for places where the year is already shown. */
+export function monthName(value: string) {
+  return monthLabel(value).split(' ')[0]!;
 }
 
 export function customerScope(customerIds: readonly string[]) {

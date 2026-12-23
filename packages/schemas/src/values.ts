@@ -38,3 +38,18 @@ export function hasOnlyKeys(
 ): boolean {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
+
+/**
+ * Writes euro cents as `€1,670`, with cents only when there are any. Losses have
+ * a real minus sign; `signed` also gives gains a plus sign.
+ */
+export function formatEur(
+  cents: number,
+  { signed = false }: { signed?: boolean } = {},
+): string {
+  const digits = Math.abs(cents).toString().padStart(3, '0');
+  const euros = digits.slice(0, -2).replace(/\B(?=(\d{3})+$)/gu, ',');
+  const rest = digits.slice(-2);
+  const sign = cents < 0 ? '−' : signed && cents > 0 ? '+' : '';
+  return `${sign}€${euros}${rest === '00' ? '' : `.${rest}`}`;
+}
