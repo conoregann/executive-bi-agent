@@ -39,3 +39,8 @@ The page reads like an audited ledger: state the answer, then let the reader tra
 - **Movement chart.** Bars extend from a shared zero line, losses left and gains right, each with its amount. Do not draw monthly totals on the same scale, because they hide the changes.
 - **Trend chart.** One line with its first, highest, and latest values labelled. Break it where a month has no complete data, and say so.
 - **Amounts.** Write `€1,670`, with a real minus sign for losses. Write months as words.
+
+## Tests
+
+- `browser.test.mjs` covers behavior. `accessibility.test.mjs` checks WCAG 2.2 AA on every screen; add new screens to it.
+- `visual.test.mjs` compares key screens with the pictures in `test/visual/`. It finds moved, missing, or recolored content, not hairline changes. After reviewing an intended change, run `pnpm --filter @executive-bi/web test:update-visuals` and look at the new pictures before committing them.

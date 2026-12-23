@@ -71,3 +71,7 @@ WEB-19: Open an investigation's address as another user with the same customers:
 refused until the owner shares it, readable afterwards without follow-ups, and
 refused again once sharing stops. A user who may not see all its customers is refused
 throughout. Every refusal reads the same.
+
+WEB-20: Every screen passes the automated WCAG 2.2 AA rules at 1440, 390, and 320 px,
+never scrolls sideways, also with wider text spacing, and can be used by keyboard
+with a visible focus ring.

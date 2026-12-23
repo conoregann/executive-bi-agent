@@ -31,7 +31,7 @@ export function Trail({
   useEffect(() => {
     // The trail also opens by itself; then focus stays where it is.
     const active = document.activeElement;
-    if (active?.getAttribute('aria-controls') !== 'trail') return;
+    if (active?.getAttribute('data-opens') !== 'trail') return;
     opener.current = active;
     heading.current?.focus();
   }, [target]);
@@ -41,12 +41,12 @@ export function Trail({
     if (opener.current instanceof HTMLElement) opener.current.focus();
   }
   return (
-    <aside
+    <div
       className="trail"
       id="trail"
       aria-labelledby="trail-heading"
       aria-busy={busy}
-      role={sheet ? 'dialog' : undefined}
+      role={sheet ? 'dialog' : 'complementary'}
       aria-modal={sheet || undefined}
       onKeyDown={(event) => {
         if (event.key === 'Escape') close();
@@ -64,7 +64,7 @@ export function Trail({
         <p role="status">{message}</p>
         {items && <Steps target={target} items={items} />}
       </div>
-    </aside>
+    </div>
   );
 }
 

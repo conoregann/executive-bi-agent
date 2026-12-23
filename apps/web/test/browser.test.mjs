@@ -1,59 +1,22 @@
 import assert from 'node:assert/strict';
-import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
-import { chromium } from '@playwright/test';
-import { createServer } from 'vite';
-import tailwindcss from '@tailwindcss/vite';
-import {
-  createSyntheticMrrDeclineApi,
-  createMrrDeclineServer,
-} from '@executive-bi/api';
-import { hashPassword } from '../../api/dist/access.js';
-import {
-  COLLEAGUE_SESSION,
-  MemoryAccess,
-} from '../../api/test/helpers/memory-access.mjs';
+import { COLLEAGUE_SESSION } from '../../api/test/helpers/memory-access.mjs';
+import { startApp } from './helpers/app.mjs';
 
-let browser, web, api;
+let app;
 before(async () => {
-  const access = new MemoryAccess(await hashPassword('synthetic_password'));
-  api = createMrrDeclineServer(await createSyntheticMrrDeclineApi(access));
-  await new Promise((resolve, reject) => {
-    api.once('error', reject);
-    api.listen(0, '127.0.0.1', resolve);
-  });
-  web = await createServer({
-    configFile: false,
-    plugins: [tailwindcss()],
-    root: fileURLToPath(new URL('..', import.meta.url)),
-    server: {
-      host: '127.0.0.1',
-      port: 0,
-      // A file event, such as a cloud sync, must not reload the page mid-test.
-      hmr: false,
-      watch: null,
-      proxy: {
-        '/v1': { target: `http://127.0.0.1:${api.address().port}` },
-      },
-    },
-  });
-  await web.listen();
-  browser = await chromium.launch({ headless: true });
+  app = await startApp();
 });
-after(async () => {
-  await browser?.close();
-  await web?.close();
-  if (api) await new Promise((resolve) => api.close(resolve));
-});
+after(() => app?.close());
 async function pageForTest(t, viewport = { width: 1200, height: 900 }) {
-  const context = await browser.newContext({
+  const context = await app.browser.newContext({
     viewport,
     reducedMotion: 'reduce',
   });
   t.after(() => context.close());
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
-  await page.goto(`http://127.0.0.1:${web.httpServer.address().port}`);
+  await page.goto(app.url);
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -1085,7 +1048,7 @@ test('a link is private until shared, and then only for reading', async (t) => {
   await complete(page);
   const link = page.url();
   const visit = async (username) => {
-    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    const context = await app.browser.newContext({ reducedMotion: 'reduce' });
     t.after(() => context.close());
     const other = await context.newPage();
     other.setDefaultTimeout(10_000);

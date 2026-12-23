@@ -25,7 +25,7 @@ export function Churn({
     >
       {answer && (
         <>
-          <div className="churn-highlight" aria-label="Customer churn result">
+          <div className="churn-highlight">
             <p className="churn-rate-value">
               {answer.value.rate === null ? (
                 '—'
