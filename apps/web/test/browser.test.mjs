@@ -751,6 +751,31 @@ test('cross-source journey retains country scope and cites operational records o
     true,
   );
 });
+test('a failed model plan is explained beside the sources read instead', async (t) => {
+  const page = await pageForTest(t);
+  await complete(page);
+  const notice = page.getByText('did not return a usable choice of sources');
+  await page.getByRole('button', { name: REASONS }).click();
+  const section = page.locator('[aria-labelledby=step-context]');
+  await section.getByText('Tentative hypotheses').waitFor();
+  assert.equal(await notice.count(), 0);
+  await page.route('**/answer', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    if (body.answer?.record?.kind === 'mrr_cross_source') {
+      body.answer.record.plan.planner = 'unavailable';
+      body.answer.record.modelStatus = 'unavailable';
+    }
+    await route.fulfill({ response, json: body });
+  });
+  await page.reload();
+  await page.getByLabel('Username').fill('synthetic_admin');
+  await page.getByLabel('Password').fill('synthetic_password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await notice.waitFor();
+  assert.equal(await section.getByText('CRM records').count(), 1);
+});
+
 test('sign-out clears retained answers and requires another sign-in', async (t) => {
   const page = await pageForTest(t);
   await complete(page);

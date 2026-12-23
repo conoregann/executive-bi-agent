@@ -22,8 +22,8 @@ specific to it: its permitted parent, request, steps, and record. The engine:
 5. stores one immutable `completed` or `blocked` record with its evidence.
 
 A `blocked` record is kept with its warnings but never produces an answer.
-MRR-decline and cross-source investigations decide for themselves when they are
-blocked; their answers are checked when read. A reserved investigation that never
+An MRR-decline investigation decides for itself when it is blocked. A cross-source
+one completes with whatever it could read. Both answers are checked when read. A reserved investigation that never
 finished can be neither read nor reused.
 
 ## Routes
@@ -175,8 +175,11 @@ shows how to connect one. Without one, `modelStatus` is `disabled` and every
 approved source is read.
 
 - **Planning.** Before the plan is reserved, the model picks from the sources
-  approved for that question. A failed, malformed, or disallowed choice stores a
-  `blocked` record. A reused ID therefore still costs one planning call.
+  approved for that question. A reused ID therefore still costs one planning call.
+- **Failed planning.** After a failed, malformed, disallowed, or late choice, every
+  approved source is read, as without a model. `planner` is `unavailable`, a warning
+  says `model_plan_unavailable`, and the page says it in words. The model is not
+  asked for hypotheses, so `modelStatus` is `unavailable` too.
 - **Synthesis.** The model may propose up to three hypotheses, of type pricing,
   support, or usage, that cite evidence from this investigation.
 - **Validation.** The application drops a hypothesis that cites unknown, stale,
@@ -184,7 +187,7 @@ approved source is read.
   each one. `modelStatus` is `completed` if any survive or none were proposed,
   and `unavailable` if all fail.
 - **Limits.** Planning, sources, and synthesis share a 30-second deadline and at
-  most four source reads. If synthesis fails, the observed evidence is kept.
+  most four source reads. Planning may use half of that time. If synthesis fails, the observed evidence is kept.
 
 A model never chooses customers, dates, SQL, numbers, or permissions, and
 everything it reads is treated as data, not instructions. A provider failure

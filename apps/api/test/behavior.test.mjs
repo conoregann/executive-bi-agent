@@ -277,7 +277,7 @@ for (const [name, plan, synthesis] of [
       ],
     },
   ],
-  ['cross-source-model-plan-blocked', { tools: ['raw'] }, undefined],
+  ['cross-source-model-plan-rejected', { tools: ['raw'] }, undefined],
 ])
   behavior(
     name,

@@ -72,6 +72,12 @@ export function Context({
               .map((id) => names.get(id) ?? id)
               .join(', ') || 'None'}
           </p>
+          {answer.record.plan.planner === 'unavailable' && (
+            <p>
+              The AI model did not return a usable choice of sources, so every
+              source approved for this question was read instead.
+            </p>
+          )}
           <div className="cross-source">
             <h3>Tentative hypotheses</h3>
             {answer.record.hypotheses.length === 0 && (
@@ -105,8 +111,11 @@ export function Context({
             <summary>How context was investigated</summary>
             <p className="meta-line">
               Approved plan: {answer.record.plan.steps.join(' → ')} · Plan
-              source: {answer.record.plan.planner} · Hypothesis review:{' '}
-              {answer.record.modelStatus}
+              source:{' '}
+              {answer.record.plan.planner === 'unavailable'
+                ? 'fixed, because the model’s choice failed'
+                : answer.record.plan.planner}{' '}
+              · Hypothesis review: {answer.record.modelStatus}
             </p>
             <p className="ai-explanation">
               {answer.record.plan.planner === 'model' ||
