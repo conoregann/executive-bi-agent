@@ -513,6 +513,16 @@ details.cross-source {
   max-width: 320px;
   white-space: normal;
 }
+.model-review table {
+  width: 100%;
+  min-width: 0;
+}
+.model-review th,
+.model-review td {
+  width: 50%;
+  white-space: normal;
+  vertical-align: top;
+}
 .cross-source button {
   margin-right: 12px;
 }

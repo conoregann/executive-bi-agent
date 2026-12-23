@@ -9,6 +9,7 @@ import {
   type CrossSourceRecord,
   type CrossSourcePlan,
   type InvestigationEvidence,
+  type ModelReview,
   type OperationalSource,
 } from '@executive-bi/schemas';
 import {
@@ -25,6 +26,15 @@ import {
 import type { KnowledgeViewer } from './index.js';
 import { synthesizeMrrDeclineAnswer } from './mrr.js';
 import { synthesizeCustomerFollowUpAnswer } from './customer.js';
+
+type Rejection = NonNullable<
+  NonNullable<ModelReview['synthesis']>['hypotheses'][number]['rejection']
+>;
+const REJECTIONS: Record<Rejection, string> = {
+  evidence_unavailable: 'cited evidence is unavailable or disallowed',
+  evidence_unreliable: 'cited evidence is stale, incomplete or invalid',
+  facts_do_not_match: 'matching operational facts do not support it',
+};
 
 type CrossSourceRequest = {
   investigationId: string;
@@ -131,24 +141,28 @@ export function crossSourceFollowUp(
           ? ['support', 'usage']
           : ['crm', 'support', 'usage'];
       let planner: CrossSourcePlan['planner'] = 'deterministic';
+      const review: ModelReview = { plan: { rejection: 'no_reply' } };
       if (model) {
         const approvedTools = sources;
         const proposal = await runStep(
           'model_plan',
           async () => {
-            const { tools } = modelPlanSchema.parse(
-              await bounded(
-                (signal) =>
-                  model.complete(
-                    'plan',
-                    { question, month, customerIds: ids, approvedTools },
-                    signal,
-                  ),
-                started + PLANNING_MS,
-              ),
+            const reply = await bounded(
+              (signal) =>
+                model.complete(
+                  'plan',
+                  { question, month, customerIds: ids, approvedTools },
+                  signal,
+                ),
+              started + PLANNING_MS,
             );
-            if (tools.some((source) => !approvedTools.includes(source)))
+            review.plan = { rejection: 'malformed' };
+            const { tools } = modelPlanSchema.parse(reply);
+            review.plan = { proposed: tools };
+            if (tools.some((source) => !approvedTools.includes(source))) {
+              review.plan.rejection = 'not_approved';
               throw new Error('Unsupported source');
+            }
             return { status: 'ok', value: tools, evidence: [], warnings: [] };
           },
           'model_plan_unavailable',
@@ -199,33 +213,40 @@ export function crossSourceFollowUp(
             ? 'unavailable'
             : 'disabled';
           if (model && planner === 'model') {
+            review.synthesis = { rejection: 'no_reply', hypotheses: [] };
             const synthesis = await runStep(
               'model_synthesis',
               async () => {
-                const proposal = modelSynthesisSchema.parse(
-                  await bounded(
-                    (signal) =>
-                      model.complete(
-                        'synthesis',
-                        {
-                          question,
-                          evidence,
-                          customerIds: ids,
-                        },
-                        signal,
-                      ),
-                    deadline,
-                  ),
+                const reply = await bounded(
+                  (signal) =>
+                    model.complete(
+                      'synthesis',
+                      {
+                        question,
+                        evidence,
+                        customerIds: ids,
+                      },
+                      signal,
+                    ),
+                  deadline,
                 );
-                const supported = proposal.hypotheses.filter((hypothesis) => {
-                  const reason = hypothesisRejection(hypothesis, evidence);
-                  // Kept even when no hypothesis survives and the step fails.
-                  if (reason)
+                review.synthesis = { rejection: 'malformed', hypotheses: [] };
+                const proposal = modelSynthesisSchema.parse(reply);
+                // Kept even when no hypothesis survives and the step fails.
+                review.synthesis = { hypotheses: [] };
+                const supported: CrossSourceRecord['hypotheses'] = [];
+                for (const hypothesis of proposal.hypotheses) {
+                  const rejection = hypothesisRejection(hypothesis, evidence);
+                  review.synthesis.hypotheses.push({
+                    ...hypothesis,
+                    ...(rejection ? { rejection } : {}),
+                  });
+                  if (rejection)
                     warnings.push(
-                      `Rejected ${hypothesis.kind} hypothesis: ${reason}.`,
+                      `Rejected ${hypothesis.kind} hypothesis: ${REJECTIONS[rejection]}.`,
                     );
-                  return reason === undefined;
-                });
+                  else supported.push(hypothesis);
+                }
                 if (proposal.hypotheses.length > 0 && supported.length === 0)
                   throw new Error('No supported hypotheses');
                 return {
@@ -269,6 +290,7 @@ export function crossSourceFollowUp(
               question,
               hypotheses,
               modelStatus,
+              ...(model ? { modelReview: review } : {}),
               elapsedMs: Date.now() - started,
             },
             warnings,
@@ -401,19 +423,34 @@ function validHypotheses(
     (hypothesis) => hypothesisRejection(hypothesis, evidence) === undefined,
   );
 }
+/** Whether the hypotheses shown are the ones the review says were accepted. */
+function matchesReview({ hypotheses, modelReview }: CrossSourceRecord) {
+  if (!modelReview) return true;
+  const accepted = (modelReview.synthesis?.hypotheses ?? []).filter(
+    ({ rejection }) => rejection === undefined,
+  );
+  const identify = (items: CrossSourceRecord['hypotheses']) =>
+    JSON.stringify(
+      items.map((item) => [
+        item.kind,
+        item.supportingEvidenceIds,
+        item.contradictoryEvidenceIds,
+      ]),
+    );
+  return identify(accepted) === identify(hypotheses);
+}
 function hypothesisRejection(
   h: CrossSourceRecord['hypotheses'][number],
   evidence: readonly InvestigationEvidence[],
-): string | undefined {
+): Rejection | undefined {
   const byId = new Map(evidence.map((item) => [item.evidenceId, item]));
   const references = [
     ...h.supportingEvidenceIds,
     ...h.contradictoryEvidenceIds,
   ];
-  if (references.some((id) => !byId.has(id)))
-    return 'cited evidence is unavailable or disallowed';
+  if (references.some((id) => !byId.has(id))) return 'evidence_unavailable';
   if (references.some((id) => byId.get(id)!.integrity !== 'valid'))
-    return 'cited evidence is stale, incomplete or invalid';
+    return 'evidence_unreliable';
   const required = h.kind === 'pricing' ? 'crm' : h.kind;
   const supported = h.supportingEvidenceIds.some((id) => {
     const item = byId.get(id)!;
@@ -442,7 +479,7 @@ function hypothesisRejection(
         ),
     );
   });
-  return supported ? undefined : 'matching operational facts do not support it';
+  return supported ? undefined : 'facts_do_not_match';
 }
 
 export function readCrossSourceAnswer(
@@ -475,7 +512,8 @@ export function readCrossSourceAnswer(
   if (
     !losses ||
     JSON.stringify(losses) !== JSON.stringify(record.customerIds) ||
-    !validHypotheses(record.hypotheses, evidence)
+    !validHypotheses(record.hypotheses, evidence) ||
+    !matchesReview(record)
   )
     return unavailable;
   const operational = evidence.filter(

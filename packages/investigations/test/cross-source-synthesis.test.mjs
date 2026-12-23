@@ -128,6 +128,34 @@ test('mixed synthesis retains supported hypotheses and rejects stale usage evide
       .status,
     'ok',
   );
+  assert.deepEqual(child.record.modelReview, {
+    plan: { proposed: ['crm', 'support', 'usage'] },
+    synthesis: {
+      hypotheses: [
+        ...valid,
+        {
+          ...hypothesis('usage', ['ops_usage']),
+          rejection: 'evidence_unreliable',
+        },
+      ],
+    },
+  });
+  // A rejected proposal cannot later be shown as accepted, or the reverse.
+  const relabelled = structuredClone(retained.record);
+  relabelled.modelReview.synthesis.hypotheses[0].rejection =
+    'facts_do_not_match';
+  assert.equal(
+    readCrossSourceAnswer(relabelled, retained.evidence, retained.parent)
+      .status,
+    'answer_unavailable',
+  );
+  // Records saved before the review was kept stay readable.
+  const earlier = structuredClone(retained.record);
+  delete earlier.modelReview;
+  assert.equal(
+    readCrossSourceAnswer(earlier, retained.evidence, retained.parent).status,
+    'ok',
+  );
   const tampered = structuredClone(retained.record);
   tampered.hypotheses.push(hypothesis('usage', ['ops_usage']));
   assert.equal(

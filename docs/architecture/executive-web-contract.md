@@ -150,7 +150,8 @@ Each figure opens its trail, including the parent evidence it relies on.
   losses, and the country's totals.
 - **Reasons.** CRM, support, and usage records, document excerpts, coverage, and any
   tentative hypotheses. The step says whether a model was used and that records do
-  not prove a cause. See the
+  not prove a cause. When one was, a table lists each thing it proposed, whether it was
+  accepted, and why the rest was rejected. See the
   [investigation contract](investigation-contract.md#cross-source).
 
 ## Deployment and failures

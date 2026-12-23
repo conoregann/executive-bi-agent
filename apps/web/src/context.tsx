@@ -5,6 +5,7 @@ import type {
 import { CopyMarkdownButton } from './copy-markdown.tsx';
 import { EvidenceButton } from './evidence.tsx';
 import { MarkdownContent } from './markdown.tsx';
+import { ModelReview } from './model-review.tsx';
 import { NextQuestions, Step, type NextQuestion } from './path.tsx';
 import { contextStep, REASONS, type PathStep } from './path-steps.ts';
 import type { Investigation } from './use-investigation.ts';
@@ -107,6 +108,9 @@ export function Context({
               </div>
             ))}
           </div>
+          {answer.record.modelReview && (
+            <ModelReview review={answer.record.modelReview} />
+          )}
           <details className="supporting-details">
             <summary>How context was investigated</summary>
             <p className="meta-line">

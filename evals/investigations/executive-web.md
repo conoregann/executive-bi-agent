@@ -75,3 +75,8 @@ throughout. Every refusal reads the same.
 WEB-20: Every screen passes the automated WCAG 2.2 AA rules at 1440, 390, and 320 px,
 never scrolls sideways, also with wider text spacing, and can be used by keyboard
 with a visible focus ring.
+
+WEB-21: With a model that proposes two sources, a supported support hypothesis, a usage
+hypothesis citing support records, and a pricing hypothesis citing invented evidence,
+the page lists all four proposals. It accepts the first two and gives a reason for each
+rejection. Text from a malformed reply is neither stored nor shown.

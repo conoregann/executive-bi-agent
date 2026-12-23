@@ -126,6 +126,27 @@
           "question": "Investigate revenue losses across sources",
           "hypotheses": [],
           "modelStatus": "unavailable",
+          "modelReview": {
+            "plan": {
+              "proposed": [
+                "crm",
+                "support",
+                "usage"
+              ]
+            },
+            "synthesis": {
+              "hypotheses": [
+                {
+                  "kind": "pricing",
+                  "supportingEvidenceIds": [
+                    "unknown"
+                  ],
+                  "contradictoryEvidenceIds": [],
+                  "rejection": "evidence_unavailable"
+                }
+              ]
+            }
+          },
           "elapsedMs": 0
         },
         "warnings": [
@@ -189,6 +210,27 @@
             "question": "Investigate revenue losses across sources",
             "hypotheses": [],
             "modelStatus": "unavailable",
+            "modelReview": {
+              "plan": {
+                "proposed": [
+                  "crm",
+                  "support",
+                  "usage"
+                ]
+              },
+              "synthesis": {
+                "hypotheses": [
+                  {
+                    "kind": "pricing",
+                    "supportingEvidenceIds": [
+                      "unknown"
+                    ],
+                    "contradictoryEvidenceIds": [],
+                    "rejection": "evidence_unavailable"
+                  }
+                ]
+              }
+            },
             "elapsedMs": 0
           },
           "evidence": [

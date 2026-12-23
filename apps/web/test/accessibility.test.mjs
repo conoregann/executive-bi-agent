@@ -23,7 +23,24 @@ p { margin-bottom: 2em !important; }`;
 
 let app;
 before(async () => {
-  app = await startApp();
+  // Its proposals are shown, and none is accepted, so the answer stays the same.
+  app = await startApp(
+    {},
+    {
+      complete: async (phase, { approvedTools }) =>
+        phase === 'plan'
+          ? { tools: approvedTools }
+          : {
+              hypotheses: [
+                {
+                  kind: 'usage',
+                  supportingEvidenceIds: ['invented_1'],
+                  contradictoryEvidenceIds: [],
+                },
+              ],
+            },
+    },
+  );
 });
 after(() => app?.close());
 
@@ -99,6 +116,7 @@ for (const width of [1440, 390, 320])
     await audit(page, 'past investigations');
     await page.keyboard.press('Escape');
     await askEverything(page);
+    await page.locator('.model-review').waitFor();
     await page.locator('details').evaluateAll((items) => {
       for (const item of items) item.open = true;
     });

@@ -15,7 +15,7 @@ import { createOperationalRepository } from '../../../../packages/operations/dis
 export const PASSWORD = 'synthetic_password';
 
 /** Serves the page and an in-memory API on synthetic data, with a browser. */
-export async function startApp(launch = {}) {
+export async function startApp(launch = {}, model) {
   const access = new MemoryAccess(await hashPassword(PASSWORD));
   const operations = createOperationalRepository(
     JSON.parse(
@@ -34,6 +34,7 @@ export async function startApp(launch = {}) {
       access,
       undefined,
       operations,
+      model,
     ),
   );
   await new Promise((resolve, reject) => {
