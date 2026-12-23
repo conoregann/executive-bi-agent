@@ -18,6 +18,7 @@ pnpm format:check                         # formatting; pnpm format fixes it
 pnpm db:verify                            # after schema or seed changes
 pnpm db:test                              # after changing migrations
 pnpm eval:cross-source                    # deterministic cross-source benchmark
+pnpm eval:questions                       # how questions are read, on the question set
 pnpm eval:performance                     # first-answer speed on in-memory fixtures
 pnpm eval:postgres                        # speed, load, and memory; needs both database URLs
 ```

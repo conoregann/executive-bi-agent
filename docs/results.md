@@ -133,6 +133,34 @@ cases on five customers are too few to estimate accuracy. A valid citation
 refers to evidence the model was given; it does not prove the explanation is
 right.
 
+## Reading questions
+
+Measured on 23 December 2026 with `pnpm eval:questions`, on the
+[question set](../evals/questions/question-set.md) and the synthetic company of 200
+customers. Fixed rules read the questions; no model was used.
+
+| Measure                                    | Held out       | Tuning         | Target |
+| ------------------------------------------ | -------------- | -------------- | ------ |
+| Supported questions read correctly         | 13 of 25 (52%) | 38 of 48 (79%) | 95%    |
+| Other questions declined or clarified      | 26 of 26       | 53 of 53       | 95%    |
+| Best alternative offered, where one exists | 13 of 13       | 25 of 26       | None   |
+| Questions read as a different one          | 0              | 0              | 0      |
+
+| Known answers          | Result         | Target |
+| ---------------------- | -------------- | ------ |
+| Figures correct        | 35 of 35       | 100%   |
+| Expected sources found | 50 of 54 (93%) | 90%    |
+
+**What it shows:** the rules are safe but narrow. They refuse almost half of the
+supported held-out questions, and answer none wrongly. The interpretation target is
+**not met**. Among the tuning questions, most refusals are over a single unknown word.
+
+**Sources missed:** the payment incident, which a customer search does not find, and the
+Selmara return review, which the first answer does not cite.
+
+**What it does not show:** 25 supported questions are few, so 52% is a rough figure. The
+author of the rules also wrote the questions.
+
 ## Not measured yet
 
 | Measure                              | Plan item |

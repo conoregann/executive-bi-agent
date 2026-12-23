@@ -21,6 +21,7 @@
     "lint": "turbo run build --filter='./packages/*' && eslint --max-warnings 0 .",
     "test": "turbo run test",
     "eval:cross-source": "pnpm --filter @executive-bi/api... build && node evals/investigations/cross-source-benchmark.mjs",
+    "eval:questions": "pnpm --filter @executive-bi/api... build && node evals/questions/run.mjs",
     "eval:performance": "pnpm --filter @executive-bi/api... build && node evals/performance/first-answer.mjs",
     "eval:postgres": "pnpm --filter @executive-bi/api... build && node evals/performance/postgres.mjs",
     "eval:live-model": "pnpm --filter @executive-bi/api... build && node evals/investigations/live-models.mjs"
