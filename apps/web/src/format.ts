@@ -16,6 +16,16 @@ export function monthName(value: string) {
   return monthLabel(value).split(' ')[0]!;
 }
 
+/** `Germany` for `DE`. Billing countries are ISO 3166 codes. */
+export function countryName(code: string | null) {
+  if (code === null) return 'no country';
+  try {
+    return new Intl.DisplayNames('en', { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export function customerScope(customerIds: readonly string[]) {
   return customerIds.join(', ') || 'All customers';
 }

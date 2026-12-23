@@ -3,7 +3,7 @@ import {
   type InvestigationAnswer,
 } from '@executive-bi/schemas';
 import { Churn } from './churn.tsx';
-import { Context } from './context.tsx';
+import { Context, reasonQuestions } from './context.tsx';
 import { CopyMarkdownButton } from './copy-markdown.tsx';
 import { Countries } from './countries.tsx';
 import { Customers } from './customers.tsx';
@@ -12,6 +12,7 @@ import { FigureText } from './figure.tsx';
 import { citationLabel, customerScope, monthLabel } from './format.ts';
 import { Losses } from './losses.tsx';
 import { MarkdownContent } from './markdown.tsx';
+import { NextQuestions, PathOverview } from './path.tsx';
 import { PlanChart } from './plan-chart.tsx';
 import { PlanTrail, Sources } from './sources.tsx';
 import {
@@ -31,7 +32,7 @@ export function InvestigationView({
   record: MrrRecord;
   answer: InvestigationAnswer;
 }) {
-  const { customers } = investigation;
+  const { path, calculateChurn, compareCountries } = investigation;
   const previousMonth = previousMonthOf(answer.scope.month);
   const { investigationId } = record;
   const inspect = (evidenceId: string) =>
@@ -48,6 +49,16 @@ export function InvestigationView({
     title: 'Where this total comes from',
     claim: answer.summary.text,
   }));
+  const names = new Map(
+    [
+      ...answer.drivers,
+      ...(investigation.customers.answer?.contributions.rows ?? []),
+    ].flatMap(({ customerId, customerName }) =>
+      customerName ? [[customerId, customerName] as const] : [],
+    ),
+  );
+  const share = 'What share of customers left?';
+  const countries = 'Which countries did the change come from?';
   const citations = (evidenceIds: readonly string[]) => (
     <EvidenceLinks>
       {evidenceIds.map((id) => (
@@ -88,15 +99,46 @@ export function InvestigationView({
             targets={totals}
           />
         </p>
+        <PathOverview path={path} />
       </section>
       <Losses
         investigation={investigation}
         investigationId={investigationId}
         drivers={answer.drivers}
         previousMonth={previousMonth}
-      />
+      >
+        <NextQuestions
+          investigation={investigation}
+          from="answer"
+          questions={[
+            // Reasons can only be looked for when some customers lost MRR.
+            ...(answer.drivers.length > 0
+              ? reasonQuestions(investigation, 'answer').slice(0, 1)
+              : []),
+            { text: countries, ask: () => compareCountries(countries) },
+            { text: share, ask: () => calculateChurn(share) },
+          ]}
+        />
+      </Losses>
+      {path.length > 0 && (
+        <ol className="path" aria-label="Follow-ups">
+          {path.map((step) => {
+            const props = { investigation, step };
+            switch (step.kind) {
+              case 'churn':
+                return <Churn {...props} key={step.id} />;
+              case 'country':
+                return <Countries {...props} key={step.id} />;
+              case 'customers':
+                return <Customers {...props} key={step.id} />;
+              case 'context':
+                return <Context {...props} key={step.id} names={names} />;
+            }
+          })}
+        </ol>
+      )}
       {answer.unknowns.length > 0 && (
-        <section className="result-section">
+        <section className="result-section unknowns">
           <h2>What we still don’t know</h2>
           <ul>
             {answer.unknowns.map((text) => (
@@ -132,12 +174,6 @@ export function InvestigationView({
           <p>No scoped company context was retrieved.</p>
         )}
       </section>
-      <Churn investigation={investigation} />
-      <Countries investigation={investigation} />
-      {(customers.message || customers.answer) && (
-        <Customers investigation={investigation} />
-      )}
-      <Context investigation={investigation} />
       <Sources answer={answer} inspect={inspect} />
       <PlanTrail record={record} answer={answer} inspect={inspect} />
     </article>

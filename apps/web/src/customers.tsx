@@ -1,9 +1,18 @@
 import { formatEur } from '@executive-bi/schemas';
+import { reasonQuestions } from './context.tsx';
 import { Figure } from './figure.tsx';
-import type { Investigation } from './use-investigation.ts';
+import { countryName, monthName } from './format.ts';
+import { NextQuestions, Step } from './path.tsx';
+import type { Investigation, PathStep } from './use-investigation.ts';
 
-export function Customers({ investigation }: { investigation: Investigation }) {
-  const { busy, customers } = investigation;
+export function Customers({
+  investigation,
+  step,
+}: {
+  investigation: Investigation;
+  step: PathStep;
+}) {
+  const { customers } = investigation;
   const { answer } = customers;
   const figure = (
     cents: number,
@@ -18,7 +27,7 @@ export function Customers({ investigation }: { investigation: Investigation }) {
           evidenceId: answer.sourceEvidenceIds[2]!,
           title: row
             ? (row.customerName ?? row.customerId)
-            : `MRR in ${answer.contributions.country ?? 'no country'}`,
+            : `MRR in ${countryName(answer.contributions.country)}`,
           value: formatEur(cents, { signed }),
           ...(row
             ? { focus: { field: 'customerId', value: row.customerId } }
@@ -26,77 +35,83 @@ export function Customers({ investigation }: { investigation: Investigation }) {
         }}
       />
     );
+  const losses = answer?.contributions.largestLosses;
   return (
-    <section
-      id="customer-drilldown"
-      aria-labelledby="customer-heading"
-      aria-busy={busy}
-      className="result-section customer-section"
+    <Step
+      step={step}
+      state={customers}
+      finding={
+        answer &&
+        losses &&
+        (losses[0]
+          ? `${losses[0].customerName ?? losses[0].customerId} lost the most in ${countryName(answer.contributions.country)}`
+          : `No customer lost MRR in ${countryName(answer.contributions.country)}`)
+      }
     >
-      <h2 id="customer-heading">Customer contributions</h2>
-      <p role="status" aria-live="polite">
-        {customers.message}
-      </p>
-      {answer && (
+      {answer && losses && (
         <>
-          <h3>
-            {answer.contributions.country ?? 'Unassigned country'} ·{' '}
-            {answer.contributions.previousMonth.slice(0, 7)} →{' '}
-            {answer.contributions.currentMonth.slice(0, 7)}
-          </h3>
-          <div
-            className="overflow-x-auto"
-            tabIndex={0}
-            role="region"
-            aria-label="Customer contributions table"
-          >
-            <table className="my-4 w-full min-w-[620px] text-left">
-              <caption className="text-left font-semibold">
-                Five largest negative customer contributions (EUR)
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Customer</th>
-                  <th scope="col">Previous MRR</th>
-                  <th scope="col">Current MRR</th>
-                  <th scope="col">Contribution</th>
-                </tr>
-              </thead>
-              <tbody>
-                {answer.contributions.largestLosses.map((row) => (
-                  <tr key={row.customerId}>
-                    <th scope="row">
-                      {row.customerName ?? row.customerId}
-                      {row.customerName && (
-                        <span className="meta-line"> {row.customerId}</span>
-                      )}
+          {losses.length > 0 && (
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Customer contributions table"
+            >
+              <table className="my-4 w-full text-left">
+                <caption className="sr-only">
+                  Five largest losses in{' '}
+                  {countryName(answer.contributions.country)}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Customer</th>
+                    <th scope="col" className="amount month-amount">
+                      {monthName(answer.contributions.previousMonth)}
                     </th>
-                    <td>{figure(row.previousMrrEurCents, false, row)}</td>
-                    <td>{figure(row.currentMrrEurCents, false, row)}</td>
-                    <td>{figure(row.mrrChangeEurCents, true, row)}</td>
+                    <th scope="col" className="amount month-amount">
+                      {monthName(answer.contributions.currentMonth)}
+                    </th>
+                    <th scope="col" className="amount">
+                      Change
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          {answer.contributions.largestLosses.length === 0 && (
-            <p>No negative customer contributions in this country.</p>
+                </thead>
+                <tbody>
+                  {losses.map((row) => (
+                    <tr key={row.customerId}>
+                      <th scope="row">
+                        {row.customerName ?? row.customerId}
+                        {row.customerName && <small>{row.customerId}</small>}
+                      </th>
+                      <td className="amount month-amount">
+                        {figure(row.previousMrrEurCents, false, row)}
+                      </td>
+                      <td className="amount month-amount">
+                        {figure(row.currentMrrEurCents, false, row)}
+                      </td>
+                      <td className="amount">
+                        {figure(row.mrrChangeEurCents, true, row)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
           <dl>
-            <dt>Positive offsets</dt>
+            <dt>Gains</dt>
             <dd>
               {figure(answer.contributions.positiveOffsetsEurCents, true)}
             </dd>
-            <dt>Remaining net movement</dt>
+            <dt>Losses beyond the five largest</dt>
             <dd>
               {figure(answer.contributions.remainingNetMovementEurCents, true)}
             </dd>
-            <dt>Country MRR: previous → current</dt>
-            <dd>
-              {figure(answer.contributions.previousMrrEurCents)} →{' '}
-              {figure(answer.contributions.currentMrrEurCents)}
-            </dd>
-            <dt>Country net movement</dt>
+            <dt>MRR in {monthName(answer.contributions.previousMonth)}</dt>
+            <dd>{figure(answer.contributions.previousMrrEurCents)}</dd>
+            <dt>MRR in {monthName(answer.contributions.currentMonth)}</dt>
+            <dd>{figure(answer.contributions.currentMrrEurCents)}</dd>
+            <dt>Change</dt>
             <dd>{figure(answer.contributions.mrrChangeEurCents, true)}</dd>
           </dl>
           <ul>
@@ -104,8 +119,18 @@ export function Customers({ investigation }: { investigation: Investigation }) {
               <li key={text}>{text}</li>
             ))}
           </ul>
+          {losses.length > 0 && (
+            <NextQuestions
+              investigation={investigation}
+              from="customers"
+              questions={reasonQuestions(investigation, 'customers').slice(
+                0,
+                1,
+              )}
+            />
+          )}
         </>
       )}
-    </section>
+    </Step>
   );
 }

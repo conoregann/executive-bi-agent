@@ -1,4 +1,5 @@
 import { formatEur, type InvestigationAnswer } from '@executive-bi/schemas';
+import type { ReactNode } from 'react';
 import { Figure } from './figure.tsx';
 import { monthName } from './format.ts';
 import type { Investigation } from './use-investigation.ts';
@@ -9,11 +10,14 @@ export function Losses({
   investigationId,
   drivers,
   previousMonth,
+  children,
 }: {
   investigation: Investigation;
   investigationId: string;
   drivers: InvestigationAnswer['drivers'];
   previousMonth: string;
+  /** Questions that extend this finding. */
+  children: ReactNode;
 }) {
   return (
     <section className="result-section losses" aria-labelledby="losses-heading">
@@ -80,6 +84,7 @@ export function Losses({
           </table>
         </>
       )}
+      {children}
     </section>
   );
 }

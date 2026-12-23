@@ -1,34 +1,29 @@
 import { Figure } from './figure.tsx';
-import { customerScope } from './format.ts';
-import { RequestStatus } from './request-status.tsx';
+import { monthName } from './format.ts';
+import { Step } from './path.tsx';
 import { percent } from './trail-content.ts';
-import type { Investigation } from './use-investigation.ts';
+import type { Investigation, PathStep } from './use-investigation.ts';
 
-export function Churn({ investigation }: { investigation: Investigation }) {
-  const { busy, churn, calculateChurn } = investigation;
+export function Churn({
+  investigation,
+  step,
+}: {
+  investigation: Investigation;
+  step: PathStep;
+}) {
+  const { churn } = investigation;
   const { answer } = churn;
   return (
-    <section
-      className="result-section follow-section"
-      aria-labelledby="churn-heading"
-      aria-busy={busy}
+    <Step
+      step={step}
+      state={churn}
+      finding={
+        answer &&
+        `${answer.value.churnedCustomers} of ${answer.value.startingCustomers} customers left`
+      }
     >
-      <h2 id="churn-heading">Customer churn rate</h2>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void calculateChurn()}
-      >
-        Calculate customer churn
-      </button>
-      <RequestStatus state={churn} />
       {answer && (
         <>
-          <p className="meta-line">
-            {answer.value.previousMonth.slice(0, 7)} to{' '}
-            {answer.value.currentMonth.slice(0, 7)} · Customers:{' '}
-            {customerScope(answer.permittedCustomerIds)}
-          </p>
           <div className="churn-highlight" aria-label="Customer churn result">
             <p className="churn-rate-value">
               {answer.value.rate === null ? (
@@ -48,9 +43,10 @@ export function Churn({ investigation }: { investigation: Investigation }) {
             <div className="churn-rate-copy">
               <p className="churn-rate-label">Customer churn rate</p>
               <p className="churn-count">
-                <strong>{answer.value.churnedCustomers}</strong> of{' '}
-                <strong>{answer.value.startingCustomers}</strong> starting
-                customers churned
+                Of {answer.value.startingCustomers} customers paying in{' '}
+                {monthName(answer.value.previousMonth)},{' '}
+                {answer.value.churnedCustomers} paid nothing in{' '}
+                {monthName(answer.value.currentMonth)}.
               </p>
               {answer.value.rate === null && (
                 <p className="meta-line">
@@ -66,6 +62,6 @@ export function Churn({ investigation }: { investigation: Investigation }) {
           ))}
         </>
       )}
-    </section>
+    </Step>
   );
 }

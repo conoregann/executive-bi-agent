@@ -201,7 +201,7 @@ export function synthesizeCustomerFollowUpAnswer(
     sourceEvidenceIds: [roles.previous, roles.current, roles.calculation],
     limitations: [
       'Customer contributions measure changes in country MRR, including country transfers. They do not classify churn or acquisition or explain business causes.',
-      'The five largest negative contributions are shown. Positive offsets include all gains; remaining net movement includes all other losses. Full customer values remain inspectable in the evidence.',
+      'The five largest losses are shown. Gains include every increase, and smaller losses are given as one total. The evidence holds every customer.',
       ...(record.country === null
         ? ['This row represents MRR without a country dimension.']
         : []),

@@ -1,5 +1,5 @@
 import { formatEur, type InvestigationEvidence } from '@executive-bi/schemas';
-import { customerScope, monthLabel, monthName } from './format.ts';
+import { countryName, customerScope, monthLabel, monthName } from './format.ts';
 import type { TrailTarget } from './use-investigation.ts';
 
 /** One line of a calculation, such as `July −€146,000`. */
@@ -137,7 +137,7 @@ export function queryLabel({ scope, content }: InvestigationEvidence): string {
       : scope.metric === 'customer_churn_cohort'
         ? `Customers paying at the end of ${month}`
         : scope.metric === 'customer_country_mrr'
-          ? `MRR by customer in ${string(scope.country) || 'no country'}, ${month}`
+          ? `MRR by customer in ${countryName(string(scope.country) || null)}, ${month}`
           : scope.groupBy
             ? `MRR by ${string(scope.groupBy)}, ${month}`
             : `MRR at the end of ${month}`;
