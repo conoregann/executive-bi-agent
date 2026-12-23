@@ -148,7 +148,7 @@ Design one flagship screen, then derive the rest from it.
 - [x] **4.6 Fix charts and inputs.** Distinguish gains from losses by color and
       label, fit mobile, add a trend, and replace typed IDs with a customer
       picker.
-- [ ] **4.7 Keep work.** Save history on the server and give each investigation a
+- [x] **4.7 Keep work.** Save history on the server and give each investigation a
       link that still checks current access.
 
 **Exit:** a first-time viewer can state the answer, its main driver, and its

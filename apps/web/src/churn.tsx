@@ -2,7 +2,8 @@ import { Figure } from './figure.tsx';
 import { monthName } from './format.ts';
 import { Step } from './path.tsx';
 import { percent } from './trail-content.ts';
-import type { Investigation, PathStep } from './use-investigation.ts';
+import type { PathStep } from './path-steps.ts';
+import type { Investigation } from './use-investigation.ts';
 
 export function Churn({
   investigation,

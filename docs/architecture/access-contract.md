@@ -26,13 +26,31 @@ Counts live in the API process: a restart clears them, and several instances
 would each keep their own. Anyone can delay another user's sign-in by failing it
 on purpose.
 
-## Investigation ownership
+## Ownership and sharing
 
 An investigation belongs to the user who started it, and a follow-up to the owner
 of its parent. The owner is saved in the same statement that reserves the
-investigation ID; if one cannot be saved, neither is. Another user's
-investigation, even with the same grants, returns the same `404` as one that does
-not exist. Investigations saved before owners existed cannot be read.
+investigation ID; if one cannot be saved, neither is. Investigations saved before
+owners existed cannot be read.
+
+An investigation is private until its owner shares it. `PUT
+/v1/investigations/:id/share` shares it with its follow-ups, now and later, and
+`DELETE` makes it private again. Only a first investigation can be shared, not a
+follow-up on its own.
+
+| User                                                   | Read | Follow up, share |
+| ------------------------------------------------------ | ---- | ---------------- |
+| Owner                                                  | Yes  | Yes              |
+| Another user, when shared, who may see all it contains | Yes  | No               |
+| Anyone else                                            | No   | No               |
+
+“All it contains” means every customer in its scope and every document in its
+evidence, checked against current grants and policies on each read. An
+investigation of all customers can therefore be read only by an admin. Every refusal
+is the same `404` as for an investigation that does not exist.
+
+`GET /v1/investigations` lists only the user's own, never those shared with them,
+and leaves out any whose customers they may no longer see.
 
 ## Customer scope
 

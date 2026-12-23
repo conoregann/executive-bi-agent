@@ -2,11 +2,10 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { InvestigationEvidence } from '@executive-bi/schemas';
 import { CopyMarkdownButton } from './copy-markdown.tsx';
-import { monthLabel } from './format.ts';
+import { dayLabel, monthLabel } from './format.ts';
 import { MarkdownContent } from './markdown.tsx';
 import {
   calculationLines,
-  dayLabel,
   queryLabel,
   queryValue,
   sourceRecords,

@@ -162,6 +162,8 @@ export type StoredPlan =
 export interface StoredInvestigation {
   plan: StoredPlan;
   ownerId: string;
+  /** Whether the owner shared it. Follow-ups are shared through their root. */
+  shared: boolean;
   record?: StoredRecord;
   evidence: readonly InvestigationEvidence[];
 }
@@ -175,17 +177,38 @@ export interface InvestigationStore {
     evidence: readonly InvestigationEvidence[],
   ): Promise<void>;
   get(investigationId: string): Promise<StoredInvestigation | undefined>;
+  /** One owner's completed MRR investigations, newest first. */
+  list(ownerId: string, limit: number): Promise<readonly SavedInvestigation[]>;
+  /** Every completed follow-up below an investigation, in the order asked. */
+  followUps(investigationId: string): Promise<readonly StoredRecord[]>;
+  /** Returns false unless this owner has the investigation. */
+  setShared(
+    investigationId: string,
+    ownerId: string,
+    shared: boolean,
+  ): Promise<boolean>;
+}
+
+export interface SavedInvestigation {
+  record: StoredRecord;
+  createdAt: string;
 }
 
 export class InMemoryInvestigationStore implements InvestigationStore {
-  private readonly records = new Map<string, StoredInvestigation>();
+  // In the order they were reserved.
+  private readonly records = new Map<
+    string,
+    StoredInvestigation & { createdAt: string }
+  >();
 
   async reserve(plan: StoredPlan, ownerId: string): Promise<boolean> {
     if (this.records.has(plan.investigationId)) return false;
     this.records.set(plan.investigationId, {
       plan,
       ownerId,
+      shared: false,
       evidence: [],
+      createdAt: new Date().toISOString(),
     });
     return true;
   }
@@ -208,6 +231,45 @@ export class InMemoryInvestigationStore implements InvestigationStore {
   async get(investigationId: string): Promise<StoredInvestigation | undefined> {
     const stored = this.records.get(investigationId);
     return stored === undefined ? undefined : structuredClone(stored);
+  }
+
+  async list(ownerId: string, limit: number): Promise<SavedInvestigation[]> {
+    return [...this.records.values()]
+      .reverse()
+      .flatMap(({ record, createdAt, ...stored }) =>
+        stored.ownerId === ownerId &&
+        record?.kind === 'mrr_decline' &&
+        record.status === 'completed'
+          ? [{ record: structuredClone(record), createdAt }]
+          : [],
+      )
+      .slice(0, limit);
+  }
+
+  async followUps(investigationId: string): Promise<StoredRecord[]> {
+    const path = new Set([investigationId]);
+    return [...this.records.values()].flatMap(({ record }) => {
+      if (
+        !record ||
+        !('parentInvestigationId' in record) ||
+        !path.has(record.parentInvestigationId) ||
+        record.status !== 'completed'
+      )
+        return [];
+      path.add(record.investigationId);
+      return [structuredClone(record)];
+    });
+  }
+
+  async setShared(
+    investigationId: string,
+    ownerId: string,
+    shared: boolean,
+  ): Promise<boolean> {
+    const stored = this.records.get(investigationId);
+    if (stored?.ownerId !== ownerId) return false;
+    this.records.set(investigationId, { ...stored, shared });
+    return true;
   }
 }
 
@@ -260,31 +322,52 @@ export class MrrDeclineInvestigationService {
   }
 
   /** Another user's investigation looks the same as one that does not exist. */
+  /**
+   * Finds an investigation the user owns, or one that its owner shared. The
+   * caller still checks the user's current customers and documents.
+   */
   async getInvestigation(
     investigationId: string,
     userId: string,
   ): Promise<
-    ({ status: 'ok' } & InvestigationSource) | { status: 'not_found' }
+    | ({ status: 'ok'; owned: boolean; shared: boolean } & InvestigationSource)
+    | { status: 'not_found' }
   > {
     const stored = await this.store.get(investigationId);
-    if (!stored?.record || stored.ownerId !== userId)
-      return { status: 'not_found' };
-    return {
-      status: 'ok',
-      ...(await this.withParent(stored, stored.record)),
-    };
+    if (!stored?.record) return { status: 'not_found' };
+    const owned = stored.ownerId === userId;
+    const source = await this.withParent(stored, stored.record);
+    let root: InvestigationSource | undefined = source;
+    while (root && 'parentInvestigationId' in root.record) root = root.parent;
+    const shared = root?.shared === true;
+    return owned || shared
+      ? { status: 'ok', ...source, owned, shared }
+      : { status: 'not_found' };
+  }
+
+  listInvestigations(ownerId: string, limit: number) {
+    return this.store.list(ownerId, limit);
+  }
+
+  listFollowUps(investigationId: string) {
+    return this.store.followUps(investigationId);
+  }
+
+  setShared(investigationId: string, ownerId: string, shared: boolean) {
+    return this.store.setShared(investigationId, ownerId, shared);
   }
 
   /** Access to a child covers the immutable parents its answer relies on. */
   private async withParent(
-    { ownerId, evidence }: StoredInvestigation,
+    { ownerId, shared, evidence }: StoredInvestigation,
     record: StoredRecord,
   ): Promise<InvestigationSource> {
     if (!('parentInvestigationId' in record))
-      return { ownerId, record, evidence };
+      return { ownerId, shared, record, evidence };
     const parent = await this.store.get(record.parentInvestigationId);
     return {
       ownerId,
+      shared,
       record,
       evidence,
       parent: parent?.record && (await this.withParent(parent, parent.record)),
@@ -300,6 +383,8 @@ export class MrrDeclineInvestigationService {
   ): Promise<InvestigationResult | { status: 'not_found' }> {
     const parent = await this.getInvestigation(parentId, userId);
     if (parent.status !== 'ok') return parent;
+    // Sharing lets others read, never add to the path.
+    if (!parent.owned) return { status: 'not_found' };
     const kind =
       typeof input === 'object' && input !== null && 'kind' in input
         ? input.kind

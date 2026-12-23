@@ -9,6 +9,8 @@ import {
   investigationOptionsSchema,
   previousMonthOf,
   investigationFailureSchema,
+  investigationListSchema,
+  investigationPathSchema,
   investigationResponseSchema,
   mrrDeclineRequestSchema,
   storedInvestigationRecordSchema,
@@ -36,8 +38,10 @@ const INVESTIGATIONS_PATH = '/v1/investigations';
 const QUESTION_PATH = '/v1/investigations/resolve-question';
 const OPTIONS_PATH = '/v1/investigation-options';
 const SESSIONS_PATH = '/v1/sessions';
+/** The most saved investigations one history lists. */
+const HISTORY_LIMIT = 100;
 const STORED_PATH =
-  /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/(follow-ups|answer))?$/u;
+  /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/(follow-ups|answer|share))?$/u;
 
 /** Names a path without its IDs, which callers choose. */
 export function routeTemplate(pathname: string): string | undefined {
@@ -91,6 +95,8 @@ export class MrrDeclineApi {
       if (!parsed.success) return invalidResponse(parsed.error.message);
       return Response.json(resolveQuestion(parsed.data.question));
     }
+    if (pathname === INVESTIGATIONS_PATH && request.method === 'GET')
+      return this.history(user);
     const detail = STORED_PATH.exec(pathname);
     if (detail) return this.fetchStored(request, user, detail);
     if (request.method !== 'POST' || pathname !== INVESTIGATIONS_PATH) {
@@ -119,6 +125,29 @@ export class MrrDeclineApi {
       user.userId,
     );
     return resultResponse(result);
+  }
+
+  /** The user's own investigations that their current customers still allow. */
+  private async history(user: UserAccess): Promise<Response> {
+    const saved = await this.investigation.listInvestigations(
+      user.userId,
+      HISTORY_LIMIT,
+    );
+    return Response.json(
+      investigationListSchema.parse({
+        status: 'ok',
+        investigations: saved
+          .filter(({ record }) =>
+            permitsRecord(user, record.permittedCustomerIds),
+          )
+          .map(({ record, createdAt }) => ({
+            investigationId: record.investigationId,
+            month: record.month,
+            permittedCustomerIds: record.permittedCustomerIds,
+            createdAt,
+          })),
+      }),
+    );
   }
 
   /** The customers this user may see, and the months that can be compared. */
@@ -218,6 +247,25 @@ export class MrrDeclineApi {
       )
     )
       return notFound();
+    if (action === 'share') {
+      // Only a whole investigation is shared, and only by its owner.
+      if (!found.owned || found.record.kind !== 'mrr_decline')
+        return notFound();
+      if (request.method !== 'PUT' && request.method !== 'DELETE')
+        return notFound();
+      const shared = request.method === 'PUT';
+      await this.investigation.setShared(investigationId!, user.userId, shared);
+      return Response.json({ status: 'ok', shared });
+    }
+    if (action === 'follow-ups' && request.method === 'GET')
+      return Response.json(
+        investigationPathSchema.parse({
+          status: 'ok',
+          owned: found.owned,
+          shared: found.shared,
+          records: await this.investigation.listFollowUps(investigationId!),
+        }),
+      );
     const followUp = action === 'follow-ups';
     if (request.method !== (followUp ? 'POST' : 'GET')) return notFound();
     if (followUp) {

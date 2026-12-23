@@ -48,14 +48,27 @@ safe Markdown subset; raw HTML is never interpreted, and a copy control places
 the verbatim Markdown excerpt on the clipboard.
 
 A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. The session token lives only in page memory. It never enters URLs or browser
-storage. Reloading and sign-out clear access and recent history; sign-out also ends the session on the server. “Past investigations” opens a
-searchable history for the latest 20 completed investigations in the current
-page session. Reopening restores the retained answer, completed follow-up results,
-and their evidence without rerunning tools. A new submission
-replaces the active result and leaves completed investigations in that session
-history. History is not persisted to browser storage or available after reload.
+storage. Sign-out also ends the session on the server.
+
 Only the latest evidence request may update the trail. Reads use
 `no-store`; the API also marks responses `no-store`.
+
+## Links and history
+
+Each completed investigation has its own address, `#/investigations/<id>`. The part
+after `#` is not sent to the web server. Back and Forward move between
+investigations. A reload needs a new sign-in, then opens the address again.
+
+Opening an address reads the stored answer and rebuilds the path from the stored
+follow-ups. No tool or model runs. An address that does not exist, or that the user
+may not open, gets one message for both. Sign-out removes the address and everything
+on the page.
+
+“Past investigations” lists the user's saved ones from the server, with a search by
+month or customer. “Share” explains who will be able to read the investigation,
+copies its link, and can stop sharing. Someone reading a shared investigation is told
+so, and is not offered follow-ups. See
+[ownership and sharing](access-contract.md#ownership-and-sharing).
 
 ## Evidence trail
 
@@ -92,7 +105,7 @@ A keyboard-operable “How this answer was generated” disclosure shows the
 recorded plan, terminal outcome, and supporting cited evidence. It is
 a retained plan, not execution timing or live progress. It uses the creation
 response's validated record and the answer's cited evidence; opening it runs no
-tools. The trail follows the active answer, including when reopened from session history.
+tools. The trail follows the active answer, including one opened from history.
 
 ## Follow-ups
 

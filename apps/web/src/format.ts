@@ -62,3 +62,13 @@ export function citationLabel(answer: InvestigationAnswer, id: string) {
   }
   return 'Inspect evidence';
 }
+
+/** `1 September 2026`. */
+export function dayLabel(value: string) {
+  return new Date(value).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}

@@ -56,6 +56,68 @@ test(
       assert.equal(await reserve(id, id), true);
       assert.equal((await store.get(id)).ownerId, id);
       assert.equal(await reserve(id, id), false);
+      // History, follow-ups, and sharing read the same rows.
+      const steps = [
+        'compare_mrr',
+        'get_mrr_movement',
+        'get_customer_mrr_movement',
+        'breakdown_mrr_by_plan',
+        'search_company_knowledge',
+      ];
+      const comparison = [
+        'breakdown_mrr_by_country_previous',
+        'breakdown_mrr_by_country_current',
+      ];
+      const record = (investigationId, fields) => ({
+        investigationId,
+        month: '2026-08-01',
+        permittedCustomerIds: ['cust_acme'],
+        status: 'completed',
+        evidenceIds: [],
+        warnings: [],
+        ...fields,
+      });
+      await store.finalize(
+        id,
+        record(id, {
+          kind: 'mrr_decline',
+          plan: { investigationId: id, steps, maximumToolCalls: 5 },
+          driverCustomerIds: [],
+        }),
+        [],
+      );
+      const child = `${id}_child`;
+      await reserve(child, id);
+      await store.finalize(
+        child,
+        record(child, {
+          kind: 'mrr_country_follow_up',
+          parentInvestigationId: id,
+          plan: {
+            investigationId: child,
+            steps: comparison,
+            maximumToolCalls: 2,
+          },
+        }),
+        [],
+      );
+      const listed = await store.list(id, 10);
+      assert.deepEqual(
+        listed.map((item) => item.record.investigationId),
+        [id],
+      );
+      assert.ok(Date.parse(listed[0].createdAt) > 0);
+      assert.deepEqual(await store.list('unknown_user', 10), []);
+      assert.deepEqual(
+        (await store.followUps(id)).map((item) => item.investigationId),
+        [child],
+      );
+      assert.equal((await store.get(id)).shared, false);
+      assert.equal(await store.setShared(id, 'unknown_user', true), false);
+      assert.equal(await store.setShared(id, id, true), true);
+      assert.equal((await store.get(id)).shared, true);
+      assert.equal(await store.setShared(id, id, false), true);
+      assert.equal((await store.get(id)).shared, false);
       // Saved before owners existed.
       await client.query(
         "INSERT INTO app.investigations (investigation_id, plan) VALUES ($1, '{}')",

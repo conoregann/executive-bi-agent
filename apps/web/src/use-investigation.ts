@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type {
   ChurnFollowUpAnswer,
   CountryFollowUpAnswer,
@@ -13,21 +13,40 @@ import {
   readAnswer,
   readChurnFollowUpAnswer,
   readCountryFollowUpAnswer,
+  readCrossSourceAnswer,
   readCustomerFollowUpAnswer,
   readEvidence,
+  readSaved,
+  setShared,
   startChurnFollowUp,
   startCountryFollowUp,
   startCustomerFollowUp,
   startInvestigation,
 } from './client.ts';
 import { countryName } from './format.ts';
-import { useRequest, type RequestState } from './use-request.ts';
+import { showLink } from './link.ts';
+import {
+  churnStep,
+  contextStep,
+  countryStep,
+  customersStep,
+  savedPath,
+  withStep,
+  type PathStep,
+} from './path-steps.ts';
+import { useRequest } from './use-request.ts';
 
 export type MrrRecord = Extract<
   InvestigationResponse['record'],
   { kind: 'mrr_decline' }
 >;
-export type MainAnswer = { record: MrrRecord; answer: InvestigationAnswer };
+export type MainAnswer = {
+  record: MrrRecord;
+  answer: InvestigationAnswer;
+  /** Only the owner can ask follow-ups or share. */
+  owned: boolean;
+  shared: boolean;
+};
 
 /** The figure or citation whose trail is open. */
 export type TrailTarget = {
@@ -46,33 +65,14 @@ export type TrailTarget = {
   };
 };
 
-type StepKind = 'churn' | 'country' | 'customers' | 'context';
-
-/** A follow-up on the path, and the finding it was asked from. */
-export type PathStep = {
-  id: number;
-  kind: StepKind;
-  from: StepKind | 'answer';
-  question: string;
-  /** Its name in the overview of the path. */
-  label: string;
-};
-
-export type HistoryEntry = {
-  path: readonly PathStep[];
-  main: RequestState<MainAnswer> & { answer: MainAnswer };
-  churn: RequestState<ChurnFollowUpAnswer>;
-  country: RequestState<CountryFollowUpAnswer>;
-  customers: RequestState<CustomerFollowUpAnswer>;
-  context: RequestState<CrossSourceAnswer>;
-};
-
 /** Wide enough for the trail to sit beside the answer. */
 export const WIDE = '(min-width: 1041px)';
 
 export type Investigation = ReturnType<typeof useInvestigation>;
 
-/** One investigation with its follow-ups, open evidence, and session history. */
+type SavedStep = { step: PathStep; restore: () => void };
+
+/** One investigation with its follow-ups and open evidence. */
 export function useInvestigation() {
   const main = useRequest<MainAnswer>();
   const churn = useRequest<ChurnFollowUpAnswer>();
@@ -80,68 +80,117 @@ export function useInvestigation() {
   const customers = useRequest<CustomerFollowUpAnswer>();
   const context = useRequest<CrossSourceAnswer>();
   const evidence = useRequest<readonly InvestigationEvidence[]>();
+  /** Counts what was opened, so the same investigation can open twice. */
+  const [visit, setVisit] = useState(0);
   const [path, setPath] = useState<readonly PathStep[]>([]);
-  const stepId = useRef(0);
   const [trail, setTrail] = useState<TrailTarget>();
-  const [earlier, setEarlier] = useState<HistoryEntry[]>([]);
   const busy = [main, churn, country, customers, context].some(
     (request) => request.state.busy,
   );
-
-  // The open investigation leads the history; the rest were open before it.
-  const { answer } = main.state;
-  const open: HistoryEntry | undefined = answer && {
-    path,
-    main: { ...main.state, answer },
-    churn: churn.state,
-    country: country.state,
-    customers: customers.state,
-    context: context.state,
-  };
-  const history = [
-    ...(open ? [open] : []),
-    ...earlier.filter((entry) => entry.main.id !== open?.main.id),
-  ].slice(0, 20);
 
   const followUps = { churn, country, customers, context };
 
   /** Adds a step. An earlier one of its kind goes, with all that came from it. */
   function addStep(step: Omit<PathStep, 'id'>) {
-    const removed = new Set<PathStep['from']>([step.kind]);
-    // Steps are in the order asked, so a step always follows its origin.
-    const kept = path.filter(({ kind, from }) => {
-      if (removed.has(from)) removed.add(kind);
-      return !removed.has(kind);
-    });
-    for (const { kind } of path) if (removed.has(kind)) followUps[kind].set();
-    stepId.current += 1;
-    setPath([...kept, { ...step, id: stepId.current }]);
+    const next = withStep(path, step);
+    for (const { kind } of path)
+      if (kind === step.kind || !next.some((item) => item.kind === kind))
+        followUps[kind].set();
+    setPath(next);
   }
 
-  function start(month: string, customerIds: readonly string[]) {
-    setEarlier(history);
+  /** Clears the page for another investigation. */
+  function reset() {
+    setVisit((value) => value + 1);
     setPath([]);
-    for (const request of Object.values(followUps)) request.set();
+    for (const request of [main, ...Object.values(followUps)]) request.set();
     closeTrail();
-    return main.run('Investigating the change in MRR…', async () => {
-      const result = await startInvestigation(month, customerIds);
-      const { record } = result;
-      const id = record.investigationId;
-      if (result.status === 'blocked')
-        return {
-          id,
-          message: `Investigation blocked: ${result.error ?? 'Required evidence is unavailable.'} ${result.warnings.join(' ')}`,
-        };
-      const answer = await readAnswer(id);
-      showHeadlineTrail(record, answer);
-      return { id, answer: { record, answer }, message: '' };
-    });
   }
 
-  async function calculateChurn(question: string) {
+  async function start(month: string, customerIds: readonly string[]) {
+    reset();
+    let opened: MainAnswer | undefined;
+    const latest = await main.run(
+      'Investigating the change in MRR…',
+      async () => {
+        const result = await startInvestigation(month, customerIds);
+        const { record } = result;
+        const id = record.investigationId;
+        if (result.status === 'blocked')
+          return {
+            id,
+            message: `Investigation blocked: ${result.error ?? 'Required evidence is unavailable.'} ${result.warnings.join(' ')}`,
+          };
+        const answer = await readAnswer(id);
+        opened = { record, answer, owned: true, shared: false };
+        return { id, answer: opened, message: '' };
+      },
+    );
+    if (!latest || !opened) return;
+    showLink(opened.record.investigationId);
+    showHeadlineTrail(opened);
+  }
+
+  /** Opens a saved investigation as it was left. Reads only; nothing runs. */
+  async function open(id: string) {
+    reset();
+    let opened: MainAnswer | undefined;
+    let saved: SavedStep[] = [];
+    const latest = await main.run('Opening the investigation…', async () => {
+      const { record, records, owned, shared } = await readSaved(id);
+      const [answer, steps] = await Promise.all([
+        readAnswer(id),
+        Promise.all(savedPath(id, records).map(readStep)),
+      ]);
+      saved = steps;
+      opened = { record, answer, owned, shared };
+      return { id, answer: opened, message: '' };
+    });
+    if (!latest || !opened) return;
+    setPath(saved.map(({ step }) => step));
+    for (const { restore } of saved) restore();
+    showHeadlineTrail(opened);
+  }
+
+  /** Reads one saved step, to be shown once the whole path has been read. */
+  async function readStep(step: PathStep & { recordId: string }) {
+    const { recordId: id, ...item } = step;
+    const done = { busy: false, message: '', id };
+    switch (step.kind) {
+      case 'churn': {
+        const answer = await readChurnFollowUpAnswer(id);
+        return { step: item, restore: () => churn.set({ ...done, answer }) };
+      }
+      case 'country': {
+        const answer = await readCountryFollowUpAnswer(id);
+        return { step: item, restore: () => country.set({ ...done, answer }) };
+      }
+      case 'customers': {
+        const answer = await readCustomerFollowUpAnswer(id);
+        return {
+          step: item,
+          restore: () => customers.set({ ...done, answer }),
+        };
+      }
+      case 'context': {
+        const answer = await readCrossSourceAnswer(id);
+        return { step: item, restore: () => context.set({ ...done, answer }) };
+      }
+    }
+  }
+
+  /** Lets others with the same access read this investigation, or stops that. */
+  async function share(shared: boolean) {
+    const { id, answer } = main.state;
+    if (!id || !answer) return;
+    await setShared(id, shared);
+    main.set({ ...main.state, answer: { ...answer, shared } });
+  }
+
+  async function calculateChurn() {
     const parent = main.state.id;
     if (!parent) return;
-    addStep({ kind: 'churn', from: 'answer', question, label: 'Share lost' });
+    addStep(churnStep);
     await churn.run(
       'Calculating customer churn from both monthly snapshots…',
       async () => {
@@ -161,10 +210,10 @@ export function useInvestigation() {
     );
   }
 
-  async function compareCountries(question: string) {
+  async function compareCountries() {
     const parent = main.state.id;
     if (!parent) return;
-    addStep({ kind: 'country', from: 'answer', question, label: 'Countries' });
+    addStep(countryStep);
     await country.run(
       'Comparing country MRR against the previous month…',
       async () => {
@@ -188,12 +237,7 @@ export function useInvestigation() {
     const parent = country.state.id;
     if (!parent) return;
     const name = countryName(countryCode);
-    addStep({
-      kind: 'customers',
-      from: 'country',
-      question: `Who is behind the change in ${name}?`,
-      label: `Customers in ${name}`,
-    });
+    addStep(customersStep(countryCode));
     await customers.run(
       `Loading customer contributions for ${name}…`,
       async () => {
@@ -220,23 +264,11 @@ export function useInvestigation() {
    * Looks for reasons in other sources, for the customers of one finding.
    * `sources` is the exact question the API supports.
    */
-  async function findContext(
-    from: 'answer' | 'customers',
-    question: string,
-    sources: string,
-  ) {
+  async function findContext(from: 'answer' | 'customers', sources: string) {
     const parent = (from === 'customers' ? customers : main).state.id;
     if (!parent) return;
     const { country: code } = customers.state.answer?.contributions ?? {};
-    addStep({
-      kind: 'context',
-      from,
-      question,
-      label:
-        from === 'customers' && code !== undefined
-          ? `Reasons in ${countryName(code)}`
-          : 'Reasons',
-    });
+    addStep(contextStep(from, code, sources));
     await context.run(
       'Validating retained revenue evidence, planning approved sources, then gathering scoped context…',
       async () => {
@@ -285,26 +317,14 @@ export function useInvestigation() {
   }
 
   /** Beside the answer, the trail of the headline is open from the start. */
-  function showHeadlineTrail(record: MrrRecord, answer: InvestigationAnswer) {
+  function showHeadlineTrail({ record, answer }: MainAnswer) {
     const target = headlineTarget(record, answer);
     if (target && matchMedia(WIDE).matches) void openTrail(target);
   }
 
-  /** Restores a finished investigation without running anything again. */
-  function reopen(entry: HistoryEntry) {
-    setEarlier(history);
-    closeTrail();
-    showHeadlineTrail(entry.main.answer.record, entry.main.answer.answer);
-    setPath(entry.path);
-    main.set({ ...entry.main, message: '' });
-    churn.set({ ...entry.churn, message: '' });
-    country.set({ ...entry.country, message: '' });
-    customers.set({ ...entry.customers, message: '' });
-    context.set({ ...entry.context, message: '' });
-  }
-
   return {
     busy,
+    visit,
     main: main.state,
     churn: churn.state,
     country: country.state,
@@ -313,7 +333,6 @@ export function useInvestigation() {
     path,
     trail,
     evidence: evidence.state,
-    history,
     start,
     calculateChurn,
     compareCountries,
@@ -321,7 +340,9 @@ export function useInvestigation() {
     findContext,
     openTrail,
     closeTrail,
-    reopen,
+    open,
+    reset,
+    share,
   };
 }
 

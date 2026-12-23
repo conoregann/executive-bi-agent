@@ -9,8 +9,11 @@ import {
   customerFollowUpRequestSchema,
   investigationAnswerSchema,
   investigationEvidenceSchema,
+  investigationListSchema,
   investigationOptionsSchema,
+  investigationPathSchema,
   investigationResponseSchema,
+  mrrDeclineRecordSchema,
   mrrDeclineRequestSchema,
   resolveQuestionRequestSchema,
   resolveQuestionResponseSchema,
@@ -116,6 +119,51 @@ function parseInvestigation<Kind extends StoredRecord['kind']>(
     ...parsed.data,
     record: parsed.data.record as Extract<StoredRecord, { kind: Kind }>,
   };
+}
+
+/** Reads one of the user's own lists, or a stored investigation. */
+async function getJson(path: string) {
+  return readJson(await sessionFetch(path, { cache: 'no-store' }));
+}
+
+const investigationPath = (id: string) =>
+  `/v1/investigations/${encodeURIComponent(id)}`;
+
+/** The user's saved investigations, newest first. */
+export async function readHistory() {
+  const parsed = investigationListSchema.safeParse(
+    await getJson('/v1/investigations'),
+  );
+  if (!parsed.success)
+    throw new Error('Past investigations are unavailable. Please try again.');
+  return parsed.data.investigations;
+}
+
+/** A saved investigation, its follow-ups, and whether this user may add more. */
+export async function readSaved(id: string) {
+  const [stored, path] = await Promise.all([
+    getJson(investigationPath(id)),
+    getJson(`${investigationPath(id)}/follow-ups`),
+  ]).catch(() => {
+    throw new Error(
+      'This investigation does not exist, or you do not have access to it.',
+    );
+  });
+  const record = mrrDeclineRecordSchema.safeParse(
+    (stored as { record?: unknown } | null)?.record,
+  );
+  const parsed = investigationPathSchema.safeParse(path);
+  if (!record.success || !parsed.success)
+    throw new Error('This link does not open an investigation.');
+  return { record: record.data, ...parsed.data };
+}
+
+export async function setShared(id: string, shared: boolean) {
+  const response = await sessionFetch(`${investigationPath(id)}/share`, {
+    method: shared ? 'PUT' : 'DELETE',
+  });
+  if (!response.ok)
+    throw new Error('Sharing could not be changed. Please try again.');
 }
 
 const followUpsPath = (id: string) =>
@@ -285,7 +333,13 @@ export async function investigateCrossSource(id: string, question: string) {
     throw new Error(`Investigation blocked: ${warnings.join(' ')}`);
   const { investigationId } = record;
   return {
-    answer: crossSourceAnswerSchema.parse(await getAnswer(investigationId)),
+    answer: await readCrossSourceAnswer(investigationId),
     investigationId,
   };
+}
+export async function readCrossSourceAnswer(id: string) {
+  const parsed = crossSourceAnswerSchema.safeParse(await getAnswer(id));
+  if (!parsed.success)
+    throw new Error('Retained context is insufficient for an answer.');
+  return parsed.data;
 }

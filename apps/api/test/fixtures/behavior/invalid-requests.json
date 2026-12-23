@@ -319,12 +319,27 @@
       "headers": {}
     },
     "response": {
-      "status": 404,
+      "status": 200,
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "not_found",
-        "error": "Route not found."
+        "status": "ok",
+        "investigations": [
+          {
+            "investigationId": "scoped",
+            "month": "2026-08-01",
+            "permittedCustomerIds": [
+              "cust_acme"
+            ],
+            "createdAt": "2026-09-02T09:00:00.000Z"
+          },
+          {
+            "investigationId": "parent",
+            "month": "2026-08-01",
+            "permittedCustomerIds": [],
+            "createdAt": "2026-09-02T09:00:00.000Z"
+          }
+        ]
       }
     }
   },
@@ -627,12 +642,14 @@
       "headers": {}
     },
     "response": {
-      "status": 404,
+      "status": 200,
       "contentType": "application/json",
       "cacheControl": "no-store",
       "body": {
-        "status": "not_found",
-        "error": "Resource not found."
+        "status": "ok",
+        "owned": true,
+        "shared": false,
+        "records": []
       }
     }
   },

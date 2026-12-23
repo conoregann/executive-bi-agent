@@ -454,3 +454,117 @@ test('investigation options list only customers the user may see', async () => {
     401,
   );
 });
+
+test('history and links follow ownership, sharing, and current grants', async () => {
+  const access = new MemoryAccess(await hashPassword('synthetic-password'));
+  // Carol sees the same customer as Alice; Bob does not.
+  access.users.set('carol', {
+    userId: 'carol',
+    role: 'restricted',
+    active: true,
+    customerIds: ['cust_acme', 'cust_riviera'],
+  });
+  const api = createMrrDeclineApi(
+    await loadSyntheticMrrDeclineDependencies(),
+    access,
+  );
+  const tokens = {};
+  for (const username of ['alice', 'bob', 'carol']) {
+    const response = await api.fetch(
+      json('/sessions', { username, password: 'synthetic-password' }),
+    );
+    tokens[username] = (await response.json()).sessionToken;
+  }
+  const send = (user, method, path, body) =>
+    api.fetch(
+      new Request(base + path, {
+        method,
+        headers: {
+          'content-type': 'application/json',
+          'x-session-token': tokens[user],
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+    );
+  const status = async (...args) => (await send(...args)).status;
+  const read = async (...args) => (await send(...args)).json();
+  const root = '/investigations/root';
+  const start = { investigationId: 'root', month: '2026-08-01' };
+  await send('alice', 'POST', '/investigations', start);
+  await send('alice', 'POST', `${root}/follow-ups`, {
+    kind: 'mrr_country_follow_up',
+    investigationId: 'country',
+  });
+  await send('alice', 'POST', '/investigations/country/follow-ups', {
+    kind: 'mrr_customer_follow_up',
+    investigationId: 'customers',
+    country: 'DE',
+  });
+
+  const { investigations } = await read('alice', 'GET', '/investigations');
+  assert.deepEqual(
+    investigations.map((item) => [
+      item.investigationId,
+      item.month,
+      item.permittedCustomerIds,
+    ]),
+    [['root', '2026-08-01', ['cust_acme']]],
+  );
+  const path = await read('alice', 'GET', `${root}/follow-ups`);
+  assert.deepEqual(
+    [path.owned, path.shared, path.records.map((item) => item.investigationId)],
+    [true, false, ['country', 'customers']],
+  );
+
+  // Private until shared, even for someone with the same customers.
+  const readable = [
+    root,
+    `${root}/answer`,
+    `${root}/follow-ups`,
+    '/investigations/customers/answer',
+  ];
+  for (const item of readable)
+    assert.equal(await status('carol', 'GET', item), 404, item);
+  assert.equal(await status('carol', 'PUT', `${root}/share`), 404);
+  assert.equal(
+    await status('alice', 'PUT', '/investigations/country/share'),
+    404,
+  );
+  assert.equal(await status('alice', 'PUT', `${root}/share`), 200);
+  for (const item of readable) {
+    assert.equal(await status('carol', 'GET', item), 200, item);
+    // Sharing never widens what someone may see.
+    assert.equal(await status('bob', 'GET', item), 404, item);
+  }
+  assert.equal((await read('carol', 'GET', `${root}/follow-ups`)).owned, false);
+
+  // Reading is all it allows, and it stays out of the reader's history.
+  assert.equal(
+    await status('carol', 'POST', `${root}/follow-ups`, {
+      kind: 'customer_churn_follow_up',
+      investigationId: 'added',
+    }),
+    404,
+  );
+  assert.equal(await status('carol', 'DELETE', `${root}/share`), 404);
+  assert.deepEqual(
+    (await read('carol', 'GET', '/investigations')).investigations,
+    [],
+  );
+
+  // Losing the customer closes the link and the history at once.
+  access.users.get('carol').customerIds = ['cust_riviera'];
+  for (const item of readable)
+    assert.equal(await status('carol', 'GET', item), 404, item);
+  access.users.get('carol').customerIds = ['cust_acme'];
+  access.users.get('alice').customerIds = ['cust_riviera'];
+  assert.deepEqual(
+    (await read('alice', 'GET', '/investigations')).investigations,
+    [],
+  );
+  access.users.get('alice').customerIds = ['cust_acme'];
+
+  assert.equal(await status('alice', 'DELETE', `${root}/share`), 200);
+  for (const item of readable)
+    assert.equal(await status('carol', 'GET', item), 404, item);
+});

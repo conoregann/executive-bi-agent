@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { InvestigationOptions } from '@executive-bi/schemas';
 import { createRoot } from 'react-dom/client';
 import { signOut } from './client.ts';
+import { clearLink } from './link.ts';
 import { SignIn } from './sign-in.tsx';
 import './style.css';
 import { Workspace } from './workspace.tsx';
@@ -24,6 +25,7 @@ function App() {
       options={options}
       onSignOut={() => {
         signOut().catch((error: Error) => setNotice(error.message));
+        clearLink();
         setOptions(undefined);
       }}
     />

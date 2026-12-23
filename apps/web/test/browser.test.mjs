@@ -531,13 +531,15 @@ test('minimal input and session history reopen scoped results and child evidence
   await complete(page);
   assert.match(await page.locator('.scope').textContent(), /Riviera Advisory/);
   const history = await openHistory(page);
-  assert.equal(await history.getByRole('button').count(), 2);
+  await history
+    .getByRole('link', { name: /Riviera Advisory/ })
+    .first()
+    .waitFor();
   await page.getByLabel('Search investigations').fill('no match');
   await history.getByText('No matching investigations.').waitFor();
-  await page.getByLabel('Search investigations').fill('August');
-  await history
-    .getByRole('button', { name: 'August 2026 All customers' })
-    .click();
+  await page.getByLabel('Search investigations').fill('august 2026 all');
+  await history.getByRole('link').first().click();
+  await page.locator('.churn-rate-value').waitFor();
   assert.match(await page.locator('.scope').textContent(), /All customers/);
   assert.equal(await page.locator('.churn-rate-value').textContent(), '25%');
   await openTrail(page, page.locator('.churn-rate-value button'));
@@ -867,7 +869,7 @@ test('follow-ups form a path, each asked from the finding it extends', async (t)
   const labels = () => path.getByRole('listitem').allTextContents();
   const asked = [];
   page.on('request', (request) => {
-    if (request.url().endsWith('/follow-ups'))
+    if (request.method() === 'POST' && request.url().endsWith('/follow-ups'))
       asked.push([request.url().split('/').at(-2), request.postDataJSON()]);
   });
   assert.equal(await path.count(), 0);
@@ -924,11 +926,12 @@ test('follow-ups form a path, each asked from the finding it extends', async (t)
   assert.equal(await focused(), 'step-country');
   await assertNoHorizontalOverflow(page);
 
-  // Reopening restores the path without asking again or taking focus.
+  // Reopening reads the saved path, without asking again or taking focus.
   await complete(page);
   assert.equal(await path.count(), 0);
   const count = asked.length;
-  await (await openHistory(page)).getByRole('button').nth(1).click();
+  await (await openHistory(page)).getByRole('link').nth(1).click();
+  await path.waitFor();
   assert.equal((await labels()).length, 3);
   assert.equal(asked.length, count);
   assert.doesNotMatch(await focused(), /^step-/);
@@ -1001,4 +1004,130 @@ test('the trend breaks where a month has no complete data', async (t) => {
     (await trend.locator('.trend-line').getAttribute('d')).split('M').length,
     3,
   );
+});
+
+/** Signs in on a page that shows the sign-in form. */
+async function signInAs(page, username) {
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password').fill('synthetic_password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+}
+
+test('an investigation has its own address, through reload, Back, and sign-out', async (t) => {
+  const page = await pageForTest(t);
+  await complete(page);
+  await page.getByRole('button', { name: COUNTRIES }).click();
+  await page.getByRole('button', { name: 'Show customers in Germany' }).click();
+  await page.getByRole('button', { name: REASONS_IN_GERMANY }).click();
+  await page
+    .getByRole('heading', { name: 'The records do not confirm a reason' })
+    .waitFor();
+  const first = page.url();
+  assert.match(first, /#\/investigations\/[0-9a-f-]{36}$/);
+  await chooseCustomer(page, 'Riviera Advisory');
+  await complete(page);
+  const second = page.url();
+  assert.notEqual(second, first);
+
+  // Back opens the first again, with its question and its whole path.
+  const labels = () =>
+    page
+      .getByRole('navigation', { name: 'Investigation path' })
+      .getByRole('listitem')
+      .allTextContents();
+  const expected = [
+    'Answer',
+    'Countries',
+    'Customers in Germany',
+    'Reasons in Germany',
+  ];
+  await page.goBack();
+  await page.getByRole('button', { name: 'Reasons in Germany' }).waitFor();
+  assert.equal(page.url(), first);
+  assert.deepEqual(await labels(), expected);
+  assert.equal(
+    await page.getByRole('button', { name: /^Customers: / }).textContent(),
+    'Customers: all customers',
+  );
+
+  // A reload ends the session in the page, and the address opens after sign-in.
+  const posted = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && !request.url().endsWith('/sessions'))
+      posted.push(request.url());
+  });
+  await page.reload();
+  assert.equal(await page.getByRole('article').count(), 0);
+  await signInAs(page, 'synthetic_admin');
+  await page.getByRole('button', { name: 'Reasons in Germany' }).waitFor();
+  assert.deepEqual(await labels(), expected);
+  assert.deepEqual(posted, []);
+
+  // Saved history lists both, and signing out leaves no address behind.
+  const history = await openHistory(page);
+  await history.getByRole('link').nth(1).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Sign in' }).waitFor();
+  assert.equal(new URL(page.url()).hash, '');
+});
+
+test('a link is private until shared, and then only for reading', async (t) => {
+  const page = await pageForTest(t);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signInAs(page, 'alice');
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (value) => (window.copied = value) },
+    });
+  });
+  await complete(page);
+  const link = page.url();
+  const visit = async (username) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' });
+    t.after(() => context.close());
+    const other = await context.newPage();
+    other.setDefaultTimeout(10_000);
+    await other.goto(link);
+    await signInAs(other, username);
+    return other;
+  };
+  const refused = (other) =>
+    other
+      .getByRole('status')
+      .filter({ hasText: 'does not exist, or you do not have access' })
+      .waitFor();
+  await refused(await visit('synthetic_colleague'));
+
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  const share = page.getByRole('dialog', { name: 'Share this investigation' });
+  await share.getByRole('button', { name: 'Share and copy link' }).click();
+  await share.getByText('Link copied.').waitFor();
+  assert.equal(await page.evaluate(() => window.copied), link);
+
+  // The same person is refused or let in by what they may see now.
+  const reader = await visit('synthetic_colleague');
+  await reader.getByRole('article').waitFor();
+  await reader.getByText('Shared with you to read.').waitFor();
+  assert.equal(await reader.getByRole('button', { name: REASONS }).count(), 0);
+  assert.equal(await reader.getByRole('button', { name: 'Share' }).count(), 0);
+  await openTrail(reader, reader.locator('.headline .figure'));
+  await refused(await visit('bob'));
+
+  await share.getByRole('button', { name: 'Stop sharing' }).click();
+  await share.getByText('The link now works only for you.').waitFor();
+  await refused(await visit('synthetic_colleague'));
+});
+
+test('an address that is not an investigation is explained', async (t) => {
+  const page = await pageForTest(t);
+  await page.evaluate(() => {
+    window.location.hash = '#/investigations/%E0%A4%A';
+  });
+  await page
+    .getByRole('status')
+    .filter({ hasText: 'does not exist, or you do not have access' })
+    .waitFor();
+  await complete(page);
 });
