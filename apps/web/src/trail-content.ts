@@ -1,5 +1,11 @@
 import { formatEur, type InvestigationEvidence } from '@executive-bi/schemas';
-import { countryName, customerScope, monthLabel, monthName } from './format.ts';
+import {
+  countryName,
+  customerScope,
+  dayLabel,
+  monthLabel,
+  monthName,
+} from './format.ts';
 import type { TrailTarget } from './use-investigation.ts';
 
 /** One line of a calculation, such as `July −€146,000`. */
@@ -205,14 +211,5 @@ export function sourceRecords(
           },
         ];
       });
-  });
-}
-
-export function dayLabel(value: string) {
-  return new Date(value).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
   });
 }

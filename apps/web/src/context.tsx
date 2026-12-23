@@ -4,10 +4,10 @@ import type {
 } from '@executive-bi/schemas';
 import { CopyMarkdownButton } from './copy-markdown.tsx';
 import { EvidenceButton } from './evidence.tsx';
-import { countryName } from './format.ts';
 import { MarkdownContent } from './markdown.tsx';
 import { NextQuestions, Step, type NextQuestion } from './path.tsx';
-import type { Investigation, PathStep } from './use-investigation.ts';
+import { contextStep, REASONS, type PathStep } from './path-steps.ts';
+import type { Investigation } from './use-investigation.ts';
 
 type UsageComparison = {
   customerId: string;
@@ -22,37 +22,16 @@ const SOURCES: Record<string, string> = {
   usage: 'Usage',
 };
 
-/** Each question about reasons, and the exact one the API supports for it. */
-const REASONS = [
-  [
-    'Why did these customers leave or pay less?',
-    'Investigate revenue losses across sources',
-  ],
-  [
-    'Did they contact support or use the product less?',
-    'Did those accounts have support escalations or declining usage?',
-  ],
-  [
-    'Did pricing play a part?',
-    'What evidence supports a pricing-related explanation?',
-  ],
-] as const;
-
 /** Questions about reasons. The first follows a list of losses; the rest, its answer. */
 export function reasonQuestions(
   { findContext, customers }: Investigation,
   from: 'answer' | 'customers',
 ): NextQuestion[] {
   const { country } = customers.answer?.contributions ?? {};
-  // The same question can be open for all losses and for one country.
-  const where =
-    from === 'customers' && country !== undefined
-      ? ` in ${countryName(country)}`
-      : '';
-  return REASONS.map(([question, sources]) => {
-    const text = question.replace('these customers', `these customers${where}`);
-    return { text, ask: () => findContext(from, text, sources) };
-  });
+  return REASONS.map(([, sources]) => ({
+    text: contextStep(from, country, sources).question,
+    ask: () => findContext(from, sources),
+  }));
 }
 
 export function Context({

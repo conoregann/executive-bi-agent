@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Figure } from './figure.tsx';
 import { countryName, monthName } from './format.ts';
 import { Step } from './path.tsx';
-import type { Investigation, PathStep } from './use-investigation.ts';
+import type { PathStep } from './path-steps.ts';
+import type { Investigation } from './use-investigation.ts';
 
 export function Countries({
   investigation,
@@ -12,7 +13,8 @@ export function Countries({
   investigation: Investigation;
   step: PathStep;
 }) {
-  const { busy, country, showCustomers } = investigation;
+  const { busy, country, main, showCustomers } = investigation;
+  const owned = main.answer?.owned === true;
   const { answer } = country;
   const [showAll, setShowAll] = useState(false);
   const figure = (cents: number, country?: string | null, signed = false) =>
@@ -95,14 +97,16 @@ export function Countries({
                       {figure(row.mrrChangeEurCents, row.country, true)}
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => void showCustomers(row.country)}
-                        aria-label={`Show customers in ${countryName(row.country)}`}
-                      >
-                        Show customers
-                      </button>
+                      {owned && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void showCustomers(row.country)}
+                          aria-label={`Show customers in ${countryName(row.country)}`}
+                        >
+                          Show customers
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

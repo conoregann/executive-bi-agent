@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RequestStatus } from './request-status.tsx';
-import type { Investigation, PathStep } from './use-investigation.ts';
+import type { PathStep } from './path-steps.ts';
+import type { Investigation } from './use-investigation.ts';
 import type { RequestState } from './use-request.ts';
 
 /** A question that can follow a finding. */
@@ -18,7 +19,7 @@ export function NextQuestions({
   from: PathStep['from'];
   questions: readonly NextQuestion[];
 }) {
-  const { path, busy } = investigation;
+  const { path, busy, main } = investigation;
   const open = questions.filter(
     ({ text }) =>
       !path.some((step) => {
@@ -30,7 +31,8 @@ export function NextQuestions({
         );
       }),
   );
-  if (open.length === 0) return null;
+  // Someone reading a shared investigation cannot add to it.
+  if (open.length === 0 || !main.answer?.owned) return null;
   return (
     <div className="next-questions" role="group" aria-label="Next questions">
       {open.map(({ text, ask }) => (

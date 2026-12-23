@@ -14,7 +14,9 @@ import { Losses } from './losses.tsx';
 import { MarkdownContent } from './markdown.tsx';
 import { Movement } from './movement.tsx';
 import { NextQuestions, PathOverview } from './path.tsx';
+import { churnStep, countryStep } from './path-steps.ts';
 import { PlanChart } from './plan-chart.tsx';
+import { Share } from './share.tsx';
 import { PlanTrail, Sources } from './sources.tsx';
 import { Trend } from './trend.tsx';
 import {
@@ -28,12 +30,16 @@ export function InvestigationView({
   investigation,
   record,
   answer,
+  owned,
+  shared,
   customerNames,
 }: {
   investigation: Investigation;
   customerNames: ReadonlyMap<string, string>;
   record: MrrRecord;
   answer: InvestigationAnswer;
+  owned: boolean;
+  shared: boolean;
 }) {
   const { path, calculateChurn, compareCountries } = investigation;
   const previousMonth = previousMonthOf(answer.scope.month);
@@ -52,8 +58,6 @@ export function InvestigationView({
     title: 'Where this total comes from',
     claim: answer.summary.text,
   }));
-  const share = 'What share of customers left?';
-  const countries = 'Which countries did the change come from?';
   const citations = (evidenceIds: readonly string[]) => (
     <EvidenceLinks>
       {evidenceIds.map((id) => (
@@ -66,6 +70,18 @@ export function InvestigationView({
   return (
     <article className="results" aria-label="Executive answer">
       <section className="result-hero">
+        {owned ? (
+          <Share
+            id={investigationId}
+            shared={shared}
+            onChange={investigation.share}
+          />
+        ) : (
+          <p className="inline-status">
+            Shared with you to read. To ask follow-up questions, investigate the
+            month yourself.
+          </p>
+        )}
         <dl className="scope">
           <div>
             <dt>Reporting month</dt>
@@ -120,8 +136,8 @@ export function InvestigationView({
             ...(answer.drivers.length > 0
               ? reasonQuestions(investigation, 'answer').slice(0, 1)
               : []),
-            { text: countries, ask: () => compareCountries(countries) },
-            { text: share, ask: () => calculateChurn(share) },
+            { text: countryStep.question, ask: compareCountries },
+            { text: churnStep.question, ask: calculateChurn },
           ]}
         />
       </Losses>

@@ -33,6 +33,7 @@ export type InvestigationSource = {
   parent?: InvestigationSource | undefined;
   /** The user who started it. Its follow-ups belong to the same user. */
   ownerId: string;
+  shared?: boolean;
 };
 
 /** How a run ended, before it is stored. Blocked runs have no roles. */

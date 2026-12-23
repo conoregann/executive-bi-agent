@@ -13,10 +13,11 @@ export type Request<Answer> = {
   state: RequestState<Answer>;
   /** Replaces the state and ignores any request still running. */
   set: (state?: RequestState<Answer>) => void;
+  /** Resolves to whether this was still the latest request when it ended. */
   run: (
     progress: string,
     work: () => Promise<Omit<RequestState<Answer>, 'busy'>>,
-  ) => Promise<void>;
+  ) => Promise<boolean>;
 };
 
 const IDLE = { busy: false, message: '' };
@@ -48,7 +49,9 @@ export function useRequest<Answer>(): Request<Answer> {
             : 'Request failed. Please try again.',
       };
     }
-    if (version === latest.current) setState({ ...result, busy: false });
+    if (version !== latest.current) return false;
+    setState({ ...result, busy: false });
+    return true;
   }
 
   return { state, set, run };

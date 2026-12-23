@@ -4,7 +4,7 @@ This folder owns the React/Vite presentation of the bounded synthetic MRR workfl
 
 - Keep the interface unbranded. Use plain product language, short labels, and no promotional or generic AI copy.
 - Prioritize the result: reporting period and scope, answer, drivers, breakdown, then supporting context. Put provenance, limitations, and the retained plan within easy reach without giving every detail equal visual weight.
-- Follow the [answer mockup](../../docs/design/answer.html) and the design below for new and rebuilt screens. Saved history changes with plan item 4.7.
+- Follow the [answer mockup](../../docs/design/answer.html) and the design below for new and rebuilt screens.
 - Design for desktop and narrow screens. Inputs, tables, citations, disclosures, statuses, and focus states must remain usable with a keyboard and screen reader.
 - Keep Tailwind CSS in the Vite pipeline. Prefer existing React, semantic HTML, and small local styles; add libraries only when they solve a demonstrated need.
 - Preserve exact scope, deterministic values, inspectable citations, token handling, and honest blocked or unavailable states. Synthetic fixtures and source records retain their provenance. The UI formats trusted values; it never computes metrics or invents explanations.
@@ -12,7 +12,7 @@ This folder owns the React/Vite presentation of the bounded synthetic MRR workfl
 ## Structure
 
 - `use-request.ts` holds the state of one kind of request: busy, message, and answer. Only the latest request can change it. Use it for every new request.
-- `use-investigation.ts` holds an investigation with its follow-ups, open evidence, and session history. Components read it and never call the client themselves, except for sign-in and sign-out.
+- `use-investigation.ts` holds an investigation with its follow-ups and open evidence. `path-steps.ts` decides which steps a path holds, for new and saved ones alike. Components read it and never call the client themselves, except for sign-in and sign-out.
 - `investigation-view.tsx` sets the reading order. Each section of the answer has its own file.
 - `workspace.tsx` exists only while someone is signed in, so signing out discards every result, including answers still on their way.
 

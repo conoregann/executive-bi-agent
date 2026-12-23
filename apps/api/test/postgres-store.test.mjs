@@ -56,8 +56,9 @@ test('reserves once with bound parameters, finalizes once, and reads the stored 
   assert.equal(await store.reserve(plan, 'bob'), false);
   assert.equal((await store.get('one')).record, undefined);
   await store.finalize('one', record, []);
-  const { ownerId, ...stored } = await store.get('one');
+  const { ownerId, shared, ...stored } = await store.get('one');
   assert.equal(ownerId, 'alice');
+  assert.equal(shared, false);
   assert.deepEqual(stored.record, record);
   await assert.rejects(
     store.finalize('one', record, []),

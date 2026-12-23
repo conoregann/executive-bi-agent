@@ -349,6 +349,26 @@ export const investigationAnswerSchema = z
     }
   });
 
+/** One owner's saved investigations, newest first. */
+export const investigationListSchema = z
+  .object({
+    status: z.literal('ok'),
+    investigations: z.array(
+      z
+        .object({
+          investigationId: opaqueIdentifier,
+          month: calendarMonth,
+          permittedCustomerIds: z.array(z.string().min(1)),
+          createdAt: z.string().datetime(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+export type SavedInvestigations = z.infer<
+  typeof investigationListSchema
+>['investigations'];
+
 /** What a signed-in user may choose from when starting an investigation. */
 export const investigationOptionsSchema = z
   .object({
@@ -885,6 +905,16 @@ export const storedInvestigationRecordSchema = z.union([
   customerFollowUpRecordSchema,
   crossSourceRecordSchema,
 ]);
+
+/** The follow-ups below an investigation, in the order asked, and who may add. */
+export const investigationPathSchema = z
+  .object({
+    status: z.literal('ok'),
+    owned: z.boolean(),
+    shared: z.boolean(),
+    records: z.array(storedInvestigationRecordSchema),
+  })
+  .strict();
 
 /** Every investigation that ran, whether it was started or followed up. */
 export const investigationResponseSchema = z

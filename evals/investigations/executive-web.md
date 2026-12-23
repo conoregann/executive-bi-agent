@@ -11,7 +11,7 @@ Executable coverage: `apps/web/test/browser.test.mjs`.
 | WEB-04 | June 2026, with no month before it | Blocked outcome; no executive answer invented.                                                                                           |
 | WEB-05 | August scoped to `cust_acme`       | Resolved scope retains exactly that customer; mobile layout and keyboard citation access work.                                           |
 | WEB-06 | Service 503 or evidence 404        | Recoverable visible error; no stale evidence displayed.                                                                                  |
-| WEB-07 | Reload after completion            | Answer and in-memory session cleared.                                                                                                    |
+| WEB-07 | Reload after completion            | The page is cleared; after a new sign-in, the address opens the same investigation.                                                      |
 
 WEB-08: Malformed answer responses fail closed with a readable error. Markup in
 document evidence renders as plain text and cannot execute. Opening a citation
@@ -37,11 +37,10 @@ PostgreSQL tests, plus browser tests.
 WEB-12: Month and customers are controls in the question. A month without complete
 data cannot be chosen. Follow-ups use the stored scope, not the controls.
 
-WEB-13: Complete synthetic August for all customers, calculate churn, then run
-a second investigation for cust_riviera. Search session history and reopen the
-all-customer result: scope, 25% churn, and authenticated child evidence are restored
-without rerunning calculations. No tokens enter URLs or browser storage. Reload
-and sign-out clear history; a search with no matches has an explicit empty state.
+WEB-13: Investigate August for all customers, calculate churn, then investigate
+cust_riviera. Open the first from past investigations: scope, 25% churn, and its
+evidence are restored without rerunning anything. No tokens enter URLs or browser
+storage. A search with no matches has an explicit empty state.
 
 WEB-14: Copy a multiline Markdown excerpt. Clipboard text is verbatim; the copy
 button is below and left aligned with the excerpt. “Copied” and its checkmark
@@ -67,3 +66,8 @@ WEB-18: August for all customers shows Left −€2,400, Paid less −€100, Pa
 +€200, New or returning +€600, and a net change of −€1,700, from one zero line at
 390 px and 1440 px. Each value opens its trail. The trend labels its first and latest
 values and breaks where a month has no complete data.
+
+WEB-19: Open an investigation's address as another user with the same customers:
+refused until the owner shares it, readable afterwards without follow-ups, and
+refused again once sharing stops. A user who may not see all its customers is refused
+throughout. Every refusal reads the same.

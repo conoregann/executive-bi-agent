@@ -3,7 +3,8 @@ import { reasonQuestions } from './context.tsx';
 import { Figure } from './figure.tsx';
 import { countryName, monthName } from './format.ts';
 import { NextQuestions, Step } from './path.tsx';
-import type { Investigation, PathStep } from './use-investigation.ts';
+import type { PathStep } from './path-steps.ts';
+import type { Investigation } from './use-investigation.ts';
 
 export function Customers({
   investigation,

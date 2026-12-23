@@ -4,6 +4,7 @@ import type {
   StoredPlan,
   StoredRecord,
   InvestigationStore,
+  SavedInvestigation,
   StoredInvestigation,
 } from '@executive-bi/investigations';
 import {
@@ -61,7 +62,7 @@ export class PostgresInvestigationStore implements InvestigationStore {
   /** Investigations saved before owners existed are not found. */
   async get(investigationId: string): Promise<StoredInvestigation | undefined> {
     const result = await this.pool.query(
-      `SELECT plan, record, evidence, user_id AS owner_id
+      `SELECT plan, record, evidence, user_id AS owner_id, shared_at IS NOT NULL AS shared
        FROM app.investigations
        JOIN app.investigation_owners USING (investigation_id)
        WHERE investigation_id = $1`,
@@ -78,8 +79,72 @@ export class PostgresInvestigationStore implements InvestigationStore {
     return {
       plan,
       ownerId: String(row.owner_id),
+      shared: row.shared === true,
       ...(record === undefined ? {} : { record }),
       evidence,
     };
   }
+
+  async list(
+    ownerId: string,
+    limit: number,
+  ): Promise<readonly SavedInvestigation[]> {
+    const { rows } = await this.pool.query<{
+      record: unknown;
+      created_at: Date;
+    }>(
+      `SELECT record, created_at
+       FROM app.investigations
+       JOIN app.investigation_owners USING (investigation_id)
+       WHERE user_id = $1 AND record->>'kind' = 'mrr_decline' AND record->>'status' = 'completed'
+       ORDER BY created_at DESC, investigation_id
+       LIMIT $2`,
+      [ownerId, limit],
+    );
+    return rows.flatMap((row) =>
+      readable(row.record).map((record) => ({
+        record,
+        createdAt: row.created_at.toISOString(),
+      })),
+    );
+  }
+
+  async followUps(investigationId: string): Promise<readonly StoredRecord[]> {
+    const { rows } = await this.pool.query<{ record: unknown }>(
+      `WITH RECURSIVE path AS (
+         SELECT investigation_id, record, created_at
+         FROM app.investigations
+         WHERE record->>'parentInvestigationId' = $1
+         UNION ALL
+         SELECT child.investigation_id, child.record, child.created_at
+         FROM app.investigations AS child
+         JOIN path ON child.record->>'parentInvestigationId' = path.investigation_id
+       )
+       SELECT record FROM path
+       WHERE record->>'status' = 'completed'
+       ORDER BY created_at, investigation_id`,
+      [investigationId],
+    );
+    return rows.flatMap((row) => readable(row.record));
+  }
+
+  async setShared(
+    investigationId: string,
+    ownerId: string,
+    shared: boolean,
+  ): Promise<boolean> {
+    const result = await this.pool.query(
+      `UPDATE app.investigation_owners
+       SET shared_at = CASE WHEN $3 THEN COALESCE(shared_at, now()) END
+       WHERE investigation_id = $1 AND user_id = $2`,
+      [investigationId, ownerId, shared],
+    );
+    return result.rowCount === 1;
+  }
+}
+
+/** Lists leave out records in a form that is no longer supported. */
+function readable(value: unknown): StoredRecord[] {
+  const parsed = storedInvestigationRecordSchema.safeParse(value);
+  return parsed.success ? [parsed.data] : [];
 }

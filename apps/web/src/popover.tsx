@@ -6,6 +6,7 @@ export function Popover({
   name,
   className,
   disabled = false,
+  onOpen,
   children,
 }: {
   label: ReactNode;
@@ -13,6 +14,7 @@ export function Popover({
   name: string;
   className: string;
   disabled?: boolean;
+  onOpen?: () => void;
   children: (close: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +42,10 @@ export function Popover({
         disabled={disabled}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (!open) onOpen?.();
+          setOpen(!open);
+        }}
       >
         {label}
       </button>

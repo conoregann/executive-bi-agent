@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useEffectEvent, useSyncExternalStore } from 'react';
 import type { InvestigationOptions } from '@executive-bi/schemas';
 import { InvestigationView } from './investigation-view.tsx';
+import { linkedId } from './link.ts';
 import { QuestionBar } from './question-bar.tsx';
 import { Trail } from './trail.tsx';
 import { useInvestigation, WIDE } from './use-investigation.ts';
@@ -28,6 +29,18 @@ export function Workspace({
     subscribeToWidth,
     () => matchMedia(WIDE).matches,
   );
+  // The address names the open investigation, also after Back or a reload.
+  const follow = useEffectEvent(() => {
+    const id = linkedId();
+    if (id === main.id) return;
+    if (id) void investigation.open(id);
+    else investigation.reset();
+  });
+  useEffect(() => {
+    follow();
+    window.addEventListener('popstate', follow);
+    return () => window.removeEventListener('popstate', follow);
+  }, []);
   // A sheet covers the page, so nothing behind it can be reached.
   const covered = trail !== undefined && !wide;
   return (

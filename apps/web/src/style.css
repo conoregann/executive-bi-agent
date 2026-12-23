@@ -94,7 +94,14 @@ input:hover {
 .primary-button:hover {
   background: #2a3956;
 }
-.history-panel button {
+.history-panel ul {
+  max-height: 320px;
+  margin: 8px 0 0;
+  overflow-y: auto;
+  padding: 0;
+  list-style: none;
+}
+.history-panel a {
   display: block;
   width: 100%;
   text-align: left;
@@ -104,8 +111,8 @@ input:hover {
   padding: 10px;
   margin: 4px 0;
 }
-.history-panel button:hover,
-.history-panel button[aria-current] {
+.history-panel a:hover,
+.history-panel a[aria-current] {
   background: #eaeaea;
 }
 .history-panel span,
@@ -1316,4 +1323,36 @@ strong.trend-label {
 }
 .bar-list span:first-child {
   text-transform: capitalize;
+}
+.share {
+  float: right;
+}
+.share .popover-panel {
+  right: 0;
+  left: auto;
+  font-size: 16px;
+}
+.share .plain[aria-haspopup] {
+  border: 1px solid var(--edge);
+  padding: 0 12px;
+}
+.share .popover-actions + p {
+  margin: 12px 0 0;
+}
+.share p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.share p:empty {
+  margin: 0;
+}
+@media (max-width: 680px) {
+  .share {
+    position: relative;
+  }
+  .share .popover-panel {
+    right: 0;
+    left: auto;
+    width: min(350px, calc(100vw - 40px));
+  }
 }

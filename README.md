@@ -14,7 +14,7 @@ its source.
 ![An answer for August 2026: MRR fell €1,670 (1.1%). A chart shows losses in red and gains in blue from one zero line, and a panel follows the figure to its calculation, queries, and source records](docs/images/answer.png)
 
 > **Status:** working local prototype. The company and all of its data are
-> synthetic. A redesign, a larger dataset, and a public demo are [planned](docs/plan.md).
+> synthetic. Model evaluation and a public demo are [planned](docs/plan.md).
 
 ## Principles
 

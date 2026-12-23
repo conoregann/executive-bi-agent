@@ -30,15 +30,18 @@ finished can be neither read nor reused.
 
 Every route requires a [session](access-contract.md#sessions).
 
-| Route                                             | Result                                                               |
-| ------------------------------------------------- | -------------------------------------------------------------------- |
-| `POST /v1/investigations`                         | Starts an MRR-decline investigation                                  |
-| `POST /v1/investigations/:id/follow-ups`          | Continues a completed investigation                                  |
-| `GET /v1/investigations/:id`                      | The record: plan, month, customer scope, status, and warnings        |
-| `GET /v1/investigations/:id/answer`               | The answer, or `422 answer_unavailable`                              |
-| `GET /v1/investigations/:id/evidence/:evidenceId` | One evidence item stored with that investigation                     |
-| `GET /v1/investigation-options`                   | The customers the user may see, and which months can be investigated |
-| `POST /v1/investigations/resolve-question`        | A [question](../discovery/question-contract.md) as a request         |
+| Route                                             | Result                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `GET /v1/investigations`                          | The user's latest 100 completed MRR investigations, newest first                     |
+| `POST /v1/investigations`                         | Starts an MRR-decline investigation                                                  |
+| `POST /v1/investigations/:id/follow-ups`          | Continues a completed investigation                                                  |
+| `GET /v1/investigations/:id/follow-ups`           | Every completed follow-up below it, in the order asked, and whether the user owns it |
+| `PUT`, `DELETE /v1/investigations/:id/share`      | [Shares it](access-contract.md#ownership-and-sharing), or stops sharing              |
+| `GET /v1/investigations/:id`                      | The record: plan, month, customer scope, status, and warnings                        |
+| `GET /v1/investigations/:id/answer`               | The answer, or `422 answer_unavailable`                                              |
+| `GET /v1/investigations/:id/evidence/:evidenceId` | One evidence item stored with that investigation                                     |
+| `GET /v1/investigation-options`                   | The customers the user may see, and which months can be investigated                 |
+| `POST /v1/investigations/resolve-question`        | A [question](../discovery/question-contract.md) as a request                         |
 
 Request bodies are JSON of at most 16 KiB. Unknown fields are rejected.
 
