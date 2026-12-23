@@ -43,7 +43,7 @@ export default defineConfig(
   },
   {
     // Playwright callbacks run in the page.
-    files: ['apps/web/test/browser.test.mjs'],
+    files: ['apps/web/test/**/*.mjs'],
     languageOptions: { globals: globals.browser },
   },
 );

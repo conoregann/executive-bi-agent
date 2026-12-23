@@ -17,7 +17,7 @@ export function EvidenceButton({
         event.currentTarget.focus();
         onClick();
       }}
-      aria-controls="trail"
+      data-opens="trail"
     >
       {children}
     </button>

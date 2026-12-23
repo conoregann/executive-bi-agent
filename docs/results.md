@@ -77,6 +77,27 @@ changed between the two measurements, so the difference is not only data size.
 The limits of the starting point apply here too: network distance is excluded, and
 only first answers for August 2026 were measured.
 
+## Accessibility
+
+Audited on 23 December 2026 against WCAG 2.2 AA with axe-core 4.14 and the checks
+below, on synthetic data. Reproduce with `pnpm test --filter=@executive-bi/web`.
+
+| Check                                                                   | Result                 |
+| ----------------------------------------------------------------------- | ---------------------- |
+| Automated rules on 8 screens at 1440, 390, and 320 px                   | 0 failures             |
+| Sideways scrolling at 320 px, the same as 400% zoom, and with wide text | None                   |
+| Controls reached by keyboard, in view, with a visible focus ring        | All, 1440 and 320 px   |
+| Contrast of text and control borders                                    | At least 4.5:1 and 3:1 |
+
+The audit found and fixed evidence buttons that referred to a closed panel, input
+borders at 1.6:1, placeholder text at 4.48:1, a label on an element that cannot carry
+one, an unsuitable role on the evidence sheet, and a table that overflowed at 320 px
+with wide text spacing.
+
+**What it does not show:** nobody has used the page with a screen reader yet, and
+automated rules find only some problems. Sessions end after eight hours without a
+warning, which we treat as a security limit. Saved work opens again after signing in.
+
 ## Starting point with a live model
 
 Measured on 21 December 2026 on the application code at commit `ce13f06`, with
@@ -114,12 +135,12 @@ right.
 
 ## Not measured yet
 
-| Measure                              | Plan item    |
-| ------------------------------------ | ------------ |
-| Final answer speed, load, and memory | 8.2          |
-| Live model accuracy and variation    | 5.5          |
-| Availability and recovery time       | 6.4          |
-| Accessibility audit                  | Phase 4, 8.1 |
+| Measure                              | Plan item |
+| ------------------------------------ | --------- |
+| Final answer speed, load, and memory | 8.2       |
+| Live model accuracy and variation    | 5.5       |
+| Availability and recovery time       | 6.4       |
+| Use with a screen reader             | 8.1       |
 
 ## Measuring a live model
 

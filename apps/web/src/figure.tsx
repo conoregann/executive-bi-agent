@@ -17,6 +17,7 @@ export function Figure({
       type="button"
       className={`figure ${className}`}
       title="Show where this comes from"
+      data-opens="trail"
       aria-controls="trail"
       aria-expanded={JSON.stringify(trail) === JSON.stringify(target)}
       onClick={(event) => {
