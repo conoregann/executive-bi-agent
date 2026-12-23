@@ -57,3 +57,9 @@ WEB-16: Select Acme's €2,400 loss. The trail shows the sentence, August €0 m
 July €2,400, the query, and only Acme's subscription rows, including its
 cancellation date, with the figure highlighted. Escape or Close returns focus to the
 figure. On a narrow screen the page behind the sheet is unreachable.
+
+WEB-17: Ask why customers left, then which countries changed, then who is behind
+Germany's change, then why those customers left. The path lists each step in order;
+the last covers only Germany's customers and replaces the first reasons step.
+Choosing another country removes what came from Germany. Reopening from history
+restores the path without new requests.

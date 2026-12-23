@@ -69,6 +69,11 @@ async function complete(page) {
     .click();
   await page.getByRole('article', { name: 'Executive answer' }).waitFor();
 }
+const SHARE = 'What share of customers left?';
+const COUNTRIES = 'Which countries did the change come from?';
+const REASONS = 'Why did these customers leave or pay less?';
+const REASONS_IN_GERMANY =
+  'Why did these customers in Germany leave or pay less?';
 /** Opens a figure's trail and waits for its last step. */
 async function openTrail(page, figure) {
   await figure.click();
@@ -108,17 +113,11 @@ test('default presentation keeps supporting details collapsed and churn aligned'
     path: '/tmp/executive-bi-minimal-desktop.png',
     fullPage: true,
   });
-  await page.getByRole('button', { name: 'Calculate customer churn' }).click();
+  await page.getByRole('button', { name: SHARE }).click();
   await page.locator('.churn-rate-value').waitFor();
-  const section = await page
-    .locator('[aria-labelledby=churn-heading]')
-    .boundingBox();
+  const heading = await page.locator('#step-churn').boundingBox();
   const rate = await page.locator('.churn-rate-value').boundingBox();
-  const action = await page
-    .getByRole('button', { name: 'Calculate customer churn' })
-    .boundingBox();
-  assert.equal(rate.x, section.x);
-  assert.equal(action.x, section.x);
+  assert.equal(rate.x, heading.x);
   await page.screenshot({
     path: '/tmp/executive-bi-churn-desktop.png',
     fullPage: true,
@@ -201,12 +200,16 @@ test('synthetic investigation renders all answer sections and protected citation
 test('synthetic customer churn follow-up shows retained 1 / 4 and inspectable citation', async (t) => {
   const page = await pageForTest(t);
   await complete(page);
-  await page.getByRole('button', { name: 'Calculate customer churn' }).click();
+  await page.getByRole('button', { name: SHARE }).click();
   await page.locator('.churn-rate-value').waitFor();
   assert.equal(await page.locator('.churn-rate-value').textContent(), '25%');
+  assert.equal(
+    await page.locator('#step-churn').textContent(),
+    '1 of 4 customers left',
+  );
   assert.match(
     await page.locator('.churn-highlight').textContent(),
-    /1 of 4 starting customers churned/,
+    /Of 4 customers paying in July, 1 paid nothing in August/,
   );
   const trail = await openTrail(page, page.locator('.churn-rate-value button'));
   assert.match(
@@ -506,7 +509,7 @@ test('minimal input and session history reopen scoped results and child evidence
   assert.equal(await page.getByLabel('Question optional').count(), 0);
   assert.equal(await page.getByText(/Access:|Rule-based helper/).count(), 0);
   await complete(page);
-  await page.getByRole('button', { name: 'Calculate customer churn' }).click();
+  await page.getByRole('button', { name: SHARE }).click();
   await page.locator('.churn-rate-value').waitFor();
   await page.getByLabel('Customer IDs (optional)').fill('cust_riviera');
   await complete(page);
@@ -541,16 +544,12 @@ test('minimal input and session history reopen scoped results and child evidence
 test('country follow-up action show compared values and protected evidence on mobile', async (t) => {
   const page = await pageForTest(t, { width: 390, height: 844 });
   await complete(page);
-  await page
-    .getByRole('button', { name: 'Break down by country', exact: true })
-    .click();
-  await page
-    .getByRole('table', { name: 'Country MRR comparison (EUR)' })
-    .waitFor();
+  await page.getByRole('button', { name: COUNTRIES }).click();
+  await page.getByRole('table', { name: 'MRR by country' }).waitFor();
   const table = page.getByRole('table', {
-    name: 'Country MRR comparison (EUR)',
+    name: 'MRR by country',
   });
-  assert.match(await table.textContent(), /Previous MRR.*Current MRR.*Change/);
+  assert.match(await table.textContent(), /Country.*Change/);
   assert.match(await table.textContent(), /−€1,700/);
   await assertNoHorizontalOverflow(page);
   const requestPromise = page.waitForRequest((request) =>
@@ -579,12 +578,9 @@ test('country follow-up action show compared values and protected evidence on mo
 test('synthetic country account drill-down shows cited contributions from its own evidence on mobile', async (t) => {
   const page = await pageForTest(t, { width: 390, height: 844 });
   await complete(page);
-  await page
-    .getByRole('button', { name: 'Break down by country', exact: true })
-    .click();
+  await page.getByRole('button', { name: COUNTRIES }).click();
   const action = page.getByRole('button', {
-    name: 'Show accounts for DE',
-    exact: true,
+    name: 'Show customers in Germany',
   });
   await action.waitFor();
   const createPromise = page.waitForResponse((response) =>
@@ -597,16 +593,13 @@ test('synthetic country account drill-down shows cited contributions from its ow
     .filter({ hasText: 'Customer drill-down complete.' })
     .waitFor();
   const table = page.getByRole('table', {
-    name: 'Five largest negative customer contributions (EUR)',
+    name: 'Five largest losses in Germany',
   });
-  assert.match(
-    await table.textContent(),
-    /Acme Industrial\s+cust_acme.*−€2,400/,
-  );
-  const section = page.locator('#customer-drilldown');
+  assert.match(await table.textContent(), /Acme Industrialcust_acme.*−€2,400/);
+  const section = page.locator('[aria-labelledby=step-customers]');
   assert.match(
     await section.textContent(),
-    /Positive offsets.*Remaining net movement.*Country net movement/s,
+    /Gains.*Losses beyond the five largest.*MRR in July.*MRR in August.*Change/s,
   );
   const evidencePromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
@@ -621,7 +614,7 @@ test('synthetic country account drill-down shows cited contributions from its ow
   );
   assert.match(
     await trail.textContent(),
-    /Acme Industrial.*August€0July−€2,400Change−€2,400.*MRR by customer in DE, July 2026.*customer_country_change/s,
+    /Acme Industrial.*August€0July−€2,400Change−€2,400.*MRR by customer in Germany, July 2026.*customer_country_change/s,
   );
   assert.equal(
     await page.evaluate(() => localStorage.length + sessionStorage.length),
@@ -633,11 +626,6 @@ test('synthetic country account drill-down shows cited contributions from its ow
     fullPage: true,
   });
   await trail.getByRole('button', { name: 'Close' }).click();
-  await page
-    .getByRole('button', { name: 'Break down by country', exact: true })
-    .click();
-  await action.waitFor();
-  assert.equal(await table.count(), 0);
   await page.route('**/follow-ups', (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
   );
@@ -646,21 +634,18 @@ test('synthetic country account drill-down shows cited contributions from its ow
     .getByRole('status')
     .filter({ hasText: 'unavailable' })
     .waitFor();
+  assert.equal(await table.count(), 0);
   assert.equal(await action.isEnabled(), true);
 });
 
 test('synthetic account drill-down announces empty losses and retained blocked results', async (t) => {
   const page = await pageForTest(t);
   await complete(page);
-  await page
-    .getByRole('button', { name: 'Break down by country', exact: true })
-    .click();
-  await page
-    .getByRole('button', { name: 'Show accounts for SE', exact: true })
-    .click();
-  const section = page.locator('#customer-drilldown');
+  await page.getByRole('button', { name: COUNTRIES }).click();
+  await page.getByRole('button', { name: 'Show customers in Sweden' }).click();
+  const section = page.locator('[aria-labelledby=step-customers]');
   await section
-    .getByText('No negative customer contributions in this country.')
+    .getByRole('heading', { name: 'No customer lost MRR in Sweden' })
     .waitFor();
   await page.route('**/follow-ups', async (route) => {
     const response = await route.fetch();
@@ -670,9 +655,7 @@ test('synthetic account drill-down announces empty losses and retained blocked r
     body.warnings = ['synthetic_changed_totals'];
     await route.fulfill({ status: 422, json: body });
   });
-  await page
-    .getByRole('button', { name: 'Show accounts for DE', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Show customers in Germany' }).click();
   await section
     .getByRole('status')
     .filter({ hasText: 'Retained record:' })
@@ -690,29 +673,23 @@ test('cross-source journey retains country scope and cites operational records o
   await page
     .getByRole('heading', { name: 'Revenue movement waterfall', exact: true })
     .waitFor();
+  await page.getByRole('button', { name: COUNTRIES }).click();
+  await page.getByRole('button', { name: 'Show customers in Germany' }).click();
   await page
-    .getByRole('button', { name: 'Break down by country', exact: true })
-    .click();
-  await page
-    .getByRole('button', { name: 'Show accounts for DE', exact: true })
-    .click();
-  await page
-    .locator('#customer-drilldown')
-    .getByText('cust_acme', { exact: true })
+    .getByRole('heading', { name: 'Acme Industrial lost the most in Germany' })
     .waitFor();
   await page
     .getByRole('button', {
-      name: 'Investigate revenue losses across sources',
-      exact: true,
+      name: REASONS_IN_GERMANY,
     })
     .click();
   const section = page.getByRole('region', {
-    name: 'Cross-source revenue investigation',
+    name: 'The records do not confirm a reason',
   });
   await section.getByText('CRM records', { exact: true }).waitFor();
   await section.getByText('CRM records', { exact: true }).click();
-  await section.getByText('SUPPORT records', { exact: true }).click();
-  assert.match(await section.textContent(), /Accounts: cust_acme/);
+  await section.getByText('Support records', { exact: true }).click();
+  assert.match(await section.textContent(), /Customers: Acme Industrial/);
   assert.match(await section.textContent(), /budget_frozen/);
   assert.match(await section.textContent(), /conflict/);
   await section
@@ -864,4 +841,83 @@ test('a figure leads from the answer to its source records beside the page', asy
   await assertNoHorizontalOverflow(page);
   await trail.getByRole('button', { name: 'Close' }).click();
   assert.equal(await trail.count(), 0);
+});
+
+test('follow-ups form a path, each asked from the finding it extends', async (t) => {
+  const page = await pageForTest(t);
+  await complete(page);
+  const focused = () => page.evaluate(() => document.activeElement?.id);
+  const path = page.getByRole('navigation', { name: 'Investigation path' });
+  const labels = () => path.getByRole('listitem').allTextContents();
+  const asked = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/follow-ups'))
+      asked.push([request.url().split('/').at(-2), request.postDataJSON()]);
+  });
+  assert.equal(await path.count(), 0);
+
+  // Asking moves to the answer, and the question is not offered again.
+  await page.getByRole('button', { name: REASONS }).focus();
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('heading', { name: 'The records do not confirm a reason' })
+    .waitFor();
+  assert.equal(await focused(), 'step-context');
+  assert.equal(await page.getByRole('button', { name: REASONS }).count(), 0);
+
+  // A question about something else keeps the answer already found.
+  await page.getByRole('button', { name: COUNTRIES }).click();
+  await page
+    .getByRole('heading', { name: 'MRR fell most in Germany' })
+    .waitFor();
+  assert.deepEqual(await labels(), ['Answer', 'Reasons', 'Countries']);
+  const countries = page.getByRole('table', { name: 'MRR by country' });
+  const shown = await countries.getByRole('row').count();
+  await page.getByRole('button', { name: /^Show 1 country without/ }).click();
+  assert.equal(await countries.getByRole('row').count(), shown + 1);
+  await page.getByRole('button', { name: 'Show customers in Germany' }).click();
+  await page
+    .getByRole('heading', { name: 'Acme Industrial lost the most in Germany' })
+    .waitFor();
+
+  // Asked from Germany's customers, the same question covers only them.
+  await page.getByRole('button', { name: REASONS_IN_GERMANY }).click();
+  await path.getByRole('button', { name: 'Reasons in Germany' }).waitFor();
+  assert.deepEqual(await labels(), [
+    'Answer',
+    'Countries',
+    'Customers in Germany',
+    'Reasons in Germany',
+  ]);
+  await page
+    .getByRole('heading', { name: 'The records do not confirm a reason' })
+    .waitFor();
+  assert.equal(asked.length, 4);
+  assert.equal(asked[3][0], asked[2][1].investigationId);
+  assert.equal(asked[0][0], asked[1][0]);
+
+  // Another country replaces what came from the first one.
+  await page.getByRole('button', { name: 'Show customers in Sweden' }).click();
+  await path.getByRole('button', { name: 'Customers in Sweden' }).waitFor();
+  assert.deepEqual(await labels(), [
+    'Answer',
+    'Countries',
+    'Customers in Sweden',
+  ]);
+  await path.getByRole('button', { name: 'Countries' }).click();
+  assert.equal(await focused(), 'step-country');
+  await assertNoHorizontalOverflow(page);
+
+  // Reopening restores the path without asking again or taking focus.
+  await complete(page);
+  assert.equal(await path.count(), 0);
+  const count = asked.length;
+  await page
+    .getByRole('navigation', { name: 'Recent investigations' })
+    .getByRole('button')
+    .nth(1)
+    .click();
+  assert.equal((await labels()).length, 3);
+  assert.equal(asked.length, count);
+  assert.doesNotMatch(await focused(), /^step-/);
 });

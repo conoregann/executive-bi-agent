@@ -1,12 +1,20 @@
 import { formatEur } from '@executive-bi/schemas';
+import { useState } from 'react';
 import { Figure } from './figure.tsx';
-import { customerScope } from './format.ts';
-import { RequestStatus } from './request-status.tsx';
-import type { Investigation } from './use-investigation.ts';
+import { countryName, monthName } from './format.ts';
+import { Step } from './path.tsx';
+import type { Investigation, PathStep } from './use-investigation.ts';
 
-export function Countries({ investigation }: { investigation: Investigation }) {
-  const { busy, country, compareCountries, showCustomers } = investigation;
+export function Countries({
+  investigation,
+  step,
+}: {
+  investigation: Investigation;
+  step: PathStep;
+}) {
+  const { busy, country, showCustomers } = investigation;
   const { answer } = country;
+  const [showAll, setShowAll] = useState(false);
   const figure = (cents: number, country?: string | null, signed = false) =>
     answer && (
       <Figure
@@ -17,7 +25,7 @@ export function Countries({ investigation }: { investigation: Investigation }) {
           title:
             country === undefined
               ? 'MRR in all countries'
-              : `MRR in ${country ?? 'no country'}`,
+              : `MRR in ${countryName(country)}`,
           value: formatEur(cents, { signed }),
           ...(country === undefined
             ? {}
@@ -25,27 +33,25 @@ export function Countries({ investigation }: { investigation: Investigation }) {
         }}
       />
     );
+  // Rows are ranked, largest fall first.
+  const all = answer?.comparison.rows ?? [];
+  const [largest] = all;
+  const changed = all.filter((row) => row.mrrChangeEurCents !== 0);
+  const rows = showAll ? all : changed;
+  const unchanged = all.length - changed.length;
   return (
-    <section
-      className="result-section follow-section"
-      aria-labelledby="country-heading"
+    <Step
+      step={step}
+      state={country}
+      finding={
+        answer &&
+        (largest && largest.mrrChangeEurCents < 0
+          ? `MRR fell most in ${countryName(largest.country)}`
+          : 'MRR did not fall in any country')
+      }
     >
-      <h2 id="country-heading">Country comparison</h2>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={() => void compareCountries()}
-      >
-        Break down by country
-      </button>
-      <RequestStatus state={country} />
       {answer && (
         <>
-          <p className="meta-line">
-            Previous month: {answer.comparison.previousMonth.slice(0, 7)} ·
-            Current month: {answer.comparison.currentMonth.slice(0, 7)} ·
-            Customers: {customerScope(answer.permittedCustomerIds)}
-          </p>
           <div
             className="table-scroll"
             tabIndex={0}
@@ -53,34 +59,49 @@ export function Countries({ investigation }: { investigation: Investigation }) {
             aria-label="Country comparison table"
           >
             <table className="my-4 w-full text-left">
-              <caption className="text-left font-semibold">
-                Country MRR comparison (EUR)
-              </caption>
+              <caption className="sr-only">MRR by country</caption>
               <thead>
                 <tr>
                   <th scope="col">Country</th>
-                  <th scope="col">Previous MRR</th>
-                  <th scope="col">Current MRR</th>
-                  <th scope="col">Change</th>
-                  <th scope="col">Customers</th>
+                  <th scope="col" className="amount month-amount">
+                    {monthName(answer.comparison.previousMonth)}
+                  </th>
+                  <th scope="col" className="amount month-amount">
+                    {monthName(answer.comparison.currentMonth)}
+                  </th>
+                  <th scope="col" className="amount">
+                    Change
+                  </th>
+                  <th scope="col">
+                    <span className="sr-only">Customers</span>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                {answer.comparison.rows.map((row) => (
+                {rows.map((row) => (
                   <tr key={row.country ?? 'unassigned'}>
-                    <th scope="row">{row.country ?? 'Unassigned country'}</th>
-                    <td>{figure(row.previousMrrEurCents, row.country)}</td>
-                    <td>{figure(row.currentMrrEurCents, row.country)}</td>
-                    <td>{figure(row.mrrChangeEurCents, row.country, true)}</td>
+                    <th scope="row">
+                      {row.country === null
+                        ? 'No country'
+                        : countryName(row.country)}
+                    </th>
+                    <td className="amount month-amount">
+                      {figure(row.previousMrrEurCents, row.country)}
+                    </td>
+                    <td className="amount month-amount">
+                      {figure(row.currentMrrEurCents, row.country)}
+                    </td>
+                    <td className="amount">
+                      {figure(row.mrrChangeEurCents, row.country, true)}
+                    </td>
                     <td>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void showCustomers(row.country)}
-                        aria-label={`Show accounts for ${row.country ?? 'unassigned country'}`}
-                        aria-controls="customer-drilldown"
+                        aria-label={`Show customers in ${countryName(row.country)}`}
                       >
-                        Show accounts
+                        Show customers
                       </button>
                     </td>
                   </tr>
@@ -89,9 +110,13 @@ export function Countries({ investigation }: { investigation: Investigation }) {
               <tfoot>
                 <tr>
                   <th scope="row">Total</th>
-                  <td>{figure(answer.comparison.previousMrrEurCents)}</td>
-                  <td>{figure(answer.comparison.currentMrrEurCents)}</td>
-                  <td>
+                  <td className="amount month-amount">
+                    {figure(answer.comparison.previousMrrEurCents)}
+                  </td>
+                  <td className="amount month-amount">
+                    {figure(answer.comparison.currentMrrEurCents)}
+                  </td>
+                  <td className="amount">
                     {figure(
                       answer.comparison.mrrChangeEurCents,
                       undefined,
@@ -103,6 +128,17 @@ export function Countries({ investigation }: { investigation: Investigation }) {
               </tfoot>
             </table>
           </div>
+          {unchanged > 0 && (
+            <button
+              type="button"
+              className="more"
+              aria-expanded={showAll}
+              onClick={() => setShowAll((value) => !value)}
+            >
+              {showAll ? 'Hide' : 'Show'} {unchanged}{' '}
+              {unchanged === 1 ? 'country' : 'countries'} without a change
+            </button>
+          )}
           <ul>
             {answer.limitations.map((text) => (
               <li key={text}>{text}</li>
@@ -110,6 +146,6 @@ export function Countries({ investigation }: { investigation: Investigation }) {
           </ul>
         </>
       )}
-    </section>
+    </Step>
   );
 }

@@ -143,7 +143,7 @@ Design one flagship screen, then derive the rest from it.
       the named customers behind it, then what remains unknown.
 - [x] **4.4 Make evidence the signature.** Select any number to open its trail in
       a side panel: claim, calculation, query, and source records.
-- [ ] **4.5 Make follow-ups a path.** Offer the next question beside the finding
+- [x] **4.5 Make follow-ups a path.** Offer the next question beside the finding
       it extends, and show the investigation as a connected trail.
 - [ ] **4.6 Fix charts and inputs.** Distinguish gains from losses by color and
       label, fit mobile, add a trend, and replace typed IDs with a customer

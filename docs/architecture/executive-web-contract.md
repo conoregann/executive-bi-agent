@@ -73,6 +73,10 @@ returns to the figure on Close or Escape.
 
 ## Charts and investigation trail
 
+Completed answers show a reconciled revenue-movement waterfall with a labeled EUR
+value axis, movement values, connecting balances, a value table, and evidence
+inspection.
+
 Completed answers show a current-month MRR-by-plan bar chart with EUR labels,
 resolved scope, an accessible value table, and an authenticated source citation.
 The browser formats trusted cents and scales bars; it calculates no metric.
@@ -88,65 +92,41 @@ tools. The trail follows the active answer, including when reopened from session
 
 ## Follow-ups
 
-### Customer churn
+Follow-ups are offered as questions under the finding they extend. Answers appear in
+place as connected steps, in the order asked, after the customer table.
 
-A completed parent offers “Calculate customer churn”. The result presents the
-inherited month and customer scope, “customers churned / starting customers”,
-the formatted rate, warnings, and authenticated query/calculation citations.
-The browser formats the trusted rate; it does not derive cohort counts. A
-blocked child shows its retained identifier and warnings without a rate.
-Completed results emphasize the trusted churn percentage, with the churned and
-starting customer counts directly beside it for context. Evidence citations
-name the period or calculation they open.
+| Asked from            | Questions                                                                 |
+| --------------------- | ------------------------------------------------------------------------- |
+| The answer            | Why customers left or paid less, which countries changed, what share left |
+| A country             | Who is behind its change                                                  |
+| A country's customers | Why those customers left or paid less                                     |
+| Reasons               | Support and usage, or pricing, for the same customers                     |
 
-### Country comparison
+- **Scope.** A question uses the investigation it was asked from, never the form or
+  whichever step is open. Reasons are offered only when customers lost MRR.
+- **Steps.** A step shows its question, then its finding as the heading. A question
+  answered from a finding is not offered there again; one that failed is.
+- **Replacing.** There is one step of each kind. Asking again replaces it and every
+  step asked from it, and leaves the others.
+- **Path.** An overview under the headline lists the steps and moves to any of them.
+- **Focus.** Asking moves focus to the new step. Reopening from history restores the
+  path without running anything or moving focus.
+- **Failures.** Progress, blocked results, and failures are announced in the step. A
+  blocked step names its stored investigation and shows no values.
 
-Completed parent answers offer “Break down by country”. This executes
-against the stored parent scope, independently of edits to the new-investigation
-form. Loading, blocked results and service failures are
-announced and permit retry. A blocked child shows its retained identifier and
-warnings; it does not display invented values.
+Each figure opens its trail, including the parent evidence it relies on.
 
-The child displays previous/current month labels, exact customer scope, and a
-scrollable table of signed country-total changes (largest loss first), previous
-MRR, and current MRR. Missing dimensions show an explicit
-unassigned-country row and limitation. Row and total citations open the child's
-retained calculation; its input queries and the linked parent totals are also
-inspectable. The parent answer and trail remain visible and unchanged. Reload clears child access with parent access; a new submission retains completed
-children only inside their parent session-history entry; server records remain retained.
-Country migration is explicitly distinguished from churn and acquisition.
-
-### Customer drill-down
-
-Each retained country row offers a keyboard-operable “Show accounts” action.
-It uses the country child's inherited scope. The result shows the
-five largest negative customer contributions with prior/current MRR and signed
-change, aggregate positive offsets, remaining net movement and country totals.
-Every numerical group has an authenticated citation; full customer rows and
-parent provenance remain inspectable. Limitations explain transfers, truncation
-and the absence of business-cause evidence. Empty losses have an explicit state.
-
-Loading, blocked records and service failures are announced and permit retry.
-Blocked children expose their retained identifier without numerical claims.
-A new country comparison clears the active customer result. A new investigation
-keeps completed customer results with its history entry; reload clears all access; stored server
-results remain available to their owner after restart.
-
-### Cross-source context
-
-Completed MRR answers show a reconciled revenue-movement waterfall with a
-labeled EUR value axis, movement values, connecting balances, a value table, and
-evidence inspection. Cross-source actions use the selected customer
-drill-down when present, otherwise the initial MRR investigation. Busy status
-and the retained approved plan identify the contextual investigation; execution
-remains synchronous without streaming. CRM, support and usage sections show source
-records, deterministic active-user deltas, coverage and freshness, document
-excerpts, tentative model hypotheses and explicit limitations. Parent answers remain visible. See the
-[investigation contract](investigation-contract.md#cross-source).
-The cross-source result explains the model's limited role: it may propose
-approved context sources and tentative evidence-linked hypotheses, while the
-application validates proposals and presents deterministic MRR values and the
-retained customer scope.
+- **Share of customers.** The number that left, the number paying before, and the
+  rate. With no customers before, the rate is unavailable.
+- **Countries.** Both months and the change, largest fall first. Countries without a
+  change are hidden until asked for. MRR without a country has its own row. A
+  customer moving country is never called churn or acquisition.
+- **Customers in a country.** The five largest losses, all gains, the remaining
+  losses, and the country's totals.
+- **Reasons.** CRM, support, and usage records, document excerpts, coverage, and any
+  tentative hypotheses. The step says whether a model was used and that records do
+  not prove a cause. See the
+  [investigation contract](investigation-contract.md#cross-source).
 
 ## Deployment and failures
 
