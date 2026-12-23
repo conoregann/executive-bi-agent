@@ -50,13 +50,42 @@ test('retained operational answer rejects a fabricated confirmed absence', async
   const response = await send(api, 'cross/answer');
   assert.equal(response.status, 422);
 });
-test('model plan and citation failures are safe', async () => {
-  const broken = await scenario({
-    async complete() {
-      return { tools: ['raw'] };
-    },
-  });
-  assert.equal(broken.child.status, 'blocked');
+test('a failed model plan reads the same sources as no model, and says so', async () => {
+  for (const question of [
+    'Investigate revenue losses across sources',
+    'Did those accounts have support escalations or declining usage?',
+    'What evidence supports a pricing-related explanation?',
+  ]) {
+    const without = await scenario(undefined, undefined, question);
+    const phases = [];
+    const { api, child } = await scenario(
+      {
+        async complete(phase) {
+          phases.push(phase);
+          return { tools: ['raw'] };
+        },
+      },
+      undefined,
+      question,
+    );
+    assert.equal(child.status, 'completed');
+    assert.equal(child.record.plan.planner, 'unavailable');
+    assert.equal(child.record.modelStatus, 'unavailable');
+    assert.deepEqual(child.record.plan.steps, without.child.record.plan.steps);
+    assert.deepEqual(
+      child.record.evidenceIds,
+      without.child.record.evidenceIds,
+    );
+    assert.deepEqual(child.warnings, [
+      'model_plan_unavailable',
+      ...without.child.warnings,
+    ]);
+    // A model that cannot plan is not asked for explanations.
+    assert.deepEqual(phases, ['plan']);
+    assert.equal((await send(api, 'cross/answer')).status, 200);
+  }
+});
+test('model citation failures are safe', async () => {
   const unknown = await scenario({
     async complete(phase) {
       return phase === 'plan'

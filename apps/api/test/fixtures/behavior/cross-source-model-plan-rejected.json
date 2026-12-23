@@ -1,0 +1,841 @@
+[
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "investigationId": "parent",
+        "month": "2026-08-01"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "parent",
+          "kind": "mrr_decline",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "plan": {
+            "investigationId": "parent",
+            "steps": [
+              "compare_mrr",
+              "get_mrr_movement",
+              "get_customer_mrr_movement",
+              "breakdown_mrr_by_plan",
+              "get_mrr_trend",
+              "search_company_knowledge"
+            ],
+            "maximumToolCalls": 6
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "metric_1",
+            "metric_2",
+            "calculation_3",
+            "metric_4",
+            "metric_5",
+            "calculation_6",
+            "metric_7",
+            "metric_8",
+            "metric_9",
+            "knowledge_1"
+          ],
+          "evidenceRoles": {
+            "currentMrr": "metric_1",
+            "previousMrr": "metric_2",
+            "change": "calculation_3",
+            "movement": "calculation_6",
+            "customerMovement": "metric_7",
+            "planBreakdown": "metric_8",
+            "trend": "metric_9",
+            "documents": [
+              "knowledge_1"
+            ]
+          },
+          "warnings": [],
+          "driverCustomerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ]
+        },
+        "warnings": []
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "POST",
+      "path": "/investigations/parent/follow-ups",
+      "headers": {
+        "content-type": "application/json"
+      },
+      "body": {
+        "kind": "mrr_cross_source",
+        "investigationId": "cross",
+        "question": "Investigate revenue losses across sources"
+      }
+    },
+    "response": {
+      "status": 201,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "completed",
+        "record": {
+          "investigationId": "cross",
+          "parentInvestigationId": "parent",
+          "kind": "mrr_cross_source",
+          "month": "2026-08-01",
+          "permittedCustomerIds": [],
+          "customerIds": [
+            "cust_acme",
+            "cust_riviera"
+          ],
+          "plan": {
+            "investigationId": "cross",
+            "steps": [
+              "crm",
+              "support",
+              "usage"
+            ],
+            "maximumToolCalls": 4,
+            "deadlineMs": 30000,
+            "planner": "unavailable"
+          },
+          "status": "completed",
+          "evidenceIds": [
+            "ops_crm",
+            "ops_support",
+            "ops_usage",
+            "cross_doc_0"
+          ],
+          "warnings": [
+            "model_plan_unavailable",
+            "usage_coverage_stale",
+            "Operational records and documents show reported context and correlations, not established causes.",
+            "CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context."
+          ],
+          "question": "Investigate revenue losses across sources",
+          "hypotheses": [],
+          "modelStatus": "unavailable",
+          "elapsedMs": 0
+        },
+        "warnings": [
+          "model_plan_unavailable",
+          "usage_coverage_stale",
+          "Operational records and documents show reported context and correlations, not established causes.",
+          "CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context."
+        ]
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/cross/answer",
+      "headers": {}
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "answer": {
+          "record": {
+            "investigationId": "cross",
+            "parentInvestigationId": "parent",
+            "kind": "mrr_cross_source",
+            "month": "2026-08-01",
+            "permittedCustomerIds": [],
+            "customerIds": [
+              "cust_acme",
+              "cust_riviera"
+            ],
+            "plan": {
+              "investigationId": "cross",
+              "steps": [
+                "crm",
+                "support",
+                "usage"
+              ],
+              "maximumToolCalls": 4,
+              "deadlineMs": 30000,
+              "planner": "unavailable"
+            },
+            "status": "completed",
+            "evidenceIds": [
+              "ops_crm",
+              "ops_support",
+              "ops_usage",
+              "cross_doc_0"
+            ],
+            "warnings": [
+              "model_plan_unavailable",
+              "usage_coverage_stale",
+              "Operational records and documents show reported context and correlations, not established causes.",
+              "CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context."
+            ],
+            "question": "Investigate revenue losses across sources",
+            "hypotheses": [],
+            "modelStatus": "unavailable",
+            "elapsedMs": 0
+          },
+          "evidence": [
+            {
+              "evidenceId": "ops_crm",
+              "type": "metric_query",
+              "source": "synthetic_operational_records",
+              "sourceRef": "<query 1>",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid",
+              "scope": {
+                "month": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "customerIds": [
+                  "cust_acme",
+                  "cust_riviera"
+                ],
+                "source": "crm",
+                "sourceStatus": "complete"
+              },
+              "content": {
+                "rows": [
+                  {
+                    "recordId": "synthetic_crm_0",
+                    "customerId": "cust_acme",
+                    "source": "crm",
+                    "month": "2026-08-01",
+                    "observedAt": "2026-08-01T00:00:00Z",
+                    "freshness": "2026-09-01T08:00:00Z",
+                    "activeUsers": null,
+                    "category": "budget_frozen",
+                    "note": "Account owner recorded a budget freeze, conflicting with a general pricing explanation."
+                  },
+                  {
+                    "recordId": "synthetic_crm_4",
+                    "customerId": "cust_riviera",
+                    "source": "crm",
+                    "month": "2026-08-01",
+                    "observedAt": "2026-08-01T00:00:00Z",
+                    "freshness": "2026-09-01T08:00:00Z",
+                    "activeUsers": null,
+                    "category": "pricing_objection",
+                    "note": "Synthetic account event; reported reason is not causal proof."
+                  }
+                ],
+                "missingCustomerIds": [],
+                "staleCustomerIds": [],
+                "confirmedAbsentCustomerIds": []
+              }
+            },
+            {
+              "evidenceId": "ops_support",
+              "type": "metric_query",
+              "source": "synthetic_operational_records",
+              "sourceRef": "<query 2>",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid",
+              "scope": {
+                "month": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "customerIds": [
+                  "cust_acme",
+                  "cust_riviera"
+                ],
+                "source": "support",
+                "sourceStatus": "complete"
+              },
+              "content": {
+                "rows": [
+                  {
+                    "recordId": "synthetic_support_acme",
+                    "customerId": "cust_acme",
+                    "source": "support",
+                    "month": "2026-07-01",
+                    "observedAt": "2026-07-25T00:00:00Z",
+                    "freshness": "2026-09-01T08:00:00Z",
+                    "activeUsers": null,
+                    "category": "escalation",
+                    "note": "Synthetic performance escalation preceding cancellation; relationship unconfirmed."
+                  }
+                ],
+                "missingCustomerIds": [],
+                "staleCustomerIds": [],
+                "confirmedAbsentCustomerIds": [
+                  "cust_riviera"
+                ]
+              }
+            },
+            {
+              "evidenceId": "ops_usage",
+              "type": "metric_query",
+              "source": "synthetic_operational_records",
+              "sourceRef": "<query 3>",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "warning",
+              "scope": {
+                "month": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "customerIds": [
+                  "cust_acme",
+                  "cust_riviera"
+                ],
+                "source": "usage",
+                "sourceStatus": "complete"
+              },
+              "content": {
+                "rows": [
+                  {
+                    "recordId": "synthetic_usage_0_2026-07-01",
+                    "customerId": "cust_acme",
+                    "source": "usage",
+                    "month": "2026-07-01",
+                    "observedAt": "2026-07-01T00:00:00Z",
+                    "freshness": "2026-09-01T08:00:00Z",
+                    "activeUsers": 50,
+                    "category": "monthly_active_users",
+                    "note": "Synthetic monthly usage summary"
+                  },
+                  {
+                    "recordId": "synthetic_usage_0_2026-08-01",
+                    "customerId": "cust_acme",
+                    "source": "usage",
+                    "month": "2026-08-01",
+                    "observedAt": "2026-08-01T00:00:00Z",
+                    "freshness": "2026-09-01T08:00:00Z",
+                    "activeUsers": 10,
+                    "category": "monthly_active_users",
+                    "note": "Synthetic monthly usage summary"
+                  },
+                  {
+                    "recordId": "synthetic_usage_4_2026-07-01",
+                    "customerId": "cust_riviera",
+                    "source": "usage",
+                    "month": "2026-07-01",
+                    "observedAt": "2026-07-01T00:00:00Z",
+                    "freshness": "2026-07-01T00:00:00Z",
+                    "activeUsers": 50,
+                    "category": "monthly_active_users",
+                    "note": "Synthetic monthly usage summary"
+                  },
+                  {
+                    "recordId": "synthetic_usage_4_2026-08-01",
+                    "customerId": "cust_riviera",
+                    "source": "usage",
+                    "month": "2026-08-01",
+                    "observedAt": "2026-08-01T00:00:00Z",
+                    "freshness": "2026-07-01T00:00:00Z",
+                    "activeUsers": 50,
+                    "category": "monthly_active_users",
+                    "note": "Synthetic monthly usage summary"
+                  }
+                ],
+                "missingCustomerIds": [],
+                "staleCustomerIds": [
+                  "cust_riviera"
+                ],
+                "confirmedAbsentCustomerIds": [],
+                "usageComparisons": [
+                  {
+                    "customerId": "cust_acme",
+                    "previousMonth": "2026-07-01",
+                    "currentMonth": "2026-08-01",
+                    "previousActiveUsers": 50,
+                    "currentActiveUsers": 10,
+                    "activeUserChange": -40
+                  },
+                  {
+                    "customerId": "cust_riviera",
+                    "previousMonth": "2026-07-01",
+                    "currentMonth": "2026-08-01",
+                    "previousActiveUsers": 50,
+                    "currentActiveUsers": 50,
+                    "activeUserChange": 0
+                  }
+                ],
+                "formula": "activeUserChange = currentActiveUsers - previousActiveUsers; null when either observation is missing"
+              }
+            },
+            {
+              "evidenceId": "cross_doc_0",
+              "type": "document_chunk",
+              "source": "synthetic_knowledge",
+              "sourceRef": "august-sales-review:chunk:1",
+              "observedAt": "2026-08-31T17:00:00Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "customerIds": [
+                  "cust_acme",
+                  "cust_riviera"
+                ],
+                "retrievalVersion": "1.1.0",
+                "documentId": "august-sales-review",
+                "documentAccess": {
+                  "audience": "customers",
+                  "customerIds": [
+                    "cust_acme"
+                  ]
+                }
+              },
+              "content": {
+                "excerpt": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+                "title": "August sales review",
+                "documentId": "august-sales-review"
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            }
+          ],
+          "operationalEvidenceIds": [
+            "ops_crm",
+            "ops_support",
+            "ops_usage"
+          ],
+          "parentEvidence": [
+            {
+              "evidenceId": "metric_1",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "mrrEurCents": 250000,
+                "records": [
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_berlin",
+                    "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
+                    "mrrEurCents": 110000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_nordic",
+                    "customerId": "cust_nordic",
+                    "customerName": "Nordic Ventures",
+                    "mrrEurCents": 60000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_london",
+                    "customerId": "cust_london",
+                    "customerName": "London Retail Group",
+                    "mrrEurCents": 50000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_riviera",
+                    "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
+                    "mrrEurCents": 30000,
+                    "cancelledAt": null
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_2",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "mrrEurCents": 420000,
+                "records": [
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 240000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_berlin",
+                    "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
+                    "mrrEurCents": 90000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_london",
+                    "customerId": "cust_london",
+                    "customerName": "London Retail Group",
+                    "mrrEurCents": 50000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_riviera",
+                    "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
+                    "mrrEurCents": 40000,
+                    "cancelledAt": null
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "calculation_3",
+              "type": "calculation",
+              "source": "trusted_mrr_service",
+              "sourceRef": "mrr_calculation",
+              "observedAt": "2026-09-02T09:00:00.000Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "formula": "mrr_change = current_mrr - previous_mrr; percent_change = change / previous_mrr",
+                "inputEvidenceIds": [
+                  "metric_1",
+                  "metric_2"
+                ],
+                "absoluteChangeEurCents": -170000,
+                "percentChange": -0.40476190476190477
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_4",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-07-01",
+              "observedAt": "2026-07-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-07-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-07-01",
+                "mrrEurCents": 420000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_5",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "mrrEurCents": 250000
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "calculation_6",
+              "type": "calculation",
+              "source": "trusted_mrr_service",
+              "sourceRef": "mrr_calculation",
+              "observedAt": "2026-09-02T09:00:00.000Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "formula": "current = prior + new + expansion - contraction - churned",
+                "inputEvidenceIds": [
+                  "metric_4",
+                  "metric_5"
+                ],
+                "currentMonth": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "priorMrrEurCents": 420000,
+                "currentMrrEurCents": 250000,
+                "newMrrEurCents": 60000,
+                "expansionMrrEurCents": 20000,
+                "contractionMrrEurCents": 10000,
+                "churnedMrrEurCents": 240000,
+                "reconciles": true
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_7",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr_movement:2026-08-01:customers",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "limit": 5,
+                "metric": "customer_mrr_movement",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "currentMonth": "2026-08-01",
+                "previousMonth": "2026-07-01",
+                "rows": [
+                  {
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "previousMrrEurCents": 240000,
+                    "currentMrrEurCents": 0,
+                    "mrrChangeEurCents": -240000,
+                    "movement": "churn"
+                  },
+                  {
+                    "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
+                    "previousMrrEurCents": 40000,
+                    "currentMrrEurCents": 30000,
+                    "mrrChangeEurCents": -10000,
+                    "movement": "contraction"
+                  },
+                  {
+                    "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
+                    "previousMrrEurCents": 90000,
+                    "currentMrrEurCents": 110000,
+                    "mrrChangeEurCents": 20000,
+                    "movement": "expansion"
+                  },
+                  {
+                    "customerId": "cust_nordic",
+                    "customerName": "Nordic Ventures",
+                    "previousMrrEurCents": 0,
+                    "currentMrrEurCents": 60000,
+                    "mrrChangeEurCents": 60000,
+                    "movement": "new"
+                  }
+                ],
+                "records": [
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 240000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_berlin",
+                    "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
+                    "mrrEurCents": 110000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_berlin",
+                    "customerId": "cust_berlin",
+                    "customerName": "Berlin Legal",
+                    "mrrEurCents": 90000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_nordic",
+                    "customerId": "cust_nordic",
+                    "customerName": "Nordic Ventures",
+                    "mrrEurCents": 60000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_riviera",
+                    "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
+                    "mrrEurCents": 40000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_riviera",
+                    "customerId": "cust_riviera",
+                    "customerName": "Riviera Advisory",
+                    "mrrEurCents": 30000,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "subscriptionId": "sub_nordic",
+                    "customerId": "cust_nordic",
+                    "customerName": "Nordic Ventures",
+                    "mrrEurCents": 0,
+                    "cancelledAt": null
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "subscriptionId": "sub_acme",
+                    "customerId": "cust_acme",
+                    "customerName": "Acme Industrial",
+                    "mrrEurCents": 0,
+                    "cancelledAt": "2026-08-12T10:00:00Z"
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_8",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr:2026-08-01:by:plan",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "groupBy": "plan",
+                "metric": "mrr",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "groupBy": "plan",
+                "totalMrrEurCents": 250000,
+                "groupedMrrEurCents": 250000,
+                "unassignedMrrEurCents": 0,
+                "reconciles": true,
+                "rows": [
+                  {
+                    "dimensionValue": "growth",
+                    "mrrEurCents": 140000
+                  },
+                  {
+                    "dimensionValue": "starter",
+                    "mrrEurCents": 60000
+                  },
+                  {
+                    "dimensionValue": "enterprise",
+                    "mrrEurCents": 50000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_9",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr_trend:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr_trend",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "months": [
+                  {
+                    "month": "2026-06-01",
+                    "mrrEurCents": 480000
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "mrrEurCents": 420000
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "mrrEurCents": 250000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "knowledge_1",
+              "type": "document_chunk",
+              "source": "synthetic_knowledge",
+              "sourceRef": "august-sales-review:chunk:1",
+              "observedAt": "2026-08-31T17:00:00Z",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "customerIds": [
+                  "cust_acme",
+                  "cust_riviera"
+                ],
+                "retrievalVersion": "1.1.0",
+                "documentId": "august-sales-review",
+                "documentAccess": {
+                  "audience": "customers",
+                  "customerIds": [
+                    "cust_acme"
+                  ]
+                }
+              },
+              "content": {
+                "excerpt": "# August sales review\n\n**Synthetic internal sales review**\n\nAcme Industrial cancelled its Enterprise subscription in August. The account owner recorded an unresolved pricing discussion and a contemporaneous payment-support escalation. No single cause was confirmed in the review.\n\nThe review is context for an investigation and must be cited as a sales record, not treated as proof of causality.",
+                "title": "August sales review"
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            }
+          ]
+        }
+      }
+    }
+  }
+]

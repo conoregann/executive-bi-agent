@@ -901,6 +901,7 @@ export const crossSourcePlanSchema = z
     steps: z.array(operationalSourceSchema).max(3),
     maximumToolCalls: z.literal(4),
     deadlineMs: z.literal(30000),
+    /** `unavailable`: the model's choice failed, so the fixed one was used. */
     planner: z.enum(['deterministic', 'model', 'unavailable']),
   })
   .strict();

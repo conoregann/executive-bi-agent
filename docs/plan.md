@@ -162,7 +162,7 @@ desktop and 390 px.
       “which segment” question that names no dimension. Offer the supported
       metrics for an unknown term, and say which part of a request cannot be
       answered.
-- [ ] **5.2 Fail safely.** When a model plan fails, use the fixed source
+- [x] **5.2 Fail safely.** When a model plan fails, use the fixed source
       selection and say so.
 - [ ] **5.3 Show the boundary.** Display what the model proposed, what the
       application accepted, and why it rejected the rest.

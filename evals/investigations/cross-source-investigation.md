@@ -6,8 +6,10 @@ Run `pnpm eval:cross-source` after building the workspace. It executes 47 synthe
 cases against the API and retained-answer boundaries: malformed plans and
 synthesis, unknown citations, permissions, customer/date overrides, unsupported
 questions, missing sources, contradictory CRM context, stale coverage, malicious
-source instructions, restart reads, valid support hypotheses and the thirty-second
-model deadline. Every case specifies an executable assertion and stable ID.
+source instructions, restart reads, valid support hypotheses and the fifteen-second
+planning limit. Every case specifies an executable assertion and stable ID.
+A failed plan must complete with every approved source read, no hypotheses, and
+`model_plan_unavailable`; it must never read a source outside the question.
 Coverage cases distinguish a missing support feed from an explicitly complete
 feed with no event for a permitted customer.
 

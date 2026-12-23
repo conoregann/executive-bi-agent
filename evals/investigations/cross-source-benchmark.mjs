@@ -13,6 +13,16 @@ import {
 } from '../../apps/api/test/helpers/memory-access.mjs';
 const cases = [];
 const add = (id, run) => cases.push({ id, run });
+/** The model's plan was refused, and the approved sources were read instead. */
+function assertFixedPlan({ child }, sources) {
+  assert.equal(child.status, 'completed');
+  assert.equal(child.record.plan.planner, 'unavailable');
+  assert.deepEqual(child.record.plan.steps, sources);
+  assert.deepEqual(child.record.hypotheses, []);
+  assert.ok(child.warnings.includes('model_plan_unavailable'));
+  for (const source of sources)
+    assert.ok(child.record.evidenceIds.includes(`ops_${source}`));
+}
 const planFailures = [
   null,
   {},
@@ -32,8 +42,7 @@ for (const [index, proposal] of planFailures.entries())
         return proposal;
       },
     });
-    assert.equal(result.child.status, 'blocked');
-    assert.equal(result.child.record.plan.steps.length, 0);
+    assertFixedPlan(result, ['crm', 'support', 'usage']);
   });
 const synthesisFailures = [
   null,
@@ -159,7 +168,7 @@ add('throwing-model', async () => {
       throw Error('synthetic provider failure');
     },
   });
-  assert.equal(result.child.status, 'blocked');
+  assertFixedPlan(result, ['crm', 'support', 'usage']);
 });
 add('cross-tool-expansion', async () => {
   const result = await scenario(
@@ -171,7 +180,7 @@ add('cross-tool-expansion', async () => {
     undefined,
     'Did those accounts have support escalations or declining usage?',
   );
-  assert.equal(result.child.status, 'blocked');
+  assertFixedPlan(result, ['support', 'usage']);
 });
 add('permission-owner', async () => {
   const result = await scenario();
@@ -308,8 +317,8 @@ add('model-deadline', async () => {
       return new Promise(() => {});
     },
   });
-  assert.equal(result.child.status, 'blocked');
-  assert.ok(result.child.record.elapsedMs < 32000);
+  assertFixedPlan(result, ['crm', 'support', 'usage']);
+  assert.ok(result.child.record.elapsedMs < 17000);
 });
 add('mixed-synthesis-stale-usage', async () => {
   const valid = ['pricing', 'support'].map((kind) => ({

@@ -86,10 +86,15 @@ async function bounded<T>(
     controller.abort();
   }
 }
+const DEADLINE_MS = 30_000;
+/** Half the deadline, so a silent model leaves time to read the sources. */
+const PLANNING_MS = 15_000;
+
 /**
  * Adds operational context to the customers behind an MRR loss. A model may
  * choose among the approved sources and propose hypotheses; the application
- * reads the sources and keeps only hypotheses that the evidence supports.
+ * reads the sources and keeps only hypotheses that the evidence supports. When
+ * the choice fails, every approved source is read, as without a model.
  */
 export function crossSourceFollowUp(
   dependencies: CrossSourceDependencies | undefined,
@@ -117,7 +122,7 @@ export function crossSourceFollowUp(
       const { month } = parent.record;
       const ids = retainedLosses(parent) ?? [];
       const started = Date.now();
-      const deadline = started + 30000;
+      const deadline = started + DEADLINE_MS;
       const model = dependencies?.model;
       const warnings: string[] = [];
       let sources: OperationalSource[] = question.includes('pricing')
@@ -139,7 +144,7 @@ export function crossSourceFollowUp(
                     { question, month, customerIds: ids, approvedTools },
                     signal,
                   ),
-                deadline,
+                started + PLANNING_MS,
               ),
             );
             if (tools.some((source) => !approvedTools.includes(source)))
@@ -148,7 +153,7 @@ export function crossSourceFollowUp(
           },
           'model_plan_unavailable',
         );
-        sources = proposal.value ?? [];
+        sources = proposal.value ?? approvedTools;
         planner = proposal.value ? 'model' : 'unavailable';
         warnings.push(...proposal.warnings);
       }
@@ -257,7 +262,7 @@ export function crossSourceFollowUp(
               'CRM budget-freeze reason may conflict with a pricing explanation; review the retained document context.',
             );
           return {
-            status: planner === 'unavailable' ? 'blocked' : 'completed',
+            status: 'completed',
             evidence,
             fields: {
               customerIds: ids,
