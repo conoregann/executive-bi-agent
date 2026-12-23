@@ -120,6 +120,13 @@ for (const [size, width, height] of [
     await page.getByLabel('Find a customer').fill('i');
     problems.push(...(await compare(page, `${size}-customer-picker`)));
     await page.keyboard.press('Escape');
+    const box = page.getByLabel('Your question');
+    await box.fill('Which countries did MRR change in, in August 2026?');
+    await box.press('Enter');
+    const then = page.getByRole('checkbox', { name: /^Then: / });
+    await then.waitFor();
+    problems.push(...(await compare(page, `${size}-question`)));
+    await then.click();
     await openAnswer(page);
     const trail = page.locator('#trail');
     if (size === 'mobile') {

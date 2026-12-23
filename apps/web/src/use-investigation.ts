@@ -7,6 +7,7 @@ import type {
   InvestigationAnswer,
   InvestigationEvidence,
   InvestigationResponse,
+  QuestionFollowUp,
 } from '@executive-bi/schemas';
 import {
   investigateCrossSource,
@@ -90,10 +91,14 @@ export function useInvestigation() {
 
   const followUps = { churn, country, customers, context };
 
-  /** Adds a step. An earlier one of its kind goes, with all that came from it. */
-  function addStep(step: Omit<PathStep, 'id'>) {
-    const next = withStep(path, step);
-    for (const { kind } of path)
+  /**
+   * Adds a step. An earlier one of its kind goes, with all that came from it.
+   * `opened` is an investigation opened just now, which has no steps yet.
+   */
+  function addStep(step: Omit<PathStep, 'id'>, opened?: string) {
+    const current = opened ? [] : path;
+    const next = withStep(current, step);
+    for (const { kind } of current)
       if (kind === step.kind || !next.some((item) => item.kind === kind))
         followUps[kind].set();
     setPath(next);
@@ -107,7 +112,11 @@ export function useInvestigation() {
     closeTrail();
   }
 
-  async function start(month: string, customerIds: readonly string[]) {
+  async function start(
+    month: string,
+    customerIds: readonly string[],
+    followUp?: QuestionFollowUp,
+  ) {
     reset();
     let opened: MainAnswer | undefined;
     const latest = await main.run(
@@ -129,6 +138,12 @@ export function useInvestigation() {
     if (!latest || !opened) return;
     showLink(opened.record.investigationId);
     showHeadlineTrail(opened);
+    const id = opened.record.investigationId;
+    if (followUp?.kind === 'customer_churn_follow_up') await calculateChurn(id);
+    if (followUp?.kind === 'mrr_country_follow_up') await compareCountries(id);
+    // Reasons can only be looked for when some customers lost MRR.
+    if (followUp?.kind === 'mrr_cross_source' && opened.answer.drivers.length)
+      await findContext('answer', followUp.question, id);
   }
 
   /** Opens a saved investigation as it was left. Reads only; nothing runs. */
@@ -187,10 +202,10 @@ export function useInvestigation() {
     main.set({ ...main.state, answer: { ...answer, shared } });
   }
 
-  async function calculateChurn() {
-    const parent = main.state.id;
+  async function calculateChurn(opened?: string) {
+    const parent = opened ?? main.state.id;
     if (!parent) return;
-    addStep(churnStep);
+    addStep(churnStep, opened);
     await churn.run(
       'Calculating customer churn from both monthly snapshots…',
       async () => {
@@ -210,10 +225,10 @@ export function useInvestigation() {
     );
   }
 
-  async function compareCountries() {
-    const parent = main.state.id;
+  async function compareCountries(opened?: string) {
+    const parent = opened ?? main.state.id;
     if (!parent) return;
-    addStep(countryStep);
+    addStep(countryStep, opened);
     await country.run(
       'Comparing country MRR against the previous month…',
       async () => {
@@ -264,11 +279,15 @@ export function useInvestigation() {
    * Looks for reasons in other sources, for the customers of one finding.
    * `sources` is the exact question the API supports.
    */
-  async function findContext(from: 'answer' | 'customers', sources: string) {
-    const parent = (from === 'customers' ? customers : main).state.id;
+  async function findContext(
+    from: 'answer' | 'customers',
+    sources: string,
+    opened?: string,
+  ) {
+    const parent = opened ?? (from === 'customers' ? customers : main).state.id;
     if (!parent) return;
     const { country: code } = customers.state.answer?.contributions ?? {};
-    addStep(contextStep(from, code, sources));
+    addStep(contextStep(from, code, sources), opened);
     await context.run(
       'Validating retained revenue evidence, planning approved sources, then gathering scoped context…',
       async () => {

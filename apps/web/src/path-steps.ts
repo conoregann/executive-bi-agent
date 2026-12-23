@@ -1,4 +1,7 @@
-import type { InvestigationResponse } from '@executive-bi/schemas';
+import type {
+  InvestigationResponse,
+  QuestionFollowUp,
+} from '@executive-bi/schemas';
 import { countryName } from './format.ts';
 
 type StepKind = 'churn' | 'country' | 'customers' | 'context';
@@ -53,6 +56,18 @@ export const REASONS = [
     'What evidence supports a pricing-related explanation?',
   ],
 ] as const;
+
+/** How the page words a follow-up that was asked for in a typed question. */
+export function followUpQuestion(followUp: QuestionFollowUp) {
+  switch (followUp.kind) {
+    case 'customer_churn_follow_up':
+      return churnStep.question;
+    case 'mrr_country_follow_up':
+      return countryStep.question;
+    case 'mrr_cross_source':
+      return contextStep('answer', undefined, followUp.question).question;
+  }
+}
 
 /** `country` is the one whose customers were asked about, if any. */
 export function contextStep(

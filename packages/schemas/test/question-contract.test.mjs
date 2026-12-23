@@ -23,6 +23,8 @@ test('question contracts bound input and expose only supported typed interpretat
     month: '2026-08-01',
     comparison: 'previous_period',
     responseMode: 'investigation',
+    customerIds: ['cust_acme'],
+    followUp: { kind: 'customer_churn_follow_up' },
   };
   assert.deepEqual(resolveQuestionResponseSchema.parse(resolved), resolved);
   for (const change of [
@@ -31,6 +33,7 @@ test('question contracts bound input and expose only supported typed interpretat
     { comparison: 'custom' },
     { permittedCustomerIds: ['cust_acme'] },
     { value: 123 },
+    { followUp: { kind: 'mrr_cross_source', question: 'Anything else' } },
   ])
     assert.equal(
       resolveQuestionResponseSchema.safeParse({ ...resolved, ...change })
@@ -42,6 +45,7 @@ test('question contracts bound input and expose only supported typed interpretat
       resolveQuestionResponseSchema.safeParse({
         status,
         message: 'Edit the question.',
+        choices: ['Why did MRR change in August 2026?'],
       }).success,
       true,
     );

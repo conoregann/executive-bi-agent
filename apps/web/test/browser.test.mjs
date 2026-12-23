@@ -216,6 +216,58 @@ test('customers are chosen by name with the keyboard and kept in the question', 
   await assertNoHorizontalOverflow(mobile);
 });
 
+test('a typed question is read, checked, and only then run with its follow-up', async (t) => {
+  const page = await pageForTest(t);
+  const started = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      /\/investigations(\/[^/]+\/follow-ups)?$/.test(request.url())
+    )
+      started.push(request.postDataJSON());
+  });
+  const box = page.getByLabel('Your question');
+  await box.fill('Why did ARR and margins fall in July 2026?');
+  await box.press('Enter');
+  await page.getByText('ARR is not available.').waitFor();
+  await box.fill('Which segment drove the MRR decline in August?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await page.getByText('Which kind of segment do you mean?').waitFor();
+  await page
+    .getByRole('button', { name: 'Which countries did the MRR change' })
+    .click();
+  await page.getByText('Read as the question below.').waitFor();
+  const then = page.getByLabel('Then: Which countries did the change come');
+  assert.equal(await then.isChecked(), true);
+  await then.click();
+  assert.equal(await then.count(), 0);
+
+  await box.fill('Why did Acme Industrial leave in August 2026?');
+  await box.press('Enter');
+  await page.getByLabel(`Then: ${REASONS}`).waitFor();
+  assert.equal(await page.getByLabel('Month').inputValue(), '2026-08-01');
+  await page
+    .getByRole('button', { name: 'Customers: Acme Industrial' })
+    .waitFor();
+  assert.deepEqual(started, []);
+  // Focus is on Investigate, so Enter confirms what was read.
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('heading', { name: 'The records do not confirm a reason' })
+    .waitFor();
+  assert.deepEqual(
+    started.map(({ kind, permittedCustomerIds }) => [
+      kind,
+      permittedCustomerIds,
+    ]),
+    [
+      [undefined, ['cust_acme']],
+      ['mrr_cross_source', undefined],
+    ],
+  );
+  assert.equal(await then.count(), 0);
+});
+
 test('a user sees only their own customers, and none without access', async (t) => {
   const page = await pageForTest(t);
   await page.getByRole('button', { name: 'Sign out' }).click();
