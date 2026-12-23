@@ -51,6 +51,11 @@ async function run(hypotheses) {
       getMrrMovement: (input) => metrics.getMrrMovement(input),
       getCustomerMrrMovement: (input) => metrics.getCustomerMrrMovement(input),
       breakdownMrr: (input) => metrics.breakdownMrr(input),
+      getMrrTrend: async () => ({
+        status: 'data_unavailable',
+        evidence: [],
+        warnings: [],
+      }),
       searchCompanyKnowledge: async () => ({
         status: 'ok',
         hits: [],

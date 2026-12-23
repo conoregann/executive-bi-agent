@@ -80,6 +80,7 @@ export interface MrrDeclineTools {
     input: unknown,
   ): Promise<ToolResult<CustomerMrrMovement>>;
   breakdownMrr(input: unknown): Promise<ToolResult<MrrBreakdown>>;
+  getMrrTrend(input: unknown): Promise<ToolResult<unknown>>;
   searchCompanyKnowledge(
     input: unknown,
     viewer: KnowledgeViewer,
@@ -99,14 +100,24 @@ export interface MrrDeclineInvestigationRequest {
 
 export interface InvestigationPlan {
   investigationId: string;
-  steps: readonly [
-    'compare_mrr',
-    'get_mrr_movement',
-    'get_customer_mrr_movement',
-    'breakdown_mrr_by_plan',
-    'search_company_knowledge',
-  ];
-  maximumToolCalls: 5;
+  steps:
+    | readonly [
+        'compare_mrr',
+        'get_mrr_movement',
+        'get_customer_mrr_movement',
+        'breakdown_mrr_by_plan',
+        'get_mrr_trend',
+        'search_company_knowledge',
+      ]
+    // Investigations saved before the trend was added.
+    | readonly [
+        'compare_mrr',
+        'get_mrr_movement',
+        'get_customer_mrr_movement',
+        'breakdown_mrr_by_plan',
+        'search_company_knowledge',
+      ];
+  maximumToolCalls: number;
 }
 
 export interface InvestigationRecord {

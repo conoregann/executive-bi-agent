@@ -29,9 +29,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -43,6 +44,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -52,6 +54,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -101,29 +104,32 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11",
-            "metric_12",
+            "metric_11",
+            "calculation_12",
             "metric_13",
-            "calculation_14",
-            "metric_15",
+            "metric_14",
+            "calculation_15",
             "metric_16",
+            "metric_17",
+            "metric_18",
             "knowledge_2"
           ],
           "evidenceRoles": {
-            "currentMrr": "metric_9",
-            "previousMrr": "metric_10",
-            "change": "calculation_11",
-            "movement": "calculation_14",
-            "customerMovement": "metric_15",
-            "planBreakdown": "metric_16",
+            "currentMrr": "metric_10",
+            "previousMrr": "metric_11",
+            "change": "calculation_12",
+            "movement": "calculation_15",
+            "customerMovement": "metric_16",
+            "planBreakdown": "metric_17",
+            "trend": "metric_18",
             "documents": [
               "knowledge_2"
             ]

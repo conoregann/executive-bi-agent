@@ -256,6 +256,7 @@ test('unknown parents, unsupported wording and invalid parents cannot reserve or
       getMrrMovement: metrics.getMrrMovement.bind(metrics),
       getCustomerMrrMovement: metrics.getCustomerMrrMovement.bind(metrics),
       breakdownMrr: metrics.breakdownMrr.bind(metrics),
+      getMrrTrend: metrics.getMrrTrend.bind(metrics),
       searchCompanyKnowledge: async () => ({
         status: 'ok',
         hits: [],

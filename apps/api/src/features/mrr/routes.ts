@@ -3,8 +3,11 @@ import {
   type InvestigationResult,
   type MrrDeclineInvestigationService,
 } from '@executive-bi/investigations';
+import type { SubscriptionMonthRepository } from '@executive-bi/analytics';
 import {
   investigationEvidenceSchema,
+  investigationOptionsSchema,
+  previousMonthOf,
   investigationFailureSchema,
   investigationResponseSchema,
   mrrDeclineRequestSchema,
@@ -31,13 +34,18 @@ import {
 } from '../../access.js';
 const INVESTIGATIONS_PATH = '/v1/investigations';
 const QUESTION_PATH = '/v1/investigations/resolve-question';
+const OPTIONS_PATH = '/v1/investigation-options';
 const SESSIONS_PATH = '/v1/sessions';
 const STORED_PATH =
   /^\/v1\/investigations\/([A-Za-z0-9_-]{1,100})(?:\/evidence\/([A-Za-z0-9_-]{1,100})|\/(follow-ups|answer))?$/u;
 
 /** Names a path without its IDs, which callers choose. */
 export function routeTemplate(pathname: string): string | undefined {
-  if ([SESSIONS_PATH, INVESTIGATIONS_PATH, QUESTION_PATH].includes(pathname))
+  if (
+    [SESSIONS_PATH, OPTIONS_PATH, INVESTIGATIONS_PATH, QUESTION_PATH].includes(
+      pathname,
+    )
+  )
     return pathname;
   const match = STORED_PATH.exec(pathname);
   if (!match) return undefined;
@@ -53,6 +61,10 @@ export class MrrDeclineApi {
   constructor(
     private readonly investigation: MrrDeclineInvestigationService,
     private readonly access: AccessStore,
+    private readonly source: Pick<
+      SubscriptionMonthRepository,
+      'customers' | 'months'
+    >,
     private readonly documentPolicies?: ReadonlyMap<string, DocumentAccess>,
   ) {}
 
@@ -68,6 +80,8 @@ export class MrrDeclineApi {
       );
       return new Response(null, { status: 204 });
     }
+    if (pathname === OPTIONS_PATH && request.method === 'GET')
+      return this.options(user);
     if (pathname === QUESTION_PATH && request.method === 'POST') {
       if (!request.headers.get('content-type')?.includes('application/json'))
         return invalidResponse('Content-Type must be application/json.');
@@ -105,6 +119,32 @@ export class MrrDeclineApi {
       user.userId,
     );
     return resultResponse(result);
+  }
+
+  /** The customers this user may see, and the months that can be compared. */
+  private async options(user: UserAccess): Promise<Response> {
+    const scope = resolveScope(user);
+    if (!scope) return forbidden();
+    const [customers, months] = await Promise.all([
+      this.source.customers(scope.length ? scope : undefined),
+      this.source.months(),
+    ]);
+    const complete = new Set(
+      months.flatMap(({ month, status }) =>
+        status === 'complete' ? [month] : [],
+      ),
+    );
+    return Response.json(
+      investigationOptionsSchema.parse({
+        status: 'ok',
+        customers,
+        months: months.map(({ month }) => ({
+          month,
+          available:
+            complete.has(month) && complete.has(previousMonthOf(month)),
+        })),
+      }),
+    );
   }
 
   private async login(request: Request): Promise<Response> {

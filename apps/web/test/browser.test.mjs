@@ -33,10 +33,7 @@ before(async () => {
       hmr: false,
       watch: null,
       proxy: {
-        '/v1/sessions': { target: `http://127.0.0.1:${api.address().port}` },
-        '/v1/investigations': {
-          target: `http://127.0.0.1:${api.address().port}`,
-        },
+        '/v1': { target: `http://127.0.0.1:${api.address().port}` },
       },
     },
   });
@@ -60,14 +57,25 @@ async function pageForTest(t, viewport = { width: 1200, height: 900 }) {
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Hide request panel' }).waitFor();
+  await page.getByRole('button', { name: 'Investigate' }).waitFor();
   return page;
 }
 async function complete(page) {
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await page.getByRole('article', { name: 'Executive answer' }).waitFor();
+}
+/** Limits the question to one customer, found by name. */
+async function chooseCustomer(page, name) {
+  await page.getByRole('button', { name: /^Customers: / }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose customers' });
+  await picker.getByLabel('Find a customer').fill(name);
+  await picker.getByRole('checkbox', { name }).check();
+  await picker.getByRole('button', { name: 'Done' }).click();
+}
+/** Opens the list of past investigations. */
+async function openHistory(page) {
+  await page.getByRole('button', { name: 'Past investigations' }).click();
+  return page.getByRole('navigation', { name: 'Past investigations' });
 }
 const SHARE = 'What share of customers left?';
 const COUNTRIES = 'Which countries did the change come from?';
@@ -97,18 +105,9 @@ async function assertNoHorizontalOverflow(page) {
 }
 test('default presentation keeps supporting details collapsed and churn aligned', async (t) => {
   const page = await pageForTest(t);
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await page.getByRole('article').waitFor();
   assert.equal(await page.locator('.results details[open]').count(), 0);
-  const labelBounds = await page
-    .locator('.chart-axis-label')
-    .evaluateAll((labels) => labels.map((label) => label.getBBox().x));
-  assert.ok(
-    labelBounds.every((x) => x >= 0),
-    JSON.stringify(labelBounds),
-  );
   await page.screenshot({
     path: '/tmp/executive-bi-minimal-desktop.png',
     fullPage: true,
@@ -139,10 +138,6 @@ test('synthetic investigation renders all answer sections and protected citation
   );
   await complete(page);
   assert.equal(await page.getByText('Completed', { exact: true }).count(), 0);
-  const requestBox = await page.locator('.request-panel').boundingBox();
-  const resultBox = await page.locator('.results').boundingBox();
-  assert.ok(requestBox.x < resultBox.x);
-  assert.ok(requestBox.width >= 260);
   await page.getByText('Sources & limitations').click();
   for (const name of [
     'MRR fell €1,700 (40.5%) in August',
@@ -164,11 +159,16 @@ test('synthetic investigation renders all answer sections and protected citation
     await losses.getByRole('row').nth(1).textContent(),
     /Acme Industrialcust_acmeLeft€2,400−€2,400/,
   );
-  // The answer, the customers, and what is unknown come before any chart.
+  // The answer comes first, and the trend after everything it explains.
   const tops = await page
-    .locator('.headline, #losses-heading, #waterfall-heading')
+    .locator('.headline, #movement-heading, #losses-heading, #trend-heading')
     .evaluateAll((items) => items.map((item) => item.id));
-  assert.deepEqual(tops, ['', 'losses-heading', 'waterfall-heading']);
+  assert.deepEqual(tops, [
+    '',
+    'movement-heading',
+    'losses-heading',
+    'trend-heading',
+  ]);
   const requestPromise = page.waitForRequest((request) =>
     request.url().includes('/evidence/'),
   );
@@ -219,60 +219,90 @@ test('synthetic customer churn follow-up shows retained 1 / 4 and inspectable ci
   assert.match(await trail.textContent(), /customer_churn_rate/);
   await assertNoHorizontalOverflow(page);
 });
-test('header control hides the left panel fully and restores its form state', async (t) => {
+test('customers are chosen by name with the keyboard and kept in the question', async (t) => {
   const page = await pageForTest(t);
+  const pick = page.getByRole('button', { name: /^Customers: / });
+  const picker = page.getByRole('dialog', { name: 'Choose customers' });
+  assert.equal(await pick.textContent(), 'Customers: all customers');
+  await pick.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await picker.getByRole('checkbox').count(), 5);
+  // The search has focus, and finds customers by name or ID.
+  await page.keyboard.type('riviera');
+  assert.equal(await picker.getByRole('checkbox').count(), 1);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  await picker.waitFor({ state: 'detached' });
+  assert.equal(await pick.textContent(), 'Customers: Riviera Advisory');
   assert.equal(
-    await page
-      .locator('.topbar')
-      .getByRole('button', { name: 'Hide request panel' })
-      .count(),
-    1,
+    await pick.evaluate((element) => element === document.activeElement),
+    true,
   );
-  assert.equal(await page.locator('.panel-rail').count(), 0);
-  assert.equal(
-    await page
-      .locator('.primary-button')
-      .evaluate((button) => getComputedStyle(button).backgroundColor),
-    'rgb(23, 35, 58)',
-  );
-  await page.getByLabel('Customer IDs (optional)').fill('cust_acme');
-  const expandedResult = await page.locator('.empty-state').boundingBox();
-  await page.getByRole('button', { name: 'Hide request panel' }).click();
-  assert.equal(await page.locator('.request-panel').isVisible(), false);
-  assert.equal(
-    await page
-      .getByRole('textbox', { name: 'Customer IDs (optional)' })
-      .count(),
-    0,
-  );
-  const collapsedResult = await page.locator('.empty-state').boundingBox();
-  assert.ok(collapsedResult.width > expandedResult.width);
-  await page.screenshot({ path: '/tmp/executive-bi-panel-collapsed.png' });
-  await page.getByRole('button', { name: 'Show request panel' }).click();
-  assert.equal(
-    await page.getByLabel('Customer IDs (optional)').inputValue(),
-    'cust_acme',
-  );
+  await pick.click();
+  await picker.getByLabel('Find a customer').fill('nobody');
+  await picker.getByText('No customer matches.').waitFor();
+  await picker.getByLabel('Find a customer').fill('');
+  await picker.getByRole('checkbox', { name: 'Acme Industrial' }).check();
+  assert.equal(await pick.textContent(), 'Customers: 2 customers');
+  await picker.getByRole('button', { name: 'Use all customers' }).click();
+  assert.equal(await pick.textContent(), 'Customers: all customers');
   await assertNoHorizontalOverflow(page);
   const mobile = await pageForTest(t, { width: 390, height: 844 });
-  await mobile.getByRole('button', { name: 'Hide request panel' }).click();
-  assert.equal(await mobile.locator('.request-panel').isVisible(), false);
+  await mobile.getByRole('button', { name: /^Customers: / }).click();
   await assertNoHorizontalOverflow(mobile);
-  await mobile.getByRole('button', { name: 'Show request panel' }).click();
-  assert.equal(await mobile.getByLabel('Reporting month').isVisible(), true);
 });
-test('invalid scope and missing comparison data show recoverable outcomes', async (t) => {
+
+test('a user sees only their own customers, and none without access', async (t) => {
   const page = await pageForTest(t);
-  await page.getByLabel('Customer IDs (optional)').fill('cust_acme, cust_acme');
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  const signIn = async () => {
+    await page.getByLabel('Username').fill('alice');
+    await page.getByLabel('Password').fill('synthetic_password');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  };
+  await signIn();
+  await page.getByRole('button', { name: /^Customers: / }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose customers' });
+  assert.equal(await picker.getByRole('checkbox').count(), 1);
+  await picker.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.route('**/v1/investigation-options', (route) =>
+    route.fulfill({ status: 403, json: { status: 'forbidden' } }),
+  );
+  await signIn();
   await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
-  await page.getByRole('status').filter({ hasText: '50 unique' }).waitFor();
-  await page.getByLabel('Customer IDs (optional)').fill('');
-  await page.getByLabel('Reporting month').fill('2026-05');
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
+    .getByRole('alert')
+    .filter({ hasText: 'do not have access to any customers' })
+    .waitFor();
+});
+
+test('months without enough data cannot be chosen, and a blocked one is explained', async (t) => {
+  const page = await pageForTest(t);
+  const month = page.getByLabel('Month');
+  assert.deepEqual(await month.getByRole('option').allTextContents(), [
+    'August 2026',
+    'July 2026',
+    'June 2026 (not enough data)',
+  ]);
+  assert.equal(await month.inputValue(), '2026-08-01');
+  assert.equal(
+    await month.getByRole('option', { name: /June/ }).isDisabled(),
+    true,
+  );
+  // The server decides, even if the page offers the month.
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.route('**/v1/investigation-options', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const item of body.months) item.available = true;
+    await route.fulfill({ response, json: body });
+  });
+  await page.getByLabel('Username').fill('synthetic_admin');
+  await page.getByLabel('Password').fill('synthetic_password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await month.selectOption('2026-06-01');
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await page
     .getByRole('status')
     .filter({ hasText: 'Investigation blocked' })
@@ -281,15 +311,13 @@ test('invalid scope and missing comparison data show recoverable outcomes', asyn
 });
 test('scoped answer preserves scope, mobile width and keyboard access', async (t) => {
   const page = await pageForTest(t, { width: 390, height: 844 });
-  await page.getByLabel('Customer IDs (optional)').fill('cust_acme');
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .focus();
+  await chooseCustomer(page, 'Acme Industrial');
+  await page.getByRole('button', { name: 'Investigate' }).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('article').waitFor();
   assert.match(
     await page.locator('.scope').textContent(),
-    /Customerscust_acme/,
+    /CustomersAcme Industrial/,
   );
   await assertNoHorizontalOverflow(page);
   await page.screenshot({
@@ -320,9 +348,7 @@ test('service and evidence failures are recoverable without stale evidence', asy
   await page.route('**/v1/investigations', (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: '{}' }),
   );
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await page
     .getByRole('status')
     .filter({ hasText: 'service unavailable' })
@@ -349,9 +375,7 @@ test('malformed answers fail closed and document Markdown renders safely with it
       body: '{"answer":{}}',
     }),
   );
-  await page
-    .getByRole('button', { name: 'Investigate MRR', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await page
     .getByRole('status')
     .filter({ hasText: 'invalid answer' })
@@ -431,16 +455,8 @@ test('malformed answers fail closed and document Markdown renders safely with it
 
 test('synthetic chart and retained trail support scoped values and keyboard inspection', async (t) => {
   const page = await pageForTest(t, { width: 390, height: 844 });
-  await page.getByLabel('Customer IDs (optional)').fill('cust_riviera');
+  await chooseCustomer(page, 'Riviera Advisory');
   await complete(page);
-  assert.equal(
-    await page.locator('.waterfall-section svg .chart-gridline').count(),
-    5,
-  );
-  assert.equal(
-    await page.locator('.waterfall-section svg .chart-connector').count(),
-    5,
-  );
   const plans = page.locator('.plan-section');
   assert.match(await plans.textContent(), /growth€300/);
   assert.doesNotMatch(await plans.textContent(), /2,500/);
@@ -462,7 +478,7 @@ test('synthetic chart and retained trail support scoped values and keyboard insp
   await page.keyboard.press('Enter');
   const trail = page.locator('.trail-details');
   assert.equal(await trail.getAttribute('open'), '');
-  assert.equal(await trail.locator('ol li').count(), 5);
+  assert.equal(await trail.locator('ol li').count(), 6);
   assert.match(await trail.textContent(), /completed/);
   await openTrail(
     page,
@@ -511,12 +527,10 @@ test('minimal input and session history reopen scoped results and child evidence
   await complete(page);
   await page.getByRole('button', { name: SHARE }).click();
   await page.locator('.churn-rate-value').waitFor();
-  await page.getByLabel('Customer IDs (optional)').fill('cust_riviera');
+  await chooseCustomer(page, 'Riviera Advisory');
   await complete(page);
-  assert.match(await page.locator('.scope').textContent(), /cust_riviera/);
-  const history = page.getByRole('navigation', {
-    name: 'Recent investigations',
-  });
+  assert.match(await page.locator('.scope').textContent(), /Riviera Advisory/);
+  const history = await openHistory(page);
   assert.equal(await history.getByRole('button').count(), 2);
   await page.getByLabel('Search investigations').fill('no match');
   await history.getByText('No matching investigations.').waitFor();
@@ -534,9 +548,7 @@ test('minimal input and session history reopen scoped results and child evidence
   await page.reload();
   await page.getByRole('button', { name: 'Sign in' }).waitFor();
   assert.equal(
-    await page
-      .getByRole('navigation', { name: 'Recent investigations' })
-      .count(),
+    await page.getByRole('navigation', { name: 'Past investigations' }).count(),
     0,
   );
 });
@@ -671,7 +683,7 @@ test('cross-source journey retains country scope and cites operational records o
   const page = await pageForTest(t, { width: 390, height: 844 });
   await complete(page);
   await page
-    .getByRole('heading', { name: 'Revenue movement waterfall', exact: true })
+    .getByRole('heading', { name: 'Losses outweighed gains' })
     .waitFor();
   await page.getByRole('button', { name: COUNTRIES }).click();
   await page.getByRole('button', { name: 'Show customers in Germany' }).click();
@@ -745,7 +757,7 @@ test('sign-out clears retained answers and requires another sign-in', async (t) 
   await page.getByLabel('Username').fill('synthetic_admin');
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Hide request panel' }).waitFor();
+  await page.getByRole('button', { name: 'Investigate' }).waitFor();
   assert.equal(
     await page.getByRole('article', { name: 'Executive answer' }).count(),
     0,
@@ -762,7 +774,7 @@ test('an answer that arrives after sign-out is not shown to the next user', asyn
     await route.fulfill({ response });
   });
   const requested = page.waitForRequest('**/v1/investigations/*/answer');
-  await page.getByRole('button', { name: 'Investigate MRR' }).click();
+  await page.getByRole('button', { name: 'Investigate' }).click();
   await requested;
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByLabel('Username').fill('synthetic_colleague');
@@ -771,9 +783,13 @@ test('an answer that arrives after sign-out is not shown to the next user', asyn
   await (await arrived).finished();
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Hide request panel' }).waitFor();
+  await page.getByRole('button', { name: 'Investigate' }).waitFor();
   assert.equal(await page.getByRole('article').count(), 0);
-  await page.getByText('Your investigations will appear here.').waitFor();
+  await (
+    await openHistory(page)
+  )
+    .getByText('Your investigations will appear here.')
+    .waitFor();
 });
 
 test('sign-in and sign-out explain when the server refuses or cannot be reached', async (t) => {
@@ -912,12 +928,77 @@ test('follow-ups form a path, each asked from the finding it extends', async (t)
   await complete(page);
   assert.equal(await path.count(), 0);
   const count = asked.length;
-  await page
-    .getByRole('navigation', { name: 'Recent investigations' })
-    .getByRole('button')
-    .nth(1)
-    .click();
+  await (await openHistory(page)).getByRole('button').nth(1).click();
   assert.equal((await labels()).length, 3);
   assert.equal(asked.length, count);
   assert.doesNotMatch(await focused(), /^step-/);
+});
+
+test('charts tell losses from gains and trace each value', async (t) => {
+  for (const width of [390, 1440]) {
+    const page = await pageForTest(t, { width, height: 900 });
+    await complete(page);
+    const movement = page.getByRole('region', {
+      name: 'Losses outweighed gains',
+    });
+    assert.deepEqual(await movement.getByRole('button').allTextContents(), [
+      '−€2,400',
+      '−€100',
+      '+€200',
+      '+€600',
+      '−€1,700',
+    ]);
+    // Losses end where gains start, on one scale.
+    const bars = await movement
+      .locator('.movement-track i')
+      .evaluateAll((items) =>
+        items.map((item) => {
+          const { left, right } = item.getBoundingClientRect();
+          return { left, right, width: right - left };
+        }),
+      );
+    const [left, , more, returned] = bars;
+    assert.ok(Math.abs(left.right - more.left) < 1);
+    assert.ok(Math.abs(left.width / returned.width - 4) < 0.1);
+    const trail = await openTrail(
+      page,
+      movement.getByRole('button', { name: '−€2,400' }),
+    );
+    assert.match(
+      await trail.locator('.sum').textContent(),
+      /July€4,200New or returning\+€600Paid more\+€200Paid less−€100Left−€2,400August€2,500/,
+    );
+    await trail.getByRole('button', { name: 'Close' }).click();
+    const trend = page.getByRole('region', { name: 'MRR since June 2026' });
+    await openTrail(page, trend.getByRole('button', { name: '€4,800' }));
+    assert.match(
+      await trail.textContent(),
+      /MRR at the end of each month to August 2026, for all customers: €4,800/,
+    );
+    await trail.getByRole('button', { name: 'Close' }).click();
+    await trend.getByText('All months').click();
+    assert.equal(await trend.getByRole('row').count(), 3);
+    await assertNoHorizontalOverflow(page);
+  }
+});
+
+test('the trend breaks where a month has no complete data', async (t) => {
+  const page = await pageForTest(t);
+  await page.route('**/answer', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.answer.trend.data.unshift(
+      { month: '2026-04-01', mrrEurCents: 300_000 },
+      { month: '2026-05-01', mrrEurCents: null },
+    );
+    await route.fulfill({ response, json: body });
+  });
+  await complete(page);
+  const trend = page.getByRole('region', { name: 'MRR since April 2026' });
+  await trend.locator('.trend').getByText('No complete data').waitFor();
+  assert.equal(await trend.locator('.trend-gap').count(), 1);
+  assert.equal(
+    (await trend.locator('.trend-line').getAttribute('d')).split('M').length,
+    3,
+  );
 });

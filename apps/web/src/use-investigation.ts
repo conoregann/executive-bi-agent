@@ -41,7 +41,7 @@ export type TrailTarget = {
   value?: string;
   /** The row a figure belongs to; without it, the figure is a total. */
   focus?: {
-    field: 'customerId' | 'country' | 'dimensionValue';
+    field: 'customerId' | 'country' | 'dimensionValue' | 'month';
     value: string | null;
   };
 };
@@ -68,7 +68,7 @@ export type HistoryEntry = {
 };
 
 /** Wide enough for the trail to sit beside the answer. */
-export const WIDE = '(min-width: 1280px)';
+export const WIDE = '(min-width: 1041px)';
 
 export type Investigation = ReturnType<typeof useInvestigation>;
 
@@ -118,12 +118,12 @@ export function useInvestigation() {
     setPath([...kept, { ...step, id: stepId.current }]);
   }
 
-  function start(month: string, customerIds: string) {
+  function start(month: string, customerIds: readonly string[]) {
     setEarlier(history);
     setPath([]);
     for (const request of Object.values(followUps)) request.set();
     closeTrail();
-    return main.run('Running the five-step MRR investigation…', async () => {
+    return main.run('Investigating the change in MRR…', async () => {
       const result = await startInvestigation(month, customerIds);
       const { record } = result;
       const id = record.investigationId;

@@ -278,3 +278,43 @@ test('rejects a synthetic customer without one name in a month', async () => {
     /Conflicting customer-month dimensions/,
   );
 });
+
+test('lists months, monthly MRR, and customers within a scope', async () => {
+  const repository = createSubscriptionMonthRepository(await fixture());
+  assert.deepEqual(
+    (await repository.months()).map((item) => [item.month, item.status]),
+    [
+      ['2026-06-01', 'complete'],
+      ['2026-07-01', 'complete'],
+      ['2026-08-01', 'complete'],
+    ],
+  );
+  assert.deepEqual(
+    (await repository.monthlyMrr()).map((item) => item.mrrEurCents),
+    [480_000, 420_000, 250_000],
+  );
+  assert.deepEqual(await repository.monthlyMrr(['cust_acme']), [
+    { month: '2026-06-01', mrrEurCents: 240_000 },
+    { month: '2026-07-01', mrrEurCents: 240_000 },
+    { month: '2026-08-01', mrrEurCents: 0 },
+  ]);
+  assert.equal((await repository.customers()).length, 5);
+  assert.deepEqual(await repository.customers(['cust_riviera', 'unknown']), [
+    { customerId: 'cust_riviera', customerName: 'Riviera Advisory' },
+  ]);
+  assert.deepEqual(await repository.customers([]), []);
+});
+
+test('rejects malformed PostgreSQL months, totals, and customers', async () => {
+  const repository = (row) =>
+    createPostgresSubscriptionMonthRepository({
+      query: async () => ({ rows: [row] }),
+    });
+  await assert.rejects(repository({ month: '2026-08-02' }).months());
+  await assert.rejects(
+    repository({ month: '2026-08-01', mrrEurCents: '-1' }).monthlyMrr(),
+  );
+  await assert.rejects(
+    repository({ customerId: 'cust_a', customerName: '' }).customers(),
+  );
+});

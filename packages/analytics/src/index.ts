@@ -23,6 +23,22 @@ export interface SubscriptionMonthRepository {
   getMonth(month: string): Promise<readonly SubscriptionMonthRecord[]>;
   coverage(month: string): Promise<PeriodCoverage>;
   freshness(): Promise<string>;
+  /** Every month with coverage, oldest first. */
+  months(): Promise<readonly ({ month: string } & PeriodCoverage)[]>;
+  /** MRR at the end of each month that has rows, oldest first. */
+  monthlyMrr(customerIds?: readonly string[]): Promise<readonly MonthlyMrr[]>;
+  /** Customers with their latest name, by name. */
+  customers(customerIds?: readonly string[]): Promise<readonly Customer[]>;
+}
+
+export interface MonthlyMrr {
+  month: string;
+  mrrEurCents: number;
+}
+
+export interface Customer {
+  customerId: string;
+  customerName: string;
 }
 
 export interface PeriodCoverage {
@@ -69,6 +85,24 @@ const SUBSCRIPTION_MONTH_COVERAGE_SQL = `
 SELECT status, to_char(freshness AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS freshness
 FROM analytics.subscription_month_coverage
 WHERE month = $1::date`;
+
+const MONTHS_SQL = `
+SELECT month::text AS month, status, to_char(freshness AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS freshness
+FROM analytics.subscription_month_coverage
+ORDER BY month`;
+
+const MONTHLY_MRR_SQL = `
+SELECT month::text AS month, SUM(mrr_eur_cents)::text AS "mrrEurCents"
+FROM analytics.subscription_month
+WHERE $1::text[] IS NULL OR customer_id = ANY($1)
+GROUP BY month
+ORDER BY month`;
+
+const CUSTOMERS_SQL = `
+SELECT DISTINCT ON (customer_id) customer_id AS "customerId", customer_name AS "customerName"
+FROM analytics.subscription_month
+WHERE $1::text[] IS NULL OR customer_id = ANY($1)
+ORDER BY customer_id, month DESC`;
 
 /**
  * Creates a deterministic, read-only adapter for metric-ready synthetic data.
@@ -143,6 +177,37 @@ export function createSubscriptionMonthRepository(
     async freshness() {
       return snapshot.freshness;
     },
+    async months() {
+      return [...coverageByMonth]
+        .map(([month, coverage]) => ({ month, ...coverage }))
+        .sort((a, b) => a.month.localeCompare(b.month));
+    },
+    async monthlyMrr(customerIds) {
+      return [...rowsByMonth]
+        .flatMap(([month, rows]) => {
+          const scoped = rows.filter((row) => inScope(row, customerIds));
+          return scoped.length === 0
+            ? []
+            : [
+                {
+                  month,
+                  mrrEurCents: scoped.reduce(
+                    (total, row) => total + row.mrrEurCents,
+                    0,
+                  ),
+                },
+              ];
+        })
+        .sort((a, b) => a.month.localeCompare(b.month));
+    },
+    async customers(customerIds) {
+      const latest = [...snapshot.rows]
+        .filter((row) => inScope(row, customerIds))
+        .sort((a, b) => a.month.localeCompare(b.month));
+      return byName(
+        new Map(latest.map((row) => [row.customerId, row.customerName])),
+      );
+    },
   };
 }
 
@@ -205,7 +270,70 @@ export function createPostgresSubscriptionMonthRepository(
       }
       return freshness;
     },
+    async months() {
+      const { rows } = await client.query(MONTHS_SQL);
+      return rows.map(({ month, status, freshness }) => {
+        if (
+          !isCalendarMonth(month) ||
+          !isCoverageStatus(status) ||
+          !isIsoTimestamp(freshness)
+        )
+          throw new Error(
+            'PostgreSQL returned invalid subscription-month coverage.',
+          );
+        return { month, status, freshness };
+      });
+    },
+    async monthlyMrr(customerIds) {
+      const { rows } = await client.query(MONTHLY_MRR_SQL, [
+        customerIds ?? null,
+      ]);
+      return rows.map(({ month, mrrEurCents }) => {
+        if (!isCalendarMonth(month))
+          throw new Error('PostgreSQL returned an invalid month.');
+        return { month, mrrEurCents: parseCents(mrrEurCents) };
+      });
+    },
+    async customers(customerIds) {
+      const { rows } = await client.query(CUSTOMERS_SQL, [customerIds ?? null]);
+      return byName(
+        new Map(
+          rows.map(({ customerId, customerName }) => {
+            if (
+              typeof customerId !== 'string' ||
+              typeof customerName !== 'string' ||
+              customerName === ''
+            )
+              throw new Error('PostgreSQL returned an invalid customer.');
+            return [customerId, customerName];
+          }),
+        ),
+      );
+    },
   };
+}
+
+function inScope(
+  { customerId }: SubscriptionMonthRecord,
+  customerIds: readonly string[] | undefined,
+): boolean {
+  return customerIds === undefined || customerIds.includes(customerId);
+}
+
+function byName(names: ReadonlyMap<string, string>): Customer[] {
+  return [...names]
+    .map(([customerId, customerName]) => ({ customerId, customerName }))
+    .sort(
+      (a, b) =>
+        a.customerName.localeCompare(b.customerName, 'en') ||
+        a.customerId.localeCompare(b.customerId),
+    );
+}
+
+function parseCents(value: unknown): number {
+  if (typeof value !== 'string' || !/^(0|[1-9]\d*)$/u.test(value))
+    throw new Error('PostgreSQL returned invalid MRR cents.');
+  return Number(value);
 }
 
 function assertConsistentDimensions(
@@ -231,11 +359,7 @@ function assertConsistentDimensions(
 function parsePostgresRow(
   value: Record<string, unknown>,
 ): SubscriptionMonthRecord {
-  const cents = value.mrrEurCents;
-  if (typeof cents !== 'string' || !/^(0|[1-9]\d*)$/u.test(cents)) {
-    throw new Error('PostgreSQL returned invalid MRR cents.');
-  }
-  const mrrEurCents = Number(cents);
+  const mrrEurCents = parseCents(value.mrrEurCents);
   const row = {
     customerId: value.customerId,
     customerName: value.customerName,

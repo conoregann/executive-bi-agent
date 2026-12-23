@@ -3,15 +3,15 @@
 Contract: [Executive web](../../docs/architecture/executive-web-contract.md).
 Executable coverage: `apps/web/test/browser.test.mjs`.
 
-| Case   | Input / fixture                   | Expected outcome                                                                                                                         |
-| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| WEB-01 | Synthetic August 2026, full scope | Headline “MRR fell €1,700 (40.5%) in August”, then the customers behind it and what is unknown, before any chart; inspectable citations. |
-| WEB-02 | Open metric citation              | Authenticated evidence details; no token in URL or browser storage. Missing session returns 401, another user's session returns 404.     |
-| WEB-03 | Duplicate customer IDs            | Visible validation error; no investigation submitted.                                                                                    |
-| WEB-04 | May 2026 without source coverage  | Blocked outcome; no executive answer invented.                                                                                           |
-| WEB-05 | August scoped to `cust_acme`      | Resolved scope retains exactly that customer; mobile layout and keyboard citation access work.                                           |
-| WEB-06 | Service 503 or evidence 404       | Recoverable visible error; no stale evidence displayed.                                                                                  |
-| WEB-07 | Reload after completion           | Answer and in-memory session cleared.                                                                                                    |
+| Case   | Input / fixture                    | Expected outcome                                                                                                                         |
+| ------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| WEB-01 | Synthetic August 2026, full scope  | Headline “MRR fell €1,700 (40.5%) in August”, then the customers behind it and what is unknown, before any chart; inspectable citations. |
+| WEB-02 | Open metric citation               | Authenticated evidence details; no token in URL or browser storage. Missing session returns 401, another user's session returns 404.     |
+| WEB-03 | Search the customer picker         | Finds customers by name or ID, by keyboard; lists only those the user may see.                                                           |
+| WEB-04 | June 2026, with no month before it | Blocked outcome; no executive answer invented.                                                                                           |
+| WEB-05 | August scoped to `cust_acme`       | Resolved scope retains exactly that customer; mobile layout and keyboard citation access work.                                           |
+| WEB-06 | Service 503 or evidence 404        | Recoverable visible error; no stale evidence displayed.                                                                                  |
+| WEB-07 | Reload after completion            | Answer and in-memory session cleared.                                                                                                    |
 
 WEB-08: Malformed answer responses fail closed with a readable error. Markup in
 document evidence renders as plain text and cannot execute. Opening a citation
@@ -20,7 +20,7 @@ moves keyboard focus to the trail's heading.
 WEB-09: Synthetic August scoped to `cust_riviera` shows €300 in the
 MRR-by-plan table, with exactly that resolved customer scope and no full-company
 values. Chart citation opens its protected query evidence. The recorded-plan
-disclosure opens with Enter, lists five steps and the terminal outcome, and
+disclosure opens with Enter, lists six steps and the terminal outcome, and
 allows citation inspection without additional tool execution or mobile overflow.
 
 WEB-10: Synthetic warning breakdown evidence with unassigned MRR shows the
@@ -34,9 +34,8 @@ and the chart and provenance survive PostgreSQL persistence across API instances
 Executable coverage: schema contract, investigations package, API answer and live
 PostgreSQL tests, plus browser tests.
 
-WEB-12: The structured form has no optional question helper or redundant country
-phrase input. Month and customer filters remain editable, and country actions
-use retained parent scope.
+WEB-12: Month and customers are controls in the question. A month without complete
+data cannot be chosen. Follow-ups use the stored scope, not the controls.
 
 WEB-13: Complete synthetic August for all customers, calculate churn, then run
 a second investigation for cust_riviera. Search session history and reopen the
@@ -63,3 +62,8 @@ Germany's change, then why those customers left. The path lists each step in ord
 the last covers only Germany's customers and replaces the first reasons step.
 Choosing another country removes what came from Germany. Reopening from history
 restores the path without new requests.
+
+WEB-18: August for all customers shows Left −€2,400, Paid less −€100, Paid more
++€200, New or returning +€600, and a net change of −€1,700, from one zero line at
+390 px and 1440 px. Each value opens its trail. The trend labels its first and latest
+values and breaks where a month has no complete data.

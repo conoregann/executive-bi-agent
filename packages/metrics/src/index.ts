@@ -41,6 +41,15 @@ export interface SubscriptionMonthRepository {
     freshness: string;
   }>;
   freshness(): Promise<string>;
+  months(): Promise<
+    readonly {
+      month: string;
+      status: 'complete' | 'incomplete' | 'unavailable' | 'stale';
+    }[]
+  >;
+  monthlyMrr(
+    customerIds?: readonly string[],
+  ): Promise<readonly { month: string; mrrEurCents: number }[]>;
 }
 
 export interface MetricFilters {
@@ -106,6 +115,13 @@ export interface CustomerMrrMovement {
   previousMonth: string;
   rows: readonly CustomerMrrMovementRow[];
 }
+
+export interface MrrTrend {
+  month: string;
+  months: readonly { month: string; mrrEurCents: number | null }[];
+}
+
+const MAX_TREND_MONTHS = 24;
 
 export interface MrrBreakdownRow {
   dimensionValue: string;
@@ -271,6 +287,59 @@ export class TrustedMrrService {
       evidence: [currentEvidence, previousEvidence, calculation],
       warnings,
     };
+  }
+
+  /**
+   * MRR at the end of each month up to the requested one. A month without
+   * complete data has no value, so it is never read as zero.
+   */
+  async getMrrTrend(input: unknown): Promise<MetricResult<MrrTrend>> {
+    const parsed = parseRequest(input);
+    if (!parsed.ok) return invalidRequest(parsed.error);
+    const { month, filters } = parsed.value;
+    if (hasDimensionFilters(filters))
+      return invalidRequest('The MRR trend supports only customerIds filters.');
+    const [coverage, months, totals] = await Promise.all([
+      this.repository.coverage(month),
+      this.repository.months(),
+      this.repository.monthlyMrr(filters.customerIds),
+    ]);
+    const mrr = new Map(totals.map((row) => [row.month, row.mrrEurCents]));
+    const value: MrrTrend = {
+      month,
+      months: months
+        .filter((item) => item.month <= month)
+        .slice(-MAX_TREND_MONTHS)
+        .map((item) => ({
+          month: item.month,
+          mrrEurCents:
+            item.status === 'complete' ? (mrr.get(item.month) ?? 0) : null,
+        })),
+    };
+    if (coverage.status !== 'complete' || value.months.length === 0)
+      return {
+        status: 'data_unavailable',
+        evidence: [],
+        warnings: [`source_${coverage.status}`],
+        error: `Subscription-month source for ${month} is ${coverage.status}.`,
+      };
+    const evidence: InvestigationEvidence = {
+      ...this.metricEvidence(
+        { month, mrrEurCents: 0 },
+        filters,
+        coverage.freshness,
+      ),
+      sourceRef: `mrr_trend:${month}`,
+      scope: {
+        month,
+        filters,
+        metric: 'mrr_trend',
+        sourceStatus: 'complete',
+        definitionVersion: METRIC_DEFINITION_VERSION,
+      },
+      content: { ...value },
+    };
+    return { status: 'ok', value, evidence: [evidence], warnings: [] };
   }
 
   async getCustomerChurnRate(
@@ -1276,5 +1345,5 @@ export function createRetainedMrrWaterfall(
   });
   if (data.some((item) => !Number.isSafeInteger(item.endEurCents)))
     return undefined;
-  return { sourceEvidenceId, data };
+  return { sourceEvidenceId, changeEurCents: current - prior, data };
 }

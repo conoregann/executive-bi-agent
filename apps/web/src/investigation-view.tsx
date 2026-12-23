@@ -12,23 +12,26 @@ import { FigureText } from './figure.tsx';
 import { citationLabel, customerScope, monthLabel } from './format.ts';
 import { Losses } from './losses.tsx';
 import { MarkdownContent } from './markdown.tsx';
+import { Movement } from './movement.tsx';
 import { NextQuestions, PathOverview } from './path.tsx';
 import { PlanChart } from './plan-chart.tsx';
 import { PlanTrail, Sources } from './sources.tsx';
+import { Trend } from './trend.tsx';
 import {
   headlineTarget,
   type Investigation,
   type MrrRecord,
 } from './use-investigation.ts';
-import { Waterfall } from './waterfall.tsx';
 
 /** One completed investigation, with its follow-ups in reading order. */
 export function InvestigationView({
   investigation,
   record,
   answer,
+  customerNames,
 }: {
   investigation: Investigation;
+  customerNames: ReadonlyMap<string, string>;
   record: MrrRecord;
   answer: InvestigationAnswer;
 }) {
@@ -49,14 +52,6 @@ export function InvestigationView({
     title: 'Where this total comes from',
     claim: answer.summary.text,
   }));
-  const names = new Map(
-    [
-      ...answer.drivers,
-      ...(investigation.customers.answer?.contributions.rows ?? []),
-    ].flatMap(({ customerId, customerName }) =>
-      customerName ? [[customerId, customerName] as const] : [],
-    ),
-  );
   const share = 'What share of customers left?';
   const countries = 'Which countries did the change come from?';
   const citations = (evidenceIds: readonly string[]) => (
@@ -82,7 +77,9 @@ export function InvestigationView({
           </div>
           <div>
             <dt>Customers</dt>
-            <dd>{customerScope(answer.scope.permittedCustomerIds)}</dd>
+            <dd>
+              {customerScope(answer.scope.permittedCustomerIds, customerNames)}
+            </dd>
           </div>
         </dl>
         <h2 className="headline">
@@ -101,6 +98,14 @@ export function InvestigationView({
         </p>
         <PathOverview path={path} />
       </section>
+      {answer.waterfall && (
+        <Movement
+          investigation={investigation}
+          investigationId={investigationId}
+          waterfall={answer.waterfall}
+          change={headline}
+        />
+      )}
       <Losses
         investigation={investigation}
         investigationId={investigationId}
@@ -132,7 +137,9 @@ export function InvestigationView({
               case 'customers':
                 return <Customers {...props} key={step.id} />;
               case 'context':
-                return <Context {...props} key={step.id} names={names} />;
+                return (
+                  <Context {...props} key={step.id} names={customerNames} />
+                );
             }
           })}
         </ol>
@@ -152,8 +159,12 @@ export function InvestigationView({
         <p>{answer.recommendedNextStep.text}</p>
         <p className="meta-line">Owner: {answer.recommendedNextStep.owner}</p>
       </section>
-      {answer.waterfall && (
-        <Waterfall waterfall={answer.waterfall} onInspect={inspect} />
+      {answer.trend && (
+        <Trend
+          investigation={investigation}
+          investigationId={investigationId}
+          trend={answer.trend}
+        />
       )}
       <PlanChart
         chart={answer.chart}

@@ -85,7 +85,7 @@ test('loads only labeled synthetic fixtures and completes the scoped MRR-decline
       'cust_acme',
       'cust_riviera',
     ]);
-    assert.equal(body.record.plan.maximumToolCalls, 5);
+    assert.equal(body.record.plan.maximumToolCalls, 6);
     assert.ok(body.record.evidenceIds.length >= 5);
     assert.equal('accessToken' in body, false);
     const evidenceId = body.record.evidenceIds[0];

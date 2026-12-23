@@ -10,6 +10,11 @@ import {
 } from '../dist/index.js';
 import { PostgresInvestigationStore } from '../dist/postgres-store.js';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
+import { generateCompany } from '../../../data/synthetic/generate-company.mjs';
+import {
+  createPostgresSubscriptionMonthRepository,
+  createSubscriptionMonthRepository,
+} from '../../../packages/analytics/dist/index.js';
 import { provisionAdmin } from './helpers/postgres-access.mjs';
 
 const hasDatabaseConnections = Boolean(
@@ -392,6 +397,33 @@ test(
     } finally {
       await user.remove([id, childId]);
       if (!analytics.ended) await analytics.end();
+      await pool.end();
+    }
+  },
+);
+
+test(
+  'PostgreSQL lists the same months, totals, and customers as the synthetic company',
+  { skip: !hasDatabaseConnections },
+  async () => {
+    const pool = new Pool({
+      connectionString: process.env.ANALYTICS_DATABASE_URL,
+    });
+    try {
+      const postgres = createPostgresSubscriptionMonthRepository(pool);
+      const memory = createSubscriptionMonthRepository(
+        generateCompany().company,
+      );
+      const scope = ['cust_acme', 'cust_selmara'];
+      assert.deepEqual(await postgres.months(), await memory.months());
+      assert.deepEqual(await postgres.monthlyMrr(), await memory.monthlyMrr());
+      assert.deepEqual(
+        await postgres.monthlyMrr(scope),
+        await memory.monthlyMrr(scope),
+      );
+      assert.deepEqual(await postgres.customers(), await memory.customers());
+      assert.equal((await postgres.customers(scope)).length, 2);
+    } finally {
       await pool.end();
     }
   },

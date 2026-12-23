@@ -29,9 +29,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -43,6 +44,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -52,6 +54,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -100,14 +103,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "evidenceRoles": {
-            "previous": "metric_9",
-            "current": "metric_10",
-            "calculation": "calculation_11"
+            "previous": "metric_10",
+            "current": "metric_11",
+            "calculation": "calculation_12"
           },
           "warnings": []
         },
@@ -143,14 +146,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "evidenceRoles": {
-            "previous": "metric_9",
-            "current": "metric_10",
-            "calculation": "calculation_11"
+            "previous": "metric_10",
+            "current": "metric_11",
+            "calculation": "calculation_12"
           },
           "warnings": []
         }
@@ -209,7 +212,7 @@
           },
           "evidence": [
             {
-              "evidenceId": "metric_9",
+              "evidenceId": "metric_10",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-07-01:by:country",
@@ -249,7 +252,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "metric_10",
+              "evidenceId": "metric_11",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-08-01:by:country",
@@ -293,7 +296,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "calculation_11",
+              "evidenceId": "calculation_12",
               "type": "calculation",
               "source": "trusted_mrr_service",
               "sourceRef": "mrr_calculation",
@@ -305,8 +308,8 @@
               "content": {
                 "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
                 "inputEvidenceIds": [
-                  "metric_9",
-                  "metric_10"
+                  "metric_10",
+                  "metric_11"
                 ],
                 "currentMonth": "2026-08-01",
                 "previousMonth": "2026-07-01",
@@ -458,9 +461,9 @@
             }
           ],
           "sourceEvidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "limitations": [
             "Country changes represent changes in country totals. Customers changing country can move MRR between countries; these changes are not churn or acquisition."
@@ -472,7 +475,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/countries/evidence/metric_9",
+      "path": "/investigations/countries/evidence/metric_10",
       "headers": {}
     },
     "response": {
@@ -482,7 +485,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_9",
+          "evidenceId": "metric_10",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "mrr:2026-07-01:by:country",
@@ -527,7 +530,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/countries/evidence/metric_10",
+      "path": "/investigations/countries/evidence/metric_11",
       "headers": {}
     },
     "response": {
@@ -537,7 +540,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_10",
+          "evidenceId": "metric_11",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "mrr:2026-08-01:by:country",
@@ -586,7 +589,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/countries/evidence/calculation_11",
+      "path": "/investigations/countries/evidence/calculation_12",
       "headers": {}
     },
     "response": {
@@ -596,7 +599,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "calculation_11",
+          "evidenceId": "calculation_12",
           "type": "calculation",
           "source": "trusted_mrr_service",
           "sourceRef": "mrr_calculation",
@@ -608,8 +611,8 @@
           "content": {
             "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
             "inputEvidenceIds": [
-              "metric_9",
-              "metric_10"
+              "metric_10",
+              "metric_11"
             ],
             "currentMonth": "2026-08-01",
             "previousMonth": "2026-07-01",
@@ -685,14 +688,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_12",
             "metric_13",
-            "calculation_14"
+            "metric_14",
+            "calculation_15"
           ],
           "evidenceRoles": {
-            "previous": "metric_12",
-            "current": "metric_13",
-            "calculation": "calculation_14"
+            "previous": "metric_13",
+            "current": "metric_14",
+            "calculation": "calculation_15"
           },
           "warnings": []
         },
@@ -780,29 +783,32 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_15",
             "metric_16",
-            "calculation_17",
-            "metric_18",
+            "metric_17",
+            "calculation_18",
             "metric_19",
-            "calculation_20",
-            "metric_21",
+            "metric_20",
+            "calculation_21",
             "metric_22",
+            "metric_23",
+            "metric_24",
             "knowledge_2"
           ],
           "evidenceRoles": {
-            "currentMrr": "metric_15",
-            "previousMrr": "metric_16",
-            "change": "calculation_17",
-            "movement": "calculation_20",
-            "customerMovement": "metric_21",
-            "planBreakdown": "metric_22",
+            "currentMrr": "metric_16",
+            "previousMrr": "metric_17",
+            "change": "calculation_18",
+            "movement": "calculation_21",
+            "customerMovement": "metric_22",
+            "planBreakdown": "metric_23",
+            "trend": "metric_24",
             "documents": [
               "knowledge_2"
             ]
@@ -852,14 +858,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_23",
-            "metric_24",
-            "calculation_25"
+            "metric_25",
+            "metric_26",
+            "calculation_27"
           ],
           "evidenceRoles": {
-            "previous": "metric_23",
-            "current": "metric_24",
-            "calculation": "calculation_25"
+            "previous": "metric_25",
+            "current": "metric_26",
+            "calculation": "calculation_27"
           },
           "warnings": []
         },
@@ -897,14 +903,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_23",
-            "metric_24",
-            "calculation_25"
+            "metric_25",
+            "metric_26",
+            "calculation_27"
           ],
           "evidenceRoles": {
-            "previous": "metric_23",
-            "current": "metric_24",
-            "calculation": "calculation_25"
+            "previous": "metric_25",
+            "current": "metric_26",
+            "calculation": "calculation_27"
           },
           "warnings": []
         }
@@ -947,7 +953,7 @@
           },
           "evidence": [
             {
-              "evidenceId": "metric_23",
+              "evidenceId": "metric_25",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-07-01:by:country",
@@ -983,7 +989,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "metric_24",
+              "evidenceId": "metric_26",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-08-01:by:country",
@@ -1014,7 +1020,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "calculation_25",
+              "evidenceId": "calculation_27",
               "type": "calculation",
               "source": "trusted_mrr_service",
               "sourceRef": "mrr_calculation",
@@ -1026,8 +1032,8 @@
               "content": {
                 "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
                 "inputEvidenceIds": [
-                  "metric_23",
-                  "metric_24"
+                  "metric_25",
+                  "metric_26"
                 ],
                 "currentMonth": "2026-08-01",
                 "previousMonth": "2026-07-01",
@@ -1050,7 +1056,7 @@
           ],
           "parentEvidence": [
             {
-              "evidenceId": "metric_16",
+              "evidenceId": "metric_17",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-07-01",
@@ -1085,7 +1091,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "metric_15",
+              "evidenceId": "metric_16",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "mrr:2026-08-01",
@@ -1112,9 +1118,9 @@
             }
           ],
           "sourceEvidenceIds": [
-            "metric_23",
-            "metric_24",
-            "calculation_25"
+            "metric_25",
+            "metric_26",
+            "calculation_27"
           ],
           "limitations": [
             "Country changes represent changes in country totals. Customers changing country can move MRR between countries; these changes are not churn or acquisition."
@@ -1126,7 +1132,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/scoped-countries/evidence/metric_23",
+      "path": "/investigations/scoped-countries/evidence/metric_25",
       "headers": {}
     },
     "response": {
@@ -1136,7 +1142,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_23",
+          "evidenceId": "metric_25",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "mrr:2026-07-01:by:country",
@@ -1177,7 +1183,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/scoped-countries/evidence/metric_24",
+      "path": "/investigations/scoped-countries/evidence/metric_26",
       "headers": {}
     },
     "response": {
@@ -1187,7 +1193,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_24",
+          "evidenceId": "metric_26",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "mrr:2026-08-01:by:country",
@@ -1223,7 +1229,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/scoped-countries/evidence/calculation_25",
+      "path": "/investigations/scoped-countries/evidence/calculation_27",
       "headers": {}
     },
     "response": {
@@ -1233,7 +1239,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "calculation_25",
+          "evidenceId": "calculation_27",
           "type": "calculation",
           "source": "trusted_mrr_service",
           "sourceRef": "mrr_calculation",
@@ -1245,8 +1251,8 @@
           "content": {
             "formula": "country_change = current_country_mrr - previous_country_mrr; includes explicit unassigned MRR",
             "inputEvidenceIds": [
-              "metric_23",
-              "metric_24"
+              "metric_25",
+              "metric_26"
             ],
             "currentMonth": "2026-08-01",
             "previousMonth": "2026-07-01",

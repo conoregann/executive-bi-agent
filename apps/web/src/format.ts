@@ -26,8 +26,13 @@ export function countryName(code: string | null) {
   }
 }
 
-export function customerScope(customerIds: readonly string[]) {
-  return customerIds.join(', ') || 'All customers';
+export function customerScope(
+  customerIds: readonly string[],
+  names?: ReadonlyMap<string, string>,
+) {
+  return (
+    customerIds.map((id) => names?.get(id) ?? id).join(', ') || 'All customers'
+  );
 }
 
 /** Describes cited evidence in words. */

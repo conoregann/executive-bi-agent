@@ -264,6 +264,7 @@ test('synthetic customer tools run only after reservation; invalid parents and s
       getMrrMovement: metrics.getMrrMovement.bind(metrics),
       getCustomerMrrMovement: metrics.getCustomerMrrMovement.bind(metrics),
       breakdownMrr: metrics.breakdownMrr.bind(metrics),
+      getMrrTrend: metrics.getMrrTrend.bind(metrics),
       compareCountryMrr: metrics.compareCountryMrr.bind(metrics),
       searchCompanyKnowledge: async () => ({
         status: 'ok',

@@ -68,6 +68,7 @@ function composeMrrDeclineApi(
       getMrrMovement: metrics.getMrrMovement.bind(metrics),
       getCustomerMrrMovement: metrics.getCustomerMrrMovement.bind(metrics),
       breakdownMrr: metrics.breakdownMrr.bind(metrics),
+      getMrrTrend: metrics.getMrrTrend.bind(metrics),
       searchCompanyKnowledge: knowledge.search.bind(knowledge),
     },
     store,
@@ -83,6 +84,7 @@ function composeMrrDeclineApi(
   return new MrrDeclineApi(
     investigation,
     access,
+    repository,
     new Map(
       documents.map((document) => [document.documentId, document.access]),
     ),

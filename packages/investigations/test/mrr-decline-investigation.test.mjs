@@ -58,6 +58,10 @@ function fixtureTools(overrides = {}) {
       calls.push(['breakdownMrr', input]);
       return ok({ reconciles: true }, 'breakdown');
     },
+    async getMrrTrend(input) {
+      calls.push(['getMrrTrend', input]);
+      return ok({}, 'trend');
+    },
     async searchCompanyKnowledge(input) {
       calls.push(['searchCompanyKnowledge', input]);
       return {
@@ -98,12 +102,20 @@ test('runs the fixed MRR-decline plan with scoped evidence and retained context'
         'get_mrr_movement',
         'get_customer_mrr_movement',
         'breakdown_mrr_by_plan',
+        'get_mrr_trend',
         'search_company_knowledge',
       ],
-      maximumToolCalls: 5,
+      maximumToolCalls: 6,
     },
     status: 'completed',
-    evidenceIds: ['compare', 'movement', 'customers', 'breakdown', 'knowledge'],
+    evidenceIds: [
+      'compare',
+      'movement',
+      'customers',
+      'breakdown',
+      'trend',
+      'knowledge',
+    ],
     warnings: [],
     driverCustomerIds: ['cust_churn', 'cust_contract'],
   });
@@ -136,6 +148,13 @@ test('runs the fixed MRR-decline plan with scoped evidence and retained context'
         month: '2026-08-01',
         filters: { customerIds: ['cust_churn', 'cust_contract'] },
         groupBy: 'plan',
+      },
+    ],
+    [
+      'getMrrTrend',
+      {
+        month: '2026-08-01',
+        filters: { customerIds: ['cust_churn', 'cust_contract'] },
       },
     ],
     [
@@ -246,7 +265,7 @@ test('rejects malformed and duplicate requests before starting tools', async () 
   );
   assert.equal(duplicate.status, 'conflict');
   assert.match(duplicate.error ?? '', /already been used/);
-  assert.equal(fixture.calls.length, 5);
+  assert.equal(fixture.calls.length, 6);
   assert.equal(
     (await service.followUp('missing', 'missing', {}, admin)).status,
     'not_found',
@@ -300,7 +319,7 @@ test('retains evidence across service instances and enforces owner and exact fol
     );
   assert.equal((await continueWith('other')).status, 'not_found');
   assert.equal(await store.get('child'), undefined);
-  assert.equal(fixture.calls.length, 5);
+  assert.equal(fixture.calls.length, 6);
 });
 
 test('reserves an ID before tools and blocks safely when a tool throws', async () => {
@@ -376,6 +395,18 @@ test('composes trusted metric and knowledge capabilities without generated claim
       async freshness() {
         return '2026-09-01T08:00:00Z';
       },
+      async months() {
+        return ['2026-07-01', '2026-08-01'].map((month) => ({
+          month,
+          status: 'complete',
+        }));
+      },
+      async monthlyMrr() {
+        return [
+          { month: '2026-07-01', mrrEurCents: 340_000 },
+          { month: '2026-08-01', mrrEurCents: 100_000 },
+        ];
+      },
     },
     { nextEvidenceId: (prefix) => `${prefix}-${++evidenceId}` },
   );
@@ -397,6 +428,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
     getMrrMovement: (input) => metrics.getMrrMovement(input),
     getCustomerMrrMovement: (input) => metrics.getCustomerMrrMovement(input),
     breakdownMrr: (input) => metrics.breakdownMrr(input),
+    getMrrTrend: (input) => metrics.getMrrTrend(input),
     searchCompanyKnowledge: (input, viewer) => knowledge.search(input, viewer),
   });
 
@@ -411,7 +443,7 @@ test('composes trusted metric and knowledge capabilities without generated claim
 
   assert.equal(result.status, 'completed');
   assert.deepEqual(result.record?.driverCustomerIds, ['cust_churn']);
-  assert.equal(result.record?.evidenceIds.length, 9);
+  assert.equal(result.record?.evidenceIds.length, 10);
   assert.deepEqual(result.warnings, []);
   const found = await service.getInvestigation(
     'composed-services',
