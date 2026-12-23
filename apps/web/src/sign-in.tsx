@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { login } from './client.ts';
+import type { InvestigationOptions } from '@executive-bi/schemas';
+import { login, readOptions } from './client.ts';
 
 export function SignIn({
   notice,
@@ -7,7 +8,7 @@ export function SignIn({
 }: {
   /** Why the last sign-out was incomplete, if it was. */
   notice: string;
-  onSignedIn: () => void;
+  onSignedIn: (options: InvestigationOptions) => void;
 }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -22,7 +23,7 @@ export function SignIn({
           setError('');
           try {
             await login(username, password);
-            onSignedIn();
+            onSignedIn(await readOptions());
           } catch (reason) {
             setError(
               reason instanceof Error ? reason.message : 'Sign in failed.',

@@ -141,6 +141,7 @@ test('waterfall requires an inspectable calculation reference', () => {
   const value = answer();
   value.waterfall = {
     sourceEvidenceId: 'change',
+    changeEurCents: 0,
     data: Array.from({ length: 6 }, (_, index) => ({
       label: `synthetic-${index}`,
       startEurCents: 0,
@@ -151,4 +152,19 @@ test('waterfall requires an inspectable calculation reference', () => {
   assert.equal(investigationAnswerSchema.safeParse(value).success, true);
   value.waterfall.sourceEvidenceId = 'unknown';
   assert.equal(investigationAnswerSchema.safeParse(value).success, false);
+});
+
+test('a trend cites its query, has consecutive months, and ends in the month', () => {
+  const accepts = (data, sourceEvidenceId = 'customers') =>
+    investigationAnswerSchema.safeParse({
+      ...answer(),
+      trend: { sourceEvidenceId, data },
+    }).success;
+  const point = (month, mrrEurCents = 100) => ({ month, mrrEurCents });
+  const july = point('2026-07-01', null);
+  const august = point('2026-08-01');
+  assert.equal(accepts([july, august]), true);
+  assert.equal(accepts([july, august], 'change'), false);
+  assert.equal(accepts([point('2026-06-01'), august]), false);
+  assert.equal(accepts([point('2026-06-01'), july]), false);
 });

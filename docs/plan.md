@@ -145,7 +145,7 @@ Design one flagship screen, then derive the rest from it.
       a side panel: claim, calculation, query, and source records.
 - [x] **4.5 Make follow-ups a path.** Offer the next question beside the finding
       it extends, and show the investigation as a connected trail.
-- [ ] **4.6 Fix charts and inputs.** Distinguish gains from losses by color and
+- [x] **4.6 Fix charts and inputs.** Distinguish gains from losses by color and
       label, fit mobile, add a trend, and replace typed IDs with a customer
       picker.
 - [ ] **4.7 Keep work.** Save history on the server and give each investigation a

@@ -43,6 +43,19 @@ function fixtureRepository(months, statuses = {}) {
     async freshness() {
       return '2026-09-01T08:00:00Z';
     },
+    async months() {
+      return [...new Set([...Object.keys(months), ...Object.keys(statuses)])]
+        .sort()
+        .map((month) => ({ month, status: statuses[month] ?? 'complete' }));
+    },
+    async monthlyMrr(customerIds) {
+      return Object.entries(months).map(([month, rows]) => ({
+        month,
+        mrrEurCents: rows
+          .filter((row) => customerIds?.includes(row.customerId) ?? true)
+          .reduce((total, row) => total + row.mrrEurCents, 0),
+      }));
+    },
     calls: () => calls,
   };
 }
@@ -808,4 +821,45 @@ test('evidence keeps the source records that add up to each figure', async () =>
     filters: { customerIds: ['cust_two'] },
   });
   assert.doesNotMatch(JSON.stringify(scoped.evidence), /cust_gone/);
+});
+
+test('the MRR trend leaves out months without complete data and later ones', async () => {
+  const may = '2026-05-01';
+  const metrics = service(
+    fixtureRepository(
+      {
+        [may]: [record('cust_a', may, 100), record('cust_b', may, 50)],
+        [JUNE]: [record('cust_a', JUNE, 1)],
+        [JULY]: [record('cust_a', JULY, 120), record('cust_b', JULY, 50)],
+        [AUGUST]: [record('cust_a', AUGUST, 130)],
+      },
+      { [JUNE]: 'incomplete' },
+    ),
+  );
+  const { value, evidence } = await metrics.getMrrTrend({ month: JULY });
+  assert.deepEqual(value.months, [
+    { month: may, mrrEurCents: 150 },
+    { month: JUNE, mrrEurCents: null },
+    { month: JULY, mrrEurCents: 170 },
+  ]);
+  assert.deepEqual(evidence[0].content, value);
+  assert.equal(evidence[0].scope.metric, 'mrr_trend');
+
+  const scoped = await metrics.getMrrTrend({
+    month: JULY,
+    filters: { customerIds: ['cust_b'] },
+  });
+  assert.deepEqual(
+    scoped.value.months.map((item) => item.mrrEurCents),
+    [50, null, 50],
+  );
+  assert.equal(
+    (await metrics.getMrrTrend({ month: JUNE })).status,
+    'data_unavailable',
+  );
+  assert.equal(
+    (await metrics.getMrrTrend({ month: JULY, filters: { plan: 'growth' } }))
+      .status,
+    'invalid_request',
+  );
 });

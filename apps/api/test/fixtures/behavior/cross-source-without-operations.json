@@ -29,9 +29,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -43,6 +44,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -52,6 +54,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -537,6 +540,40 @@
                   {
                     "dimensionValue": "enterprise",
                     "mrrEurCents": 50000
+                  }
+                ]
+              },
+              "freshness": "2026-09-01T08:00:00Z",
+              "integrity": "valid"
+            },
+            {
+              "evidenceId": "metric_9",
+              "type": "metric_query",
+              "source": "analytics.subscription_month",
+              "sourceRef": "mrr_trend:2026-08-01",
+              "observedAt": "2026-08-01",
+              "retrievedAt": "2026-09-02T09:00:00.000Z",
+              "scope": {
+                "month": "2026-08-01",
+                "filters": {},
+                "metric": "mrr_trend",
+                "sourceStatus": "complete",
+                "definitionVersion": "1.0.0"
+              },
+              "content": {
+                "month": "2026-08-01",
+                "months": [
+                  {
+                    "month": "2026-06-01",
+                    "mrrEurCents": 480000
+                  },
+                  {
+                    "month": "2026-07-01",
+                    "mrrEurCents": 420000
+                  },
+                  {
+                    "month": "2026-08-01",
+                    "mrrEurCents": 250000
                   }
                 ]
               },

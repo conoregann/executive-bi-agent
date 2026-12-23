@@ -34,16 +34,31 @@ export const mrrDeclineRequestSchema = z
 const investigationPlanSchema = z
   .object({
     investigationId: opaqueIdentifier,
-    steps: z.tuple([
-      z.literal('compare_mrr'),
-      z.literal('get_mrr_movement'),
-      z.literal('get_customer_mrr_movement'),
-      z.literal('breakdown_mrr_by_plan'),
-      z.literal('search_company_knowledge'),
+    steps: z.union([
+      z.tuple([
+        z.literal('compare_mrr'),
+        z.literal('get_mrr_movement'),
+        z.literal('get_customer_mrr_movement'),
+        z.literal('breakdown_mrr_by_plan'),
+        z.literal('get_mrr_trend'),
+        z.literal('search_company_knowledge'),
+      ]),
+      // Investigations saved before the trend was added.
+      z.tuple([
+        z.literal('compare_mrr'),
+        z.literal('get_mrr_movement'),
+        z.literal('get_customer_mrr_movement'),
+        z.literal('breakdown_mrr_by_plan'),
+        z.literal('search_company_knowledge'),
+      ]),
     ]),
-    maximumToolCalls: z.literal(5),
+    maximumToolCalls: z.number().int().positive(),
   })
-  .strict();
+  .strict()
+  .refine(
+    (plan) => plan.maximumToolCalls === plan.steps.length,
+    'A plan allows one tool call for each step.',
+  );
 
 const evidenceId = z.string().min(1);
 
@@ -59,6 +74,7 @@ export const mrrEvidenceRolesSchema = z
     movement: evidenceId,
     customerMovement: evidenceId,
     planBreakdown: evidenceId.optional(),
+    trend: evidenceId.optional(),
     documents: z.array(evidenceId),
   })
   .strict();
@@ -145,6 +161,7 @@ export const mrrPlanChartSchema = z
 export const mrrWaterfallSchema = z
   .object({
     sourceEvidenceId: z.string().min(1),
+    changeEurCents: z.number().int().safe(),
     data: z
       .array(
         z
@@ -157,6 +174,33 @@ export const mrrWaterfallSchema = z
           .strict(),
       )
       .length(6),
+  })
+  .strict();
+
+export const mrrTrendSchema = z
+  .object({
+    sourceEvidenceId: z.string().min(1),
+    /** Consecutive months, oldest first; `null` where data is incomplete. */
+    data: z
+      .array(
+        z
+          .object({
+            month: calendarMonth,
+            mrrEurCents: z.number().int().nonnegative().safe().nullable(),
+          })
+          .strict(),
+      )
+      .min(2)
+      .max(24)
+      .refine(
+        (data) =>
+          data.every(
+            (point, index) =>
+              index === 0 ||
+              previousMonthOf(point.month) === data[index - 1]!.month,
+          ),
+        'Trend months must be consecutive.',
+      ),
   })
   .strict();
 
@@ -212,6 +256,7 @@ export const investigationAnswerSchema = z
       .min(1),
     chart: mrrPlanChartSchema.optional(),
     waterfall: mrrWaterfallSchema.optional(),
+    trend: mrrTrendSchema.optional(),
     recommendedNextStep: z
       .object({
         owner: z.literal('Revenue operations'),
@@ -247,6 +292,15 @@ export const investigationAnswerSchema = z
         code: z.ZodIssueCode.custom,
         message:
           'Chart requires matching scope and inspectable metric evidence.',
+      });
+    if (
+      answer.trend &&
+      (evidence.get(answer.trend.sourceEvidenceId)?.type !== 'metric_query' ||
+        answer.trend.data.at(-1)?.month !== answer.scope.month)
+    )
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Trend requires metric evidence and must end in the month.',
       });
     if (
       answer.waterfall &&
@@ -294,6 +348,26 @@ export const investigationAnswerSchema = z
       }
     }
   });
+
+/** What a signed-in user may choose from when starting an investigation. */
+export const investigationOptionsSchema = z
+  .object({
+    status: z.literal('ok'),
+    customers: z.array(
+      z
+        .object({
+          customerId: z.string().min(1),
+          customerName: z.string().min(1),
+        })
+        .strict(),
+    ),
+    /** Oldest first. A month needs complete data, and so does the one before. */
+    months: z.array(
+      z.object({ month: calendarMonth, available: z.boolean() }).strict(),
+    ),
+  })
+  .strict();
+export type InvestigationOptions = z.infer<typeof investigationOptionsSchema>;
 
 export type InvestigationAnswer = z.infer<typeof investigationAnswerSchema>;
 

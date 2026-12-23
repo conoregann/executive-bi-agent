@@ -4,11 +4,13 @@ import type { HistoryEntry } from './use-investigation.ts';
 
 export function History({
   history,
+  names,
   currentId,
   busy,
   onReopen,
 }: {
   history: readonly HistoryEntry[];
+  names: ReadonlyMap<string, string>;
   currentId: string | undefined;
   busy: boolean;
   onReopen: (entry: HistoryEntry) => void;
@@ -16,14 +18,13 @@ export function History({
   const [search, setSearch] = useState('');
   const matches = history.filter(({ main }) => {
     const { month, permittedCustomerIds } = main.answer.answer.scope;
-    return `${monthLabel(month)} ${customerScope(permittedCustomerIds)}`
+    return `${monthLabel(month)} ${customerScope(permittedCustomerIds, names)}`
       .toLowerCase()
       .includes(search.toLowerCase());
   });
   return (
-    <nav className="history-panel" aria-label="Recent investigations">
-      <h2>Recent investigations</h2>
-      <p className="field-help">This session · clears on reload or sign-out</p>
+    <nav className="history-panel" aria-label="Past investigations">
+      <p className="field-help">Kept until you reload or sign out.</p>
       {history.length > 0 && (
         <input
           type="search"
@@ -46,7 +47,10 @@ export function History({
         >
           <span>{monthLabel(entry.main.answer.answer.scope.month)}</span>
           <small>
-            {customerScope(entry.main.answer.answer.scope.permittedCustomerIds)}
+            {customerScope(
+              entry.main.answer.answer.scope.permittedCustomerIds,
+              names,
+            )}
           </small>
         </button>
       ))}

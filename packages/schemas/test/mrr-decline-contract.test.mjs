@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  mrrDeclineRecordSchema,
   mrrDeclineRequestSchema,
   investigationResponseSchema,
 } from '../dist/index.js';
@@ -65,4 +66,31 @@ test('requires a retained investigation record for terminal API results', () => 
       .success,
     false,
   );
+});
+
+test('reads plans saved before and after the trend step was added', () => {
+  const record = (steps, maximumToolCalls = steps.length) => ({
+    investigationId: 'august-decline',
+    kind: 'mrr_decline',
+    month: '2026-08-01',
+    permittedCustomerIds: [],
+    plan: { investigationId: 'august-decline', steps, maximumToolCalls },
+    status: 'completed',
+    evidenceIds: [],
+    warnings: [],
+    driverCustomerIds: [],
+  });
+  const metrics = [
+    'compare_mrr',
+    'get_mrr_movement',
+    'get_customer_mrr_movement',
+    'breakdown_mrr_by_plan',
+  ];
+  const accepts = (value) => mrrDeclineRecordSchema.safeParse(value).success;
+  const before = [...metrics, 'search_company_knowledge'];
+  const after = [...metrics, 'get_mrr_trend', 'search_company_knowledge'];
+  assert.equal(accepts(record(before)), true);
+  assert.equal(accepts(record(after)), true);
+  assert.equal(accepts(record(after, 5)), false);
+  assert.equal(accepts(record(metrics)), false);
 });

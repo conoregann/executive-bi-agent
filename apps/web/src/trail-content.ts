@@ -134,13 +134,15 @@ export function queryLabel({ scope, content }: InvestigationEvidence): string {
   const subject =
     scope.metric === 'customer_mrr_movement'
       ? `Largest changes in MRR by customer, ${monthName(string(content.previousMonth))} to ${month}`
-      : scope.metric === 'customer_churn_cohort'
-        ? `Customers paying at the end of ${month}`
-        : scope.metric === 'customer_country_mrr'
-          ? `MRR by customer in ${countryName(string(scope.country) || null)}, ${month}`
-          : scope.groupBy
-            ? `MRR by ${string(scope.groupBy)}, ${month}`
-            : `MRR at the end of ${month}`;
+      : scope.metric === 'mrr_trend'
+        ? `MRR at the end of each month to ${month}`
+        : scope.metric === 'customer_churn_cohort'
+          ? `Customers paying at the end of ${month}`
+          : scope.metric === 'customer_country_mrr'
+            ? `MRR by customer in ${countryName(string(scope.country) || null)}, ${month}`
+            : scope.groupBy
+              ? `MRR by ${string(scope.groupBy)}, ${month}`
+              : `MRR at the end of ${month}`;
   return `${subject}, for ${customers}`;
 }
 
@@ -149,6 +151,13 @@ export function queryValue(
   { content }: InvestigationEvidence,
   { focus }: TrailTarget,
 ): string | undefined {
+  if (focus?.field === 'month') {
+    const month = list(content.months).find(
+      (item) => item.month === focus.value,
+    );
+    const cents = number(month?.mrrEurCents);
+    return cents === undefined ? undefined : formatEur(cents);
+  }
   const row = focus
     ? list(content.rows).find((item) =>
         focus.field === 'customerId'

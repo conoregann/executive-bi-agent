@@ -2,25 +2,28 @@
 
 ## Scope
 
-`apps/web` is a React/Vite interface for the existing structured synthetic
-MRR-decline API. It accepts structured month and customer inputs and calculates no
-metrics. The bounded question resolver remains an API capability; it is not part
-of the web form. Routes are explicit API paths; there is no filesystem URL routing.
+`apps/web` is a React/Vite interface for the MRR investigation API. It formats
+trusted values and calculates no metrics. Routes are explicit API paths; there is no
+filesystem URL routing.
 
-The form accepts a reporting month and an optional comma-separated list of at
-most 50 unique customer IDs. Empty scope means all customers granted to the signed-in user. June–August 2026 are available in the synthetic
-dataset; May lacks source coverage and produces a blocked outcome. Each
-submission uses a new investigation identifier.
+The request is a sentence at the top of the page: “Why did MRR change in _month_ for
+_customers_?”
 
-The form has one investigation action. The redundant optional question helper
-and country phrase input are not exposed. Follow-ups use named actions against
-the retained parent scope.
+- **Months.** The latest month that can be investigated is chosen first. A month
+  without complete data, or without a complete month before it, is listed but cannot
+  be chosen. The API still decides, and a blocked month is explained.
+- **Customers.** A picker finds customers by name or ID and accepts at most 50. No
+  selection means every customer the user may see, and it lists only those.
+- Both come from [`GET /v1/investigation-options`](investigation-contract.md#routes)
+  at sign-in. A user without any customers cannot continue, and is told why.
+- Each submission uses a new investigation identifier. Follow-ups use the stored
+  scope, never the controls.
 
 ## Layout and disclosure
 
 The result opens with the answer as its headline, then both totals and the largest
-loss, a table of the customers behind the losses, what is still unknown, and the
-recommended next step. Charts, context, and follow-ups come after.
+loss, the movement chart, a table of the customers behind the losses, what is still
+unknown, and the recommended next step. The trend, plans, and context come after.
 The reporting month, comparison, and customer scope are labeled above the headline.
 Amounts read `€1,670`; losses have a minus sign and changes in tables a plus or
 minus sign. Each customer's name is shown with its ID.
@@ -36,12 +39,8 @@ The trusted churn percentage is emphasized beside its cohort counts.
 
 The interface validates responses with shared schemas and shows their wording
 unchanged. Limitations, source inventory, and the retained plan use keyboard-operable
-disclosures so they remain inspectable without crowding the result. The header
-uses plain MRR language without company branding or a dataset badge. The request
-panel sits to the left of a continuous result surface on desktop. A keyboard
-operable control in the header hides the panel fully and restores it without clearing form
-state; collapsed inputs are not focusable. On narrow screens the request comes
-first. Thin rules separate result sections.
+disclosures so they remain inspectable without crowding the result. Thin rules separate result
+sections.
 Fixture and source provenance remain in their records.
 It shows the resolved month, previous-month comparison, and customer scope.
 Figures and citations open the authenticated evidence route. Retrieved document excerpts use a
@@ -49,7 +48,7 @@ safe Markdown subset; raw HTML is never interpreted, and a copy control places
 the verbatim Markdown excerpt on the clipboard.
 
 A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. The session token lives only in page memory. It never enters URLs or browser
-storage. Reloading and sign-out clear access and recent history; sign-out also ends the session on the server. The sidebar provides
+storage. Reloading and sign-out clear access and recent history; sign-out also ends the session on the server. “Past investigations” opens a
 searchable history for the latest 20 completed investigations in the current
 page session. Reopening restores the retained answer, completed follow-up results,
 and their evidence without rerunning tools. A new submission
@@ -66,16 +65,21 @@ figure is highlighted at every step where it appears. The browser formats stored
 values and calculates none. Evidence without stored records names its source only.
 Evidence IDs, scope, and raw values are under “Technical details”.
 
-From 1280 px the trail sits beside the answer, and the headline's trail is open from
+From 1041 px the trail sits beside the answer, and the headline's trail is open from
 the start. On narrower screens it opens as a sheet, and the page behind it cannot be
 reached until it closes. Focus moves to the trail when a figure is selected, and
 returns to the figure on Close or Escape.
 
 ## Charts and investigation trail
 
-Completed answers show a reconciled revenue-movement waterfall with a labeled EUR
-value axis, movement values, connecting balances, a value table, and evidence
-inspection.
+**Movement.** Losses extend left and gains right from one zero line, on one scale,
+each with a sign, a label, and a color. The net change closes the chart. Monthly
+totals are left out because they would hide the changes.
+
+**Trend.** One line shows month-end MRR up to the investigated month, for the same
+customers, at most 24 months. Its first, highest, and latest values are labeled, and
+it breaks where a month has no complete data. Its scale does not start at zero, which
+the full table of months says. An answer without a usable trend omits it.
 
 Completed answers show a current-month MRR-by-plan bar chart with EUR labels,
 resolved scope, an accessible value table, and an authenticated source citation.
@@ -85,7 +89,7 @@ coverage. Missing chart evidence shows an unavailable message without hiding the
 executive answer. Empty named rows show an explicit no-plan-data outcome.
 
 A keyboard-operable “How this answer was generated” disclosure shows the
-recorded five-step plan, terminal outcome, and supporting cited evidence. It is
+recorded plan, terminal outcome, and supporting cited evidence. It is
 a retained plan, not execution timing or live progress. It uses the creation
 response's validated record and the answer's cited evidence; opening it runs no
 tools. The trail follows the active answer, including when reopened from session history.
@@ -130,9 +134,9 @@ Each figure opens its trail, including the parent evidence it relies on.
 
 ## Deployment and failures
 
-Local Vite development proxies `/v1/sessions` and `/v1/investigations` to the fixed separate Node API
+Local Vite development proxies `/v1` to the fixed separate Node API
 at `http://127.0.0.1:3001`. Production hosting must serve the built assets and
-proxy those same prefixes to the API; Vite's development server is not a production
+proxy that prefix to the API; Vite's development server is not a production
 backend. No upstream destination is accepted from browser input.
 
 Submission and evidence loading states are announced. Invalid form scope,

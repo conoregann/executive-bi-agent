@@ -30,14 +30,15 @@ finished can be neither read nor reused.
 
 Every route requires a [session](access-contract.md#sessions).
 
-| Route                                             | Result                                                        |
-| ------------------------------------------------- | ------------------------------------------------------------- |
-| `POST /v1/investigations`                         | Starts an MRR-decline investigation                           |
-| `POST /v1/investigations/:id/follow-ups`          | Continues a completed investigation                           |
-| `GET /v1/investigations/:id`                      | The record: plan, month, customer scope, status, and warnings |
-| `GET /v1/investigations/:id/answer`               | The answer, or `422 answer_unavailable`                       |
-| `GET /v1/investigations/:id/evidence/:evidenceId` | One evidence item stored with that investigation              |
-| `POST /v1/investigations/resolve-question`        | A [question](../discovery/question-contract.md) as a request  |
+| Route                                             | Result                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `POST /v1/investigations`                         | Starts an MRR-decline investigation                                  |
+| `POST /v1/investigations/:id/follow-ups`          | Continues a completed investigation                                  |
+| `GET /v1/investigations/:id`                      | The record: plan, month, customer scope, status, and warnings        |
+| `GET /v1/investigations/:id/answer`               | The answer, or `422 answer_unavailable`                              |
+| `GET /v1/investigations/:id/evidence/:evidenceId` | One evidence item stored with that investigation                     |
+| `GET /v1/investigation-options`                   | The customers the user may see, and which months can be investigated |
+| `POST /v1/investigations/resolve-question`        | A [question](../discovery/question-contract.md) as a request         |
 
 Request bodies are JSON of at most 16 KiB. Unknown fields are rejected.
 
@@ -91,19 +92,20 @@ follow-up's body, so another user's investigation returns `404` whatever is sent
 
 ### MRR decline
 
-Explains one month's change against the month before, in at most five steps:
+Explains one month's change against the month before, in at most six steps:
 
 1. Compare MRR.
 2. Reconcile new, expansion, contraction, and churned MRR.
 3. Rank customer changes, largest loss first, and keep five. Losses become the
    drivers.
 4. Break down MRR by plan.
-5. Search company documents for the customers with losses, and drop those dated
+5. Read month-end MRR for up to 24 months, for the same customers.
+6. Search company documents for the customers with losses, and drop those dated
    outside the two months.
 
 Steps 1–3 are required: missing, invalid, or unreconciled evidence stops the run
-as `blocked`. Problems in steps 4 and 5 only add limitations. With no losses,
-step 5 is skipped.
+as `blocked`. Problems in steps 4 to 6 only add limitations. With no losses,
+step 6 is skipped. Investigations saved before step 5 existed keep their five steps.
 
 The answer holds these fields in order. It is rebuilt from stored evidence, calls
 no model, and calculates no new metric:
@@ -124,9 +126,9 @@ no model, and calculates no new metric:
 The answer is unavailable if a stated change does not equal the difference between
 its two totals.
 
-It may add two charts, each citing its source: `chart`, this month's MRR by plan
-with unassigned MRR shown separately, and `waterfall`, the reconciled movement. A
-chart whose evidence is unusable is left out, and the answer stays available.
+It may add three charts, each citing its source: `chart`, this month's MRR by plan
+with unassigned MRR shown separately; `waterfall`, the reconciled movement; and
+`trend`, month-end MRR, which must end in the two totals the answer states. A chart whose evidence is unusable is left out, and the answer stays available.
 
 ### Customer churn
 

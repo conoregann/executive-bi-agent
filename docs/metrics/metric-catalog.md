@@ -152,6 +152,7 @@ MRR without a value for the requested dimension is reported as unassigned, with
 | --------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `getMrr`                          | MRR for one month                                                                                 |
 | `compareMrr`                      | Both months, with the absolute and percentage change                                              |
+| `getMrrTrend`                     | MRR at the end of up to 24 months to the requested one; `null` for a month without complete data  |
 | `getMrrMovement`                  | New, expansion, contraction, and churned MRR, and whether they reconcile                          |
 | `getCustomerMrrMovement`          | Changed customers and their classification; `limit` is 1–100, default 10                          |
 | `breakdownMrr`                    | One month by one dimension, `groupBy`, largest first                                              |
@@ -166,7 +167,7 @@ without reading data, and returns nothing if the movement does not reconcile.
 
 Each operation accepts a `month` and optional `filters`. Filters match exact
 values of `plan`, `country`, `region`, `industry`, `companySize`, or a non-empty
-list of `customerIds`. Movement, churn, and customer contributions accept only
+list of `customerIds`. Movement, trend, churn, and customer contributions accept only
 `customerIds`. An unknown field, a partial month, or a malformed value returns
 `invalid_request` before any data is read. No operation accepts SQL.
 

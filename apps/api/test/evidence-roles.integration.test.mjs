@@ -130,7 +130,7 @@ test('synthetic answers are unavailable when a stored role is missing or wrong',
       id,
     );
     for (const [role, value] of Object.entries(evidenceRoles)) {
-      if (role === 'planBreakdown' || role === 'documents') continue;
+      if (['planBreakdown', 'trend', 'documents'].includes(role)) continue;
       const other = evidence.find((item) => item.evidenceId !== value);
       for (const replacement of ['missing', other.evidenceId])
         assert.equal(
@@ -323,4 +323,39 @@ test('synthetic answers refuse a change that does not match its totals', async (
       'answer_unavailable',
     );
   }
+});
+
+test('a synthetic trend must end in the totals the answer states', async () => {
+  const store = await investigations();
+  const { record, evidence } = await source(store, 'parent');
+  const { answer } = synthesizeMrrDeclineAnswer(record, evidence);
+  assert.deepEqual(answer.trend, {
+    sourceEvidenceId: record.evidenceRoles.trend,
+    data: [
+      { month: '2026-06-01', mrrEurCents: 480_000 },
+      { month: '2026-07-01', mrrEurCents: 420_000 },
+      { month: '2026-08-01', mrrEurCents: 250_000 },
+    ],
+  });
+  const changed = structuredClone(evidence);
+  changed
+    .find((item) => item.evidenceId === record.evidenceRoles.trend)
+    .content.months.at(-1).mrrEurCents = 1;
+  const result = synthesizeMrrDeclineAnswer(record, changed);
+  assert.equal(result.status, 'ok');
+  assert.equal(result.answer.trend, undefined);
+
+  // An investigation saved before the trend existed still has its answer.
+  const old = structuredClone(record);
+  const trendId = old.evidenceRoles.trend;
+  delete old.evidenceRoles.trend;
+  old.plan.steps.splice(4, 1);
+  old.plan.maximumToolCalls = 5;
+  old.evidenceIds = old.evidenceIds.filter((id) => id !== trendId);
+  const before = synthesizeMrrDeclineAnswer(
+    old,
+    evidence.filter((item) => item.evidenceId !== trendId),
+  );
+  assert.equal(before.status, 'ok');
+  assert.equal(before.answer.answer.text, answer.answer.text);
 });

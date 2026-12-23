@@ -29,9 +29,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -43,6 +44,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -52,6 +54,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -99,14 +102,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "evidenceRoles": {
-            "previous": "metric_9",
-            "current": "metric_10",
-            "calculation": "calculation_11"
+            "previous": "metric_10",
+            "current": "metric_11",
+            "calculation": "calculation_12"
           },
           "warnings": []
         },
@@ -141,14 +144,14 @@
           },
           "status": "completed",
           "evidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "evidenceRoles": {
-            "previous": "metric_9",
-            "current": "metric_10",
-            "calculation": "calculation_11"
+            "previous": "metric_10",
+            "current": "metric_11",
+            "calculation": "calculation_12"
           },
           "warnings": []
         }
@@ -179,13 +182,13 @@
             "rate": 0.25
           },
           "sourceEvidenceIds": [
-            "metric_9",
             "metric_10",
-            "calculation_11"
+            "metric_11",
+            "calculation_12"
           ],
           "evidence": [
             {
-              "evidenceId": "metric_9",
+              "evidenceId": "metric_10",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "customer_churn_cohort:2026-07-01",
@@ -212,7 +215,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "metric_10",
+              "evidenceId": "metric_11",
               "type": "metric_query",
               "source": "analytics.subscription_month",
               "sourceRef": "customer_churn_cohort:2026-08-01",
@@ -239,7 +242,7 @@
               "integrity": "valid"
             },
             {
-              "evidenceId": "calculation_11",
+              "evidenceId": "calculation_12",
               "type": "calculation",
               "source": "trusted_mrr_service",
               "sourceRef": "mrr_calculation",
@@ -251,8 +254,8 @@
               "content": {
                 "formula": "customer_churn_rate = churned_customers / starting_customers",
                 "inputEvidenceIds": [
-                  "metric_9",
-                  "metric_10"
+                  "metric_10",
+                  "metric_11"
                 ],
                 "currentMonth": "2026-08-01",
                 "previousMonth": "2026-07-01",
@@ -272,7 +275,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/churn/evidence/metric_9",
+      "path": "/investigations/churn/evidence/metric_10",
       "headers": {}
     },
     "response": {
@@ -282,7 +285,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_9",
+          "evidenceId": "metric_10",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "customer_churn_cohort:2026-07-01",
@@ -314,7 +317,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/churn/evidence/metric_10",
+      "path": "/investigations/churn/evidence/metric_11",
       "headers": {}
     },
     "response": {
@@ -324,7 +327,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "metric_10",
+          "evidenceId": "metric_11",
           "type": "metric_query",
           "source": "analytics.subscription_month",
           "sourceRef": "customer_churn_cohort:2026-08-01",
@@ -356,7 +359,7 @@
   {
     "request": {
       "method": "GET",
-      "path": "/investigations/churn/evidence/calculation_11",
+      "path": "/investigations/churn/evidence/calculation_12",
       "headers": {}
     },
     "response": {
@@ -366,7 +369,7 @@
       "body": {
         "status": "ok",
         "evidence": {
-          "evidenceId": "calculation_11",
+          "evidenceId": "calculation_12",
           "type": "calculation",
           "source": "trusted_mrr_service",
           "sourceRef": "mrr_calculation",
@@ -378,8 +381,8 @@
           "content": {
             "formula": "customer_churn_rate = churned_customers / starting_customers",
             "inputEvidenceIds": [
-              "metric_9",
-              "metric_10"
+              "metric_10",
+              "metric_11"
             ],
             "currentMonth": "2026-08-01",
             "previousMonth": "2026-07-01",

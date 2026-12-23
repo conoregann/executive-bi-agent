@@ -43,7 +43,8 @@ not exist. Investigations saved before owners existed cannot be read.
 | Admin      | All customers                 | Those customers                       |
 | Restricted | All customers granted to them | Those, or `403` if any is not granted |
 
-A restricted user with no grants gets `403`. The resolved customers are stored in
+A restricted user with no grants gets `403`. `GET /v1/investigation-options` lists
+only customers the user may see, and gives the same `403`. The resolved customers are stored in
 the record and passed unchanged to every metric, document, and operational read.
 
 ## Documents

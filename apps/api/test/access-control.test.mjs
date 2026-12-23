@@ -412,3 +412,45 @@ test('signing out ends that session on the server and no other', async () => {
   assert.equal((await signOut()).status, 401);
   assert.equal((await ask(second)).status, 200);
 });
+
+test('investigation options list only customers the user may see', async () => {
+  const access = new MemoryAccess(await hashPassword('synthetic-password'));
+  const api = createMrrDeclineApi(
+    await loadSyntheticMrrDeclineDependencies(),
+    access,
+  );
+  const options = async (user) => {
+    const signIn = await api.fetch(
+      json('/sessions', { username: user, password: 'synthetic-password' }),
+    );
+    const { sessionToken } = await signIn.json();
+    return api.fetch(get('/investigation-options', sessionToken));
+  };
+  const admin = await (await options('synthetic_admin')).json();
+  assert.deepEqual(
+    admin.customers.map((customer) => customer.customerName),
+    [
+      'Acme Industrial',
+      'Berlin Legal',
+      'London Retail Group',
+      'Nordic Ventures',
+      'Riviera Advisory',
+    ],
+  );
+  // June has no month before it to compare with.
+  assert.deepEqual(admin.months, [
+    { month: '2026-06-01', available: false },
+    { month: '2026-07-01', available: true },
+    { month: '2026-08-01', available: true },
+  ]);
+  const alice = await (await options('alice')).json();
+  assert.deepEqual(alice.customers, [
+    { customerId: 'cust_acme', customerName: 'Acme Industrial' },
+  ]);
+  access.users.get('bob').customerIds = [];
+  assert.equal((await options('bob')).status, 403);
+  assert.equal(
+    (await api.fetch(new Request(`${base}/investigation-options`))).status,
+    401,
+  );
+});

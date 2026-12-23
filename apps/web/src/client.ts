@@ -9,6 +9,7 @@ import {
   customerFollowUpRequestSchema,
   investigationAnswerSchema,
   investigationEvidenceSchema,
+  investigationOptionsSchema,
   investigationResponseSchema,
   mrrDeclineRequestSchema,
   resolveQuestionRequestSchema,
@@ -83,6 +84,23 @@ async function postJson(path: string, body: unknown): Promise<unknown> {
   return readJson(response);
 }
 
+/** The customers and months the signed-in user can ask about. */
+export async function readOptions() {
+  const response = await sessionFetch('/v1/investigation-options', {
+    cache: 'no-store',
+  });
+  if (response.status === 403)
+    throw new Error(
+      'You do not have access to any customers yet. Ask an administrator.',
+    );
+  const parsed = investigationOptionsSchema.safeParse(
+    await response.json().catch(() => null),
+  );
+  if (!parsed.success)
+    throw new Error('The service is unavailable. Try signing in again.');
+  return parsed.data;
+}
+
 type StoredRecord = InvestigationResponse['record'];
 
 /** Accepts only an investigation of the kind that was requested. */
@@ -115,22 +133,17 @@ async function getAnswer(id: string): Promise<unknown> {
     : undefined;
 }
 
-export async function startInvestigation(month: string, customers: string) {
-  const ids = customers
-    .split(',')
-    .map((id) => id.trim())
-    .filter(Boolean);
-  if (customers.trim() && !ids.length)
-    throw new Error(
-      'Enter customer IDs or clear the scope field for all customers.',
-    );
+export async function startInvestigation(
+  month: string,
+  customerIds: readonly string[],
+) {
   const request = mrrDeclineRequestSchema.safeParse({
     investigationId: crypto.randomUUID(),
-    month: `${month}-01`,
-    ...(ids.length ? { permittedCustomerIds: ids } : {}),
+    month,
+    ...(customerIds.length ? { permittedCustomerIds: customerIds } : {}),
   });
   if (!request.success)
-    throw new Error('Choose a valid month and at most 50 unique customer IDs.');
+    throw new Error('Choose a month and at most 50 customers.');
   return parseInvestigation(
     await postJson('/v1/investigations', request.data),
     'mrr_decline',

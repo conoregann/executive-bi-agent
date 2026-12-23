@@ -3,6 +3,7 @@ import {
   formatEur,
   investigationAnswerSchema,
   mrrPlanChartSchema,
+  mrrTrendSchema,
   investigationEvidenceSchema,
   mrrDeclineRecordSchema,
   mrrDeclineRequestSchema,
@@ -40,9 +41,10 @@ export const mrrDecline: InvestigationDefinition<
     'get_mrr_movement',
     'get_customer_mrr_movement',
     'breakdown_mrr_by_plan',
+    'get_mrr_trend',
     'search_company_knowledge',
   ],
-  maximumToolCalls: 5,
+  maximumToolCalls: 6,
   async run({ tools, runStep }, { month, permittedCustomerIds = [] }, viewer) {
     const evidence: InvestigationEvidence[] = [];
     const warnings: string[] = [];
@@ -96,6 +98,11 @@ export const mrrDecline: InvestigationDefinition<
     if (!isUsable(breakdown) || !breakdown.value.reconciles)
       warnings.push('mrr_breakdown_incomplete');
 
+    const trend = collect(
+      await runStep('get_mrr_trend', () => tools.getMrrTrend(scope)),
+    );
+    if (!isUsable(trend)) warnings.push('mrr_trend_unavailable');
+
     let documents: readonly InvestigationEvidence[] = [];
     if (driverCustomerIds.length) {
       const knowledge = collect(
@@ -133,6 +140,7 @@ export const mrrDecline: InvestigationDefinition<
         movement.evidence,
         customers.evidence,
         breakdown.evidence,
+        trend.evidence,
         documents,
       ),
       fields: { driverCustomerIds },
@@ -147,6 +155,7 @@ function mrrRoles(
   movement: readonly InvestigationEvidence[],
   customers: readonly InvestigationEvidence[],
   breakdown: readonly InvestigationEvidence[],
+  trend: readonly InvestigationEvidence[],
   documents: readonly InvestigationEvidence[],
 ): MrrEvidenceRoles | undefined {
   // Unlike the other tools, the MRR comparison returns the current query first.
@@ -154,6 +163,7 @@ function mrrRoles(
   const reconciliation = comparisonRoles(movement);
   const [customerMovement] = customers;
   const [planBreakdown] = breakdown;
+  const [monthlyTrend] = trend;
   if (!current || !previous || !change || !reconciliation || !customerMovement)
     return undefined;
   return {
@@ -163,6 +173,7 @@ function mrrRoles(
     movement: reconciliation.calculation,
     customerMovement: customerMovement.evidenceId,
     ...(planBreakdown ? { planBreakdown: planBreakdown.evidenceId } : {}),
+    ...(monthlyTrend ? { trend: monthlyTrend.evidenceId } : {}),
     documents: documents.map((item) => item.evidenceId),
   };
 }
@@ -398,9 +409,30 @@ export function synthesizeMrrDeclineAnswer(
     movement.content,
     movement.evidenceId,
   );
+  const trendItem =
+    roles.trend === undefined ? undefined : byId.get(roles.trend);
+  const trendResult = mrrTrendSchema.safeParse(
+    trendItem &&
+      trendItem.type === 'metric_query' &&
+      trendItem.integrity === 'valid' &&
+      trendItem.scope.metric === 'mrr_trend' &&
+      trendItem.scope.month === record.month &&
+      sameFilters(trendItem, record) && {
+        sourceEvidenceId: trendItem.evidenceId,
+        data: trendItem.content.months,
+      },
+  );
+  // The line must end in the two totals the answer states.
+  const trend =
+    trendResult.success &&
+    trendResult.data.data.at(-1)?.mrrEurCents === currentMrr &&
+    trendResult.data.data.at(-2)?.mrrEurCents === previousMrr
+      ? trendResult.data
+      : undefined;
   const citedIds = new Set(claims.flatMap((claim) => claim.evidenceIds));
   if (chart) citedIds.add(chart.sourceEvidenceId);
   if (waterfall) citedIds.add(waterfall.sourceEvidenceId);
+  if (trend) citedIds.add(trend.sourceEvidenceId);
   const result = investigationAnswerSchema.safeParse({
     investigationId: record.investigationId,
     scope: {
@@ -475,6 +507,7 @@ export function synthesizeMrrDeclineAnswer(
       })),
     ...(chart ? { chart } : {}),
     ...(waterfall ? { waterfall } : {}),
+    ...(trend ? { trend } : {}),
     recommendedNextStep: {
       owner: 'Revenue operations',
       text:

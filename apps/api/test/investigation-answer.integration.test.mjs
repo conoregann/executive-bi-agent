@@ -52,6 +52,7 @@ test('returns a deterministic executive answer with inspectable metric and docum
     'evidence',
     'chart',
     'waterfall',
+    'trend',
     'recommendedNextStep',
   ]);
   assert.equal(result.answer.answer.text, 'MRR fell €1,700 (40.5%) in August.');

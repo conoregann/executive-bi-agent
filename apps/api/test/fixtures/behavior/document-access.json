@@ -62,9 +62,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -76,6 +77,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -85,6 +87,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -253,9 +256,10 @@
               "get_mrr_movement",
               "get_customer_mrr_movement",
               "breakdown_mrr_by_plan",
+              "get_mrr_trend",
               "search_company_knowledge"
             ],
-            "maximumToolCalls": 5
+            "maximumToolCalls": 6
           },
           "status": "completed",
           "evidenceIds": [
@@ -267,6 +271,7 @@
             "calculation_6",
             "metric_7",
             "metric_8",
+            "metric_9",
             "knowledge_1"
           ],
           "evidenceRoles": {
@@ -276,6 +281,7 @@
             "movement": "calculation_6",
             "customerMovement": "metric_7",
             "planBreakdown": "metric_8",
+            "trend": "metric_9",
             "documents": [
               "knowledge_1"
             ]
@@ -402,6 +408,13 @@
               "sourceStatus": "complete"
             },
             {
+              "evidenceId": "metric_9",
+              "sourceRef": "mrr_trend:2026-08-01",
+              "type": "metric_query",
+              "freshness": "2026-09-01T08:00:00Z",
+              "sourceStatus": "complete"
+            },
+            {
               "evidenceId": "knowledge_1",
               "sourceRef": "august-sales-review:chunk:1",
               "type": "document_chunk",
@@ -421,6 +434,7 @@
           },
           "waterfall": {
             "sourceEvidenceId": "calculation_6",
+            "changeEurCents": -240000,
             "data": [
               {
                 "label": "Previous MRR",
@@ -457,6 +471,23 @@
                 "startEurCents": 0,
                 "endEurCents": 0,
                 "valueEurCents": 0
+              }
+            ]
+          },
+          "trend": {
+            "sourceEvidenceId": "metric_9",
+            "data": [
+              {
+                "month": "2026-06-01",
+                "mrrEurCents": 240000
+              },
+              {
+                "month": "2026-07-01",
+                "mrrEurCents": 240000
+              },
+              {
+                "month": "2026-08-01",
+                "mrrEurCents": 0
               }
             ]
           },
@@ -857,6 +888,61 @@
   {
     "request": {
       "method": "GET",
+      "path": "/investigations/parent/evidence/metric_9",
+      "headers": {
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 200,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "ok",
+        "evidence": {
+          "evidenceId": "metric_9",
+          "type": "metric_query",
+          "source": "analytics.subscription_month",
+          "sourceRef": "mrr_trend:2026-08-01",
+          "observedAt": "2026-08-01",
+          "retrievedAt": "2026-09-02T09:00:00.000Z",
+          "scope": {
+            "month": "2026-08-01",
+            "filters": {
+              "customerIds": [
+                "cust_acme"
+              ]
+            },
+            "metric": "mrr_trend",
+            "sourceStatus": "complete",
+            "definitionVersion": "1.0.0"
+          },
+          "content": {
+            "month": "2026-08-01",
+            "months": [
+              {
+                "month": "2026-06-01",
+                "mrrEurCents": 240000
+              },
+              {
+                "month": "2026-07-01",
+                "mrrEurCents": 240000
+              },
+              {
+                "month": "2026-08-01",
+                "mrrEurCents": 0
+              }
+            ]
+          },
+          "freshness": "2026-09-01T08:00:00Z",
+          "integrity": "valid"
+        }
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
       "path": "/investigations/parent/evidence/knowledge_1",
       "headers": {
         "x-session-token": "<token 1>"
@@ -1064,6 +1150,24 @@
     "request": {
       "method": "GET",
       "path": "/investigations/parent/evidence/metric_8",
+      "headers": {
+        "x-session-token": "<token 1>"
+      }
+    },
+    "response": {
+      "status": 404,
+      "contentType": "application/json",
+      "cacheControl": "no-store",
+      "body": {
+        "status": "not_found",
+        "error": "Resource not found."
+      }
+    }
+  },
+  {
+    "request": {
+      "method": "GET",
+      "path": "/investigations/parent/evidence/metric_9",
       "headers": {
         "x-session-token": "<token 1>"
       }
