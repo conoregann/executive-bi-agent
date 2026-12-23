@@ -9,6 +9,13 @@ This folder owns the React/Vite presentation of the bounded synthetic MRR workfl
 - Keep Tailwind CSS in the Vite pipeline. Prefer existing React, semantic HTML, and small local styles; add libraries only when they solve a demonstrated need.
 - Preserve exact scope, deterministic values, inspectable citations, token handling, and honest blocked or unavailable states. Synthetic fixtures and source records retain their provenance. The UI formats trusted values; it never computes metrics or invents explanations.
 
+## Structure
+
+- `use-request.ts` holds the state of one kind of request: busy, message, and answer. Only the latest request can change it. Use it for every new request.
+- `use-investigation.ts` holds an investigation with its follow-ups, open evidence, and session history. Components read it and never call the client themselves, except for sign-in and sign-out.
+- `investigation-view.tsx` sets the reading order. Each section of the answer has its own file.
+- `workspace.tsx` exists only while someone is signed in, so signing out discards every result, including answers still on their way.
+
 ## Design
 
 The page reads like an audited ledger: state the answer, then let the reader trace any figure to its source. The traced figure is the one bold element, so keep everything around it quiet.

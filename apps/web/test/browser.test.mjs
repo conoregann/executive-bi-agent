@@ -805,6 +805,30 @@ test('sign-out clears retained answers and requires another sign-in', async (t) 
   );
 });
 
+test('an answer that arrives after sign-out is not shown to the next user', async (t) => {
+  const page = await pageForTest(t);
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  await page.route('**/v1/investigations/*/answer', async (route) => {
+    const response = await route.fetch();
+    await held;
+    await route.fulfill({ response });
+  });
+  const requested = page.waitForRequest('**/v1/investigations/*/answer');
+  await page.getByRole('button', { name: 'Investigate MRR' }).click();
+  await requested;
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByLabel('Username').fill('synthetic_colleague');
+  const arrived = page.waitForResponse('**/v1/investigations/*/answer');
+  release();
+  await (await arrived).finished();
+  await page.getByLabel('Password').fill('synthetic_password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Hide request panel' }).waitFor();
+  assert.equal(await page.getByRole('article').count(), 0);
+  await page.getByText('Your investigations will appear here.').waitFor();
+});
+
 test('sign-in and sign-out explain when the server refuses or cannot be reached', async (t) => {
   const page = await pageForTest(t);
   await page.route('**/v1/sessions', (route) =>
