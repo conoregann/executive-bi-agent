@@ -446,7 +446,14 @@ test('synthetic chart and retained trail support scoped values and keyboard insp
   const plan = page.getByRole('dialog', { name: 'MRR on the growth plan' });
   await plan.getByText(/MRR by plan, August 2026/).waitFor();
   assert.equal(await plan.locator('mark').textContent(), '€300');
-  await plan.getByRole('button', { name: 'Close' }).click();
+  // Focus is back at once, so it is never taken from what comes next.
+  assert.equal(
+    await plan.getByRole('button', { name: 'Close' }).evaluate((button) => {
+      button.click();
+      return document.activeElement?.textContent;
+    }),
+    '€300',
+  );
   const summary = page.getByText('How this answer was generated');
   await summary.focus();
   await page.keyboard.press('Enter');

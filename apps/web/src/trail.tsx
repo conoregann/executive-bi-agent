@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { InvestigationEvidence } from '@executive-bi/schemas';
 import { CopyMarkdownButton } from './copy-markdown.tsx';
 import { monthLabel } from './format.ts';
@@ -36,12 +37,9 @@ export function Trail({
     heading.current?.focus();
   }, [target]);
   function close() {
-    const button = opener.current;
-    onClose();
-    // The page behind a sheet accepts focus again once it has closed.
-    requestAnimationFrame(() => {
-      if (button instanceof HTMLElement) button.focus();
-    });
+    // The page behind a sheet accepts focus only once the sheet is gone.
+    flushSync(onClose);
+    if (opener.current instanceof HTMLElement) opener.current.focus();
   }
   return (
     <aside
