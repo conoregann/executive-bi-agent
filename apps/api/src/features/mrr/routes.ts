@@ -16,7 +16,8 @@ import {
   storedInvestigationRecordSchema,
   type InvestigationOptions,
 } from '@executive-bi/schemas';
-import { resolveQuestion } from './resolve-question.js';
+import type { InvestigationModel } from '@executive-bi/ai';
+import { resolveQuestionWithModel } from './read-with-model.js';
 import { resolveQuestionRequestSchema } from '@executive-bi/schemas';
 import { parseJson } from '../../http/json.js';
 import {
@@ -71,6 +72,7 @@ export class MrrDeclineApi {
       'customers' | 'months'
     >,
     private readonly documentPolicies?: ReadonlyMap<string, DocumentAccess>,
+    private readonly model?: InvestigationModel,
   ) {}
 
   async fetch(request: Request): Promise<Response> {
@@ -98,7 +100,13 @@ export class MrrDeclineApi {
       if (!parsed.success) return invalidResponse(parsed.error.message);
       const options = await this.options(user);
       if (!options) return forbidden();
-      return Response.json(resolveQuestion(parsed.data.question, options));
+      return Response.json(
+        await resolveQuestionWithModel(
+          parsed.data.question,
+          options,
+          this.model,
+        ),
+      );
     }
     if (pathname === INVESTIGATIONS_PATH && request.method === 'GET')
       return this.history(user);

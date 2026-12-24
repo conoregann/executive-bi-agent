@@ -11,18 +11,19 @@ wording is ambiguous, ask instead of guessing.
 
 `POST /v1/investigations/resolve-question` reads an English question of 1–1000
 characters, sent as `{ "question": "..." }`. Nothing runs and nothing is stored; an
-investigation needs a separate request. Reading uses fixed rules, not a language
-model, so the same question on the same data and date always reads the same way, and
-no question text leaves the API or enters its logs.
+investigation needs a separate request. Question text never enters the logs. Fixed
+rules read first, and the same question on the same data and date always reads the
+same way. A model, when one is connected, [helps with words they do not
+know](#what-a-model-may-decide).
 
 **Every word must be understood.** A word the reader cannot use is named in the reply,
 never dropped. Replies have one of three statuses:
 
-| Status                   | Meaning                                         | Contents                                              |
-| ------------------------ | ----------------------------------------------- | ----------------------------------------------------- |
-| `resolved`               | The whole question fits one investigation       | Month, named customers, and at most one follow-up     |
-| `clarification_required` | It has more than one meaning, or lacks a detail | What to clarify, and up to five questions that say it |
-| `unsupported`            | Part of it cannot be answered                   | Which part, and up to five questions that can be      |
+| Status                   | Meaning                                         | Contents                                                                                        |
+| ------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `resolved`               | The whole question fits one investigation       | Month, named customers, at most one follow-up, and whether the rules or a model chose the topic |
+| `clarification_required` | It has more than one meaning, or lacks a detail | What to clarify, and up to five questions that say it                                           |
+| `unsupported`            | Part of it cannot be answered                   | Which part, and up to five questions that can be                                                |
 
 Every question offered resolves when sent back. A malformed request returns `400`,
 and a user without any customers gets `403`.
@@ -31,7 +32,7 @@ and a user without any customers gets `403`.
 
 | Part      | Supported                                                                                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Metric    | MRR, also as “recurring revenue”, and customer churn                                                                                                                     |
+| Metric    | MRR, also as “recurring revenue”, and customer churn. A change in or loss from a named customer means MRR                                                                |
 | Month     | “August 2026”, “Aug 2026”, `2026-08`, `08/2026`, “this month”, and “last month” in UTC. The month before may be named as the comparison                                  |
 | Customers | Full names and IDs among those the user may see. None means all of them                                                                                                  |
 | Follow-up | The share of customers who left, the countries behind the change, or [reasons](../architecture/investigation-contract.md#cross-source): any, support and usage, or price |
@@ -54,6 +55,24 @@ and a user without any customers gets `403`.
   comparison is offered.
 - Quarters, years, and comparisons with any other month.
 - Anything else, including instructions and SQL.
+
+#### What a model may decide
+
+Only the topic: MRR change, churn, countries, reasons, support and usage, or pricing. It
+is asked once, for at most eight seconds, and only when the rules refuse a question over
+words they do not know, or find no metric in it.
+
+- **Kept from it.** Customer names the user may see are replaced with `[customer]`. The
+  rest of the question goes to the provider, whose terms then apply.
+- **Still decided by the rules.** The month, the customers, and every other refusal or
+  request to clarify.
+- **Never asked.** A question whose unknown words include a number, a word that narrows
+  or excludes, such as “except” or “since”, or a capital that suggests a name.
+- **Refused.** A reply that names no topic, says the topic does not cover the whole
+  question, or breaks the format. The answer of the rules then stands, as it does when
+  the model fails.
+- **Shown.** The reply lists the unknown words, and the page says that a model matched
+  the question because of them.
 
 A customer the user may not see gets the same reply as one that does not exist.
 

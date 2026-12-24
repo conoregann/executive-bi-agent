@@ -170,6 +170,9 @@ desktop and 390 px.
       expected interpretation, answer, and sources. Include ambiguous,
       unsupported, out-of-scope, and hostile cases. Keep a held-out portion that
       is never used for tuning.
+- [x] **5.4b Let a model help read questions.** The rules alone read half of the
+      supported held-out questions. Ask a model for the topic of words they do not
+      know, and keep every other decision in the rules. Measure it live in 5.5.
 - [ ] **5.5 Compare models.** Run at least two models, several times each. Report
       the measures in scope with their variation, plus cost and response time per
       answer. Record the model version, date, and dataset seed.

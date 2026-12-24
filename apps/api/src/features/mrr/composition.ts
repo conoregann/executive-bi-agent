@@ -88,6 +88,7 @@ function composeMrrDeclineApi(
     new Map(
       documents.map((document) => [document.documentId, document.access]),
     ),
+    model,
   );
 }
 

@@ -3,6 +3,7 @@ import {
   type CrossSourceDependencies,
 } from './cross-source.js';
 import { readCrossSourceAnswer } from './cross-source.js';
+export { bounded } from './cross-source.js';
 export { readCrossSourceAnswer };
 import type {
   CrossSourceRecord,

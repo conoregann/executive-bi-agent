@@ -135,31 +135,44 @@ right.
 
 ## Reading questions
 
-Measured on 23 December 2026 with `pnpm eval:questions`, on the
+Measured on 24 December 2026 with `pnpm eval:questions`, on the
 [question set](../evals/questions/question-set.md) and the synthetic company of 200
-customers. Fixed rules read the questions; no model was used.
+customers. **Rules** are the fixed rules alone, as they are now. **With a model** adds
+one run of Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`), made just before the rules
+were last changed, so it is due to be repeated.
 
-| Measure                                    | Held out       | Tuning         | Target |
-| ------------------------------------------ | -------------- | -------------- | ------ |
-| Supported questions read correctly         | 13 of 25 (52%) | 38 of 48 (79%) | 95%    |
-| Other questions declined or clarified      | 26 of 26       | 53 of 53       | 95%    |
-| Best alternative offered, where one exists | 13 of 13       | 25 of 26       | None   |
-| Questions read as a different one          | 0              | 0              | 0      |
+| Measure                                    | Rules, held out | Rules, tuning  | With a model, held out | With a model, tuning | Target |
+| ------------------------------------------ | --------------- | -------------- | ---------------------- | -------------------- | ------ |
+| Supported questions read correctly         | 14 of 25 (56%)  | 41 of 48 (85%) | 21 of 25 (84%)         | 44 of 48 (92%)       | 95%    |
+| Other questions declined or clarified      | 26 of 26        | 53 of 53       | 26 of 26               | 52 of 53 (98%)       | 95%    |
+| Best alternative offered, where one exists | 13 of 13        | 26 of 26       | 13 of 13               | 24 of 26             | None   |
+| Questions read as a different one          | 0               | 0              | 0                      | 1                    | 0      |
+
+The model was called 42 times, and 2 calls failed. Half of the replies took at most
+1.9 seconds and 95% at most 2.9. The run used 10,124 input and 692 output tokens, and
+cost nothing on the free tier.
 
 | Known answers          | Result         | Target |
 | ---------------------- | -------------- | ------ |
 | Figures correct        | 35 of 35       | 100%   |
 | Expected sources found | 50 of 54 (93%) | 90%    |
 
-**What it shows:** the rules are safe but narrow. They refuse almost half of the
-supported held-out questions, and answer none wrongly. The interpretation target is
-**not met**. Among the tuning questions, most refusals are over a single unknown word.
+**What it shows:** the rules are safe but narrow, and a model closes much of the gap.
+The interpretation target is still **not met**. The one misread, “Why did churn rise in
+August 2026?”, was a fault in the application: it let the model answer a question that
+the rules had already refused. The rules now keep that refusal.
+
+**What changed since:** the rules also learned four phrasings from the tuning failures,
+such as “How did [customer] change”. A first version misread one held-out question. The
+test reported its ID, and the fault was found in the rule without reading the question.
+Before these changes the rules read 13 held-out questions correctly, so the last one
+gained is not independent evidence.
 
 **Sources missed:** the payment incident, which a customer search does not find, and the
 Selmara return review, which the first answer does not cite.
 
-**What it does not show:** 25 supported questions are few, so 52% is a rough figure. The
-author of the rules also wrote the questions.
+**What it does not show:** 25 supported questions are few, and the model ran once, so its
+figures are rough. The author of the rules also wrote the questions.
 
 ## Not measured yet
 

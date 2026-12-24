@@ -25,6 +25,7 @@ test('question contracts bound input and expose only supported typed interpretat
     responseMode: 'investigation',
     customerIds: ['cust_acme'],
     followUp: { kind: 'customer_churn_follow_up' },
+    readBy: 'rules',
   };
   assert.deepEqual(resolveQuestionResponseSchema.parse(resolved), resolved);
   for (const change of [

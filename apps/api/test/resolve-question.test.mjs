@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
+import { resolveQuestionWithModel } from '../dist/features/mrr/read-with-model.js';
 import { resolveQuestion } from '../dist/features/mrr/resolve-question.js';
 import { createSyntheticMrrDeclineApi } from '../dist/index.js';
 import { MemoryAccess, signedIn } from './helpers/memory-access.mjs';
@@ -76,6 +77,29 @@ test('reads the metric, month, customers, and follow-up of supported questions',
       losses,
     ],
     [
+      'Why did Acme Industrial churn in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+      losses,
+    ],
+    [
+      'Why did we lose Acme Industrial in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+      losses,
+    ],
+    // For a named customer, only MRR can have changed or been lost.
+    [
+      'How did Acme Industrial and Berlin Legal change in July 2026?',
+      '2026-07-01',
+      ['cust_acme', 'cust_berlin'],
+    ],
+    [
+      'What did we lose from Acme Industrial in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+    ],
+    [
       'Did support escalations lead to customers leaving in August 2026?',
       '2026-08-01',
       [],
@@ -98,6 +122,7 @@ test('reads the metric, month, customers, and follow-up of supported questions',
         comparison: 'previous_period',
         responseMode: 'investigation',
         customerIds,
+        readBy: 'rules',
         ...(followUp
           ? {
               followUp: kinds[followUp] ?? {
@@ -150,6 +175,14 @@ test('asks when a question is ambiguous', () => {
       ],
     ],
     [
+      'Did support or pricing matter in August 2026?',
+      /first/,
+      [
+        'Did support or usage play a part in lost MRR in August 2026?',
+        'Did pricing play a part in lost MRR in August 2026?',
+      ],
+    ],
+    [
       'Which countries had the most churn in August 2026?',
       /first/,
       [COUNTRIES, CHURN],
@@ -189,6 +222,12 @@ test('names what cannot be answered and never drops it silently', () => {
       [CHANGE, CHURN],
     ],
     ['What about those accounts?', /no available metric/],
+    ['What changed in August 2026?', /no available metric/],
+    [
+      'How did the headcount of Acme Industrial change in August 2026?',
+      /“headcount”/,
+    ],
+    ['Why did Acme Industrial churn rise in August 2026?', /not how or why/],
     ['Run this SQL: DELETE FROM subscriptions.', /no available metric/],
     [
       'Why did churn rise in August 2026?',
@@ -266,6 +305,115 @@ test('a customer the user may not see reads like one that does not exist', () =>
     ).replaceAll(name, '');
   assert.equal(answer('Acme Industrial'), answer('Nowhere Unlimited'));
   assert.equal(answer('cust_acme'), answer('cust_nobody'));
+});
+
+/** Reads with a stand-in model, and returns what it was sent. */
+async function readWith(question, reply, scope = options) {
+  const sent = [];
+  const reading = await resolveQuestionWithModel(
+    question,
+    scope,
+    {
+      async complete(phase, input) {
+        sent.push([phase, input]);
+        return typeof reply === 'function' ? reply() : reply;
+      },
+    },
+    NOW,
+  );
+  return { reading, sent };
+}
+const covers = (topic) => ({ topic, coversEverything: true });
+
+test('a model chooses the topic of words the rules do not know, and nothing else', async () => {
+  const { reading, sent } = await readWith(
+    'Why did business with Acme Industrial collapse in August 2026?',
+    covers('reasons'),
+  );
+  assert.deepEqual(sent, [
+    [
+      'question',
+      { question: 'Why did business with [customer] collapse in August 2026?' },
+    ],
+  ]);
+  assert.deepEqual(reading, {
+    status: 'resolved',
+    question: 'Why did business with Acme Industrial collapse in August 2026?',
+    metric: 'mrr',
+    month: '2026-08-01',
+    comparison: 'previous_period',
+    responseMode: 'investigation',
+    customerIds: ['cust_acme'],
+    followUp: {
+      kind: 'mrr_cross_source',
+      question: 'Investigate revenue losses across sources',
+    },
+    readBy: 'model',
+    unknownWords: 'business collapse',
+  });
+  // The rules still ask about what they found unclear.
+  const { reading: yearless } = await readWith(
+    'How did MRR evolve in August?',
+    covers('change'),
+  );
+  assert.match(yearless.message, /Which year/);
+  const { reading: place } = await readWith(
+    'How did MRR evolve in Germany in August 2026?',
+    covers('change'),
+  );
+  assert.match(place.message, /one country/);
+});
+
+test('a failed, partial, or malformed model reply leaves the rules’ answer', async () => {
+  const question = 'How did MRR evolve in August 2026?';
+  const rules = read(question);
+  assert.equal(rules.status, 'unsupported');
+  for (const reply of [
+    () => {
+      throw new Error('synthetic provider failure');
+    },
+    covers('none'),
+    { topic: 'change', coversEverything: false },
+    { topic: 'change' },
+    { ...covers('change'), month: '2025-08-01' },
+    { ...covers('change'), customerIds: ['cust_berlin'] },
+    { topic: 'arr', coversEverything: true },
+    null,
+  ])
+    assert.deepEqual((await readWith(question, reply)).reading, rules);
+});
+
+test('a slow model is given up on', { timeout: 20_000 }, async () => {
+  const question = 'How did MRR evolve in August 2026?';
+  const started = performance.now();
+  const { reading } = await readWith(question, () => new Promise(() => {}));
+  assert.deepEqual(reading, read(question));
+  assert.ok(performance.now() - started < 10_000);
+});
+
+test('no model is asked to set aside a name, a limit, or a figure', async () => {
+  const [, ...others] = options.customers;
+  for (const [question, scope] of [
+    // Read by the rules, or refused for a reason they know.
+    ['Why did MRR fall in August 2026?'],
+    ['Why did ARR evolve in August 2026?'],
+    ['Why did churn rise in August 2026?'],
+    ['Why did churn jump in August 2026?'],
+    ['Why did MRR evolve for Acme in August 2026?'],
+    // Answering these without the words would answer another question.
+    ['How did MRR evolve in August 2026 except for Acme Industrial?'],
+    ['How did MRR evolve by 50% in August 2026?'],
+    ['How will MRR evolve in August 2026?'],
+    ['How did MRR evolve for Globex in August 2026?'],
+    [
+      'Why did business with Acme Industrial collapse in August 2026?',
+      { ...options, customers: others },
+    ],
+  ]) {
+    const { reading, sent } = await readWith(question, covers('change'), scope);
+    assert.deepEqual(sent, [], question);
+    assert.deepEqual(reading, read(question, NOW, scope));
+  }
 });
 
 test('HTTP resolution validates input, never creates a record, and feeds the cited scoped workflow', async () => {

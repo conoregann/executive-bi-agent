@@ -71,7 +71,8 @@ export function retainedLosses({
   }
   return undefined;
 }
-async function bounded<T>(
+/** Runs a call until a time, then aborts it and fails. */
+export async function bounded<T>(
   call: (signal: AbortSignal) => Promise<T>,
   deadline: number,
 ): Promise<T> {

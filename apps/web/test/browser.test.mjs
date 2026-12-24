@@ -795,6 +795,7 @@ test('model proposals are shown with the decision on each', async (t) => {
   });
   const replies = {
     plan: { tools: ['crm', 'support'] },
+    question: { topic: 'reasons', coversEverything: true },
     synthesis: {
       hypotheses: [
         cites('support', 'ops_support'),
@@ -809,8 +810,18 @@ test('model proposals are shown with the decision on each', async (t) => {
   );
   t.after(() => modelApp.close());
   const page = await pageForTest(t, { width: 390, height: 844 }, modelApp);
-  await complete(page);
-  await page.getByRole('button', { name: REASONS }).click();
+  // The model also matches a question that the rules cannot read.
+  await page
+    .getByLabel('Your question')
+    .fill('What went wrong in August 2026?');
+  await page.keyboard.press('Enter');
+  await page
+    .getByText(
+      'An AI model matched your question to the one below, because the app does not know “wrong”.',
+    )
+    .waitFor();
+  await page.getByLabel(`Then: ${REASONS}`).waitFor();
+  await page.keyboard.press('Enter');
   const review = page.locator('.model-review');
   await review.waitFor();
   assert.deepEqual(await review.locator('tbody tr').allInnerTexts(), [
