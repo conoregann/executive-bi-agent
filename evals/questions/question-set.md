@@ -20,7 +20,8 @@ pnpm eval:models
 
 [Measuring a live model](../../docs/results.md#measuring-a-live-model) explains the key
 and the limits. A run makes about 60 calls in about eight minutes: held-out questions,
-then explanations, then tuning questions. A part that the provider cuts short is
+then explanations, then tuning questions. When the
+provider is busy (HTTP 5xx), it asks again after 15, 30, and 60 seconds, then stops. A part that the provider cuts short is
 reported as incomplete and left out of the table. So are runs made with other rules,
 prompts, questions, or data.
 

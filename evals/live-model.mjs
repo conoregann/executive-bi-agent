@@ -120,7 +120,11 @@ export function connect(command, { extra = {}, defaultRepeats = '3' } = {}) {
       try {
         return (call.proposal = await live.complete(phase, input, signal));
       } catch (error) {
-        call.error = error.code ?? error.message;
+        // An aborted call carries the number 20 as its code.
+        call.error =
+          error.name === 'AbortError'
+            ? 'timeout'
+            : (error.code ?? error.message);
         throw error;
       } finally {
         call.ms = performance.now() - startedAt;

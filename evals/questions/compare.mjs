@@ -69,6 +69,7 @@ const measures = [
     '%',
   ],
   ['Failed calls', ({ model }) => model?.failedCalls, ''],
+  ['Provider outages, asked again', ({ model }) => model?.outages, ''],
   [
     'Reading time, 95% within',
     ({ heldOut, model }) =>

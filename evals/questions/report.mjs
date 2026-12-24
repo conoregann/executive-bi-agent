@@ -21,9 +21,11 @@ export const version = createHash('sha256')
           '../../packages/ai/src/index.ts',
           '../../packages/investigations/src/cross-source.ts',
           '../investigations/company-stories.json',
+          '../live-model.mjs',
           'answers.json',
           'held-out.json',
           'measure.mjs',
+          'report.mjs',
           'tuning.json',
         ].map((name) => readFile(new URL(name, import.meta.url), 'utf8')),
       )
@@ -31,6 +33,11 @@ export const version = createHash('sha256')
   )
   .digest('hex')
   .slice(0, 8);
+
+/** Waits before asking a busy provider again. After the last, the run stops. */
+const RETRY_MS = [15_000, 30_000, 60_000];
+/** The provider's fault, which says nothing about the model. */
+const isOutage = ({ error }) => /^http_5/u.test(error);
 
 const share = (items, test) => {
   const count = items.filter(test).length;
@@ -102,8 +109,19 @@ export async function createReport(live) {
   async function each(items, run, pauseMs) {
     const results = [];
     for (const item of items) {
+      if (live?.meter.stopped) return { results, complete: false };
       const before = live?.meter.totals.calls;
-      const result = await run(item);
+      let result;
+      for (let attempt = 0; ; attempt += 1) {
+        const start = live?.meter.calls.length;
+        result = await run(item);
+        if (!live?.meter.calls.slice(start).some(isOutage)) break;
+        if (attempt === RETRY_MS.length) {
+          live.meter.stopped ??= 'provider outage';
+          break;
+        }
+        await delay(RETRY_MS[attempt]);
+      }
       const asked = live && live.meter.totals.calls > before;
       // The item was cut short, so it says nothing about the model.
       if (live?.meter.stopped) return { results, complete: false };
@@ -135,9 +153,9 @@ export async function createReport(live) {
   const known = checks.map((item) => withModel.get(item.id) ?? item);
   const missing = known.flatMap((item) => item.missing).length;
   const sources = Object.values(answers).flatMap((item) => item.sources).length;
-  const readings = (live?.meter.calls ?? []).filter(
-    ({ phase }) => phase === 'question',
-  );
+  const calls = live?.meter.calls ?? [];
+  const answered = calls.filter((call) => !isOutage(call));
+  const readings = answered.filter(({ phase }) => phase === 'question');
   return {
     label: 'synthetic',
     date: new Date().toISOString(),
@@ -150,7 +168,8 @@ export async function createReport(live) {
             provider: live.values.provider,
             name: live.values.model,
             reportedVersions: [...live.meter.versions],
-            failedCalls: live.meter.calls.filter(({ error }) => error).length,
+            failedCalls: answered.filter(({ error }) => error).length,
+            outages: calls.length - answered.length,
             readingTime: percentiles(readings.map(({ ms }) => ms)),
             spend: live.meter.totals,
             ...(live.meter.stopped
