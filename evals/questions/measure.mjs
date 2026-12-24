@@ -25,6 +25,8 @@ export const sets = {
   heldOut: (await read('held-out.json')).questions,
 };
 
+const { stories } = await read('../investigations/company-stories.json');
+
 const { company } = generateCompany();
 const complete = new Set(
   company.coverage.flatMap(({ month, status }) =>
@@ -97,30 +99,71 @@ export async function readQuestion(
   };
 }
 
-const api = signedIn(
-  createMrrDeclineApi(
-    {
-      snapshot: company,
-      documents: (await loadSyntheticMrrDeclineDependencies()).documents,
-    },
-    new MemoryAccess(),
-    undefined,
-    createOperationalRepository(company.operations),
-  ),
-);
-async function send(path, body) {
-  const response = await api.fetch(
-    new Request(`http://api.test/v1/investigations${path}`, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'content-type': 'application/json' },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    }),
+const { documents } = await loadSyntheticMrrDeclineDependencies();
+function connectApi(model) {
+  const api = signedIn(
+    createMrrDeclineApi(
+      { snapshot: company, documents },
+      new MemoryAccess(),
+      undefined,
+      createOperationalRepository(company.operations),
+      model,
+    ),
   );
-  return response.json();
+  return async (path, body) => {
+    const response = await api.fetch(
+      new Request(`http://api.test/v1/investigations${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: { 'content-type': 'application/json' },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      }),
+    );
+    return response.json();
+  };
 }
 
-/** Runs one known answer's request. Returns wrong figures and missing sources. */
-export async function checkAnswer(id) {
+/**
+ * Judges the causes an investigation shows, never its wording:
+ * - pricing or support: the right cause must be shown;
+ * - budget, which the application cannot name: support must not be shown;
+ * - unconfirmed: no cause may be shown without the evidence against it.
+ */
+function judgeExplanation({ explanation, month }, { record, evidence }) {
+  const shown = record.hypotheses;
+  const named = ['pricing', 'support'].includes(explanation);
+  const match = shown.find(({ kind }) => kind === explanation);
+  const { supporting } = stories.find((story) => story.month === month);
+  const supports = (evidenceId) => {
+    const { content } = evidence.find((item) => item.evidenceId === evidenceId);
+    return [
+      content.documentId,
+      ...(content.rows ?? []).map((row) => row.recordId),
+    ].some((source) => supporting.includes(source));
+  };
+  const cited = named ? (match?.supportingEvidenceIds ?? []) : [];
+  return {
+    expected: explanation,
+    correct: named
+      ? match !== undefined
+      : explanation === 'budget'
+        ? shown.every(({ kind }) => kind !== 'support')
+        : shown.every((item) => item.contradictoryEvidenceIds.length > 0),
+    shown: shown.map(({ kind }) => kind),
+    proposed: (record.modelReview?.synthesis?.hypotheses ?? []).map(
+      ({ kind, rejection }) => (rejection ? `${kind}: ${rejection}` : kind),
+    ),
+    modelReplied: record.modelStatus === 'completed',
+    citations: { of: cited.length, count: cited.filter(supports).length },
+    elapsedMs: record.elapsedMs,
+  };
+}
+
+/**
+ * Runs one known answer's request. Returns wrong figures, missing sources, and
+ * how the explanation compares, where one is known.
+ */
+export async function checkAnswer(id, model) {
+  const send = connectApi(model);
   const expected = answers[id];
   const { record } = await send('', {
     investigationId: id,
@@ -145,6 +188,7 @@ export async function checkAnswer(id) {
       : null,
   };
   let { evidence } = answer;
+  let explanation;
   if (expected.followUp) {
     const child = `${id}-next`;
     await send(`/${id}/follow-ups`, {
@@ -166,7 +210,10 @@ export async function checkAnswer(id) {
         changeEurCents: row.mrrChangeEurCents,
       };
     }
-    if (expected.explanation) evidence = next.evidence;
+    if (expected.explanation) {
+      evidence = next.evidence;
+      explanation = judgeExplanation(expected, next);
+    }
   }
   const found = new Set(
     evidence.flatMap(({ sourceRef, content }) => [
@@ -181,5 +228,6 @@ export async function checkAnswer(id) {
       (key) => JSON.stringify(figures[key]) !== JSON.stringify(expected[key]),
     ),
     missing: expected.sources.filter((source) => !found.has(source)),
+    ...(explanation ? { explanation } : {}),
   };
 }

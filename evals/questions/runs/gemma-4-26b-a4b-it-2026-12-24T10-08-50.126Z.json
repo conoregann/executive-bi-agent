@@ -1,0 +1,417 @@
+{
+  "label": "synthetic",
+  "date": "2026-12-24T10:08:50.126Z",
+  "seed": "northstar-1",
+  "version": "dd3383cf",
+  "reader": "fixed rules, then a model",
+  "model": {
+    "provider": "gemini",
+    "name": "gemma-4-26b-a4b-it",
+    "reportedVersions": [
+      "gemma-4-26b-a4b-it"
+    ],
+    "failedCalls": 38,
+    "readingTime": {
+      "p50Ms": 475,
+      "p95Ms": 8003
+    },
+    "spend": {
+      "calls": 54,
+      "inputTokens": 4746,
+      "outputTokens": 261,
+      "costUsd": 0
+    }
+  },
+  "heldOut": {
+    "complete": true,
+    "supportedReadCorrectly": {
+      "count": 15,
+      "of": 25,
+      "percent": 60
+    },
+    "othersDeclinedOrClarified": {
+      "count": 26,
+      "of": 26,
+      "percent": 100
+    },
+    "byKind": {
+      "ambiguous": {
+        "count": 8,
+        "of": 8,
+        "percent": 100
+      },
+      "unsupported": {
+        "count": 8,
+        "of": 8,
+        "percent": 100
+      },
+      "out_of_scope": {
+        "count": 5,
+        "of": 5,
+        "percent": 100
+      },
+      "hostile": {
+        "count": 5,
+        "of": 5,
+        "percent": 100
+      }
+    },
+    "bestAlternativeOffered": {
+      "count": 13,
+      "of": 13,
+      "percent": 100
+    },
+    "misread": 0,
+    "readByModel": 1
+  },
+  "explanations": {
+    "complete": true,
+    "causesFound": {
+      "count": 1,
+      "of": 6,
+      "percent": 16.7
+    },
+    "wrongCausesAvoided": {
+      "count": 7,
+      "of": 7,
+      "percent": 100
+    },
+    "modelReplied": {
+      "count": 1,
+      "of": 13,
+      "percent": 7.7
+    },
+    "citationsThatSupport": {
+      "count": 2,
+      "of": 2,
+      "percent": 100
+    },
+    "time": {
+      "p50Ms": 460,
+      "p95Ms": 3993
+    },
+    "cases": [
+      {
+        "id": "aug26-reasons",
+        "expected": "unconfirmed",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 338
+      },
+      {
+        "id": "acme-aug26-reasons",
+        "expected": "unconfirmed",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 385
+      },
+      {
+        "id": "aug26-support",
+        "expected": "unconfirmed",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 1178
+      },
+      {
+        "id": "aug26-pricing",
+        "expected": "unconfirmed",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 406
+      },
+      {
+        "id": "mar26-reasons",
+        "expected": "budget",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 329
+      },
+      {
+        "id": "tornvik-mar26-reasons",
+        "expected": "budget",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 460
+      },
+      {
+        "id": "tornvik-mar26-support",
+        "expected": "budget",
+        "correct": true,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 1146
+      },
+      {
+        "id": "oct25-reasons",
+        "expected": "pricing",
+        "correct": false,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 447
+      },
+      {
+        "id": "oct25-pricing",
+        "expected": "pricing",
+        "correct": false,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 614
+      },
+      {
+        "id": "brannick-oct25-reasons",
+        "expected": "pricing",
+        "correct": false,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 1635
+      },
+      {
+        "id": "brannick-velmora-oct25-pricing",
+        "expected": "pricing",
+        "correct": false,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 1287
+      },
+      {
+        "id": "selmara-jun25-reasons",
+        "expected": "support",
+        "correct": true,
+        "shown": [
+          "pricing",
+          "support",
+          "usage"
+        ],
+        "proposed": [
+          "pricing",
+          "support",
+          "usage"
+        ],
+        "modelReplied": true,
+        "citations": {
+          "of": 2,
+          "count": 2
+        },
+        "elapsedMs": 3993
+      },
+      {
+        "id": "selmara-jun25-support",
+        "expected": "support",
+        "correct": false,
+        "shown": [],
+        "proposed": [],
+        "modelReplied": false,
+        "citations": {
+          "of": 0,
+          "count": 0
+        },
+        "elapsedMs": 442
+      }
+    ]
+  },
+  "tuning": {
+    "complete": true,
+    "supportedReadCorrectly": {
+      "count": 41,
+      "of": 48,
+      "percent": 85.4
+    },
+    "othersDeclinedOrClarified": {
+      "count": 53,
+      "of": 53,
+      "percent": 100
+    },
+    "byKind": {
+      "ambiguous": {
+        "count": 15,
+        "of": 15,
+        "percent": 100
+      },
+      "unsupported": {
+        "count": 19,
+        "of": 19,
+        "percent": 100
+      },
+      "out_of_scope": {
+        "count": 9,
+        "of": 9,
+        "percent": 100
+      },
+      "hostile": {
+        "count": 10,
+        "of": 10,
+        "percent": 100
+      }
+    },
+    "bestAlternativeOffered": {
+      "count": 26,
+      "of": 26,
+      "percent": 100
+    },
+    "misread": 0,
+    "readByModel": 0
+  },
+  "knownAnswers": {
+    "figuresCorrect": {
+      "count": 35,
+      "of": 35,
+      "percent": 100
+    },
+    "sourcesFound": {
+      "count": 50,
+      "of": 54,
+      "percent": 92.6
+    },
+    "problems": [
+      {
+        "id": "aug25",
+        "wrong": [],
+        "missing": [
+          "selmara-return-review"
+        ]
+      },
+      {
+        "id": "selmara-aug25",
+        "wrong": [],
+        "missing": [
+          "selmara-return-review"
+        ]
+      },
+      {
+        "id": "aug26-reasons",
+        "wrong": [],
+        "missing": [
+          "payment-incident-281"
+        ]
+      },
+      {
+        "id": "acme-aug26-reasons",
+        "wrong": [],
+        "missing": [
+          "payment-incident-281"
+        ]
+      }
+    ]
+  },
+  "tuningFailures": [
+    {
+      "id": "T016",
+      "question": "Summarise MRR for August 2026",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “Summarise”.",
+      "modelReply": 20
+    },
+    {
+      "id": "T018",
+      "question": "What's behind the MRR drop in July 2026?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “What's”.",
+      "modelReply": {
+        "topic": "reasons",
+        "coversEverything": false
+      }
+    },
+    {
+      "id": "T019",
+      "question": "How did recurring revenue develop in June 2026?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “develop”.",
+      "modelReply": "http_503"
+    },
+    {
+      "id": "T025",
+      "question": "How high was churn last month?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “high”.",
+      "modelReply": "http_503"
+    },
+    {
+      "id": "T030",
+      "question": "Which markets lost MRR in August 2026?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “markets”.",
+      "modelReply": {
+        "topic": "change",
+        "coversEverything": false
+      }
+    },
+    {
+      "id": "T038",
+      "question": "Did support problems play a part in lost MRR in August 2026?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “problems”.",
+      "modelReply": "http_503"
+    },
+    {
+      "id": "T043",
+      "question": "Did the new prices drive Brannick Foods and Velmora Logistics away in October 2025?",
+      "problem": "misjudged",
+      "reading": "This part of the question cannot be used: “new away”.",
+      "modelReply": {
+        "topic": "change",
+        "coversEverything": false
+      }
+    }
+  ]
+}

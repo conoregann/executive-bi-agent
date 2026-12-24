@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { INCOMPLETE_MONTH, storyCustomers } from './stories.mjs';
 
-const SEED = 'northstar-1';
+export const SEED = 'northstar-1';
 const FRESHNESS = '2026-09-01T08:00:00Z';
 const MONTHS = Array.from({ length: 20 }, (_, index) =>
   new Date(Date.UTC(2025, index, 1)).toISOString().slice(0, 10),

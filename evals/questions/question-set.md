@@ -4,15 +4,39 @@ Contract: [question resolution](../../docs/discovery/question-contract.md).
 
 `pnpm eval:questions` reads 152 synthetic questions, asked on 27 September 2026, and
 runs the investigations they should lead to. By itself it uses no model and costs
-nothing. To let a model read what the rules cannot, name one:
+nothing.
+
+## Comparing models
+
+Name a model to let it read what the rules cannot and explain the 13 known answers that
+have an explanation. Each run is saved in `runs/`. `pnpm eval:models` then puts every
+saved run in one table, with the mean and range for each model, beside the application
+without one:
 
 ```bash
 pnpm eval:questions --provider gemini --model gemini-3.5-flash-lite --free
+pnpm eval:models
 ```
 
 [Measuring a live model](../../docs/results.md#measuring-a-live-model) explains the key
-and the limits. It makes at most one call for each question the rules cannot read, held
-out ones first. A set that the provider cuts short is reported as incomplete.
+and the limits. A run makes about 60 calls in about eight minutes: held-out questions,
+then explanations, then tuning questions. When the
+provider is busy (HTTP 5xx), it asks again after 15, 30, and 60 seconds, then stops. A part that the provider cuts short is
+reported as incomplete and left out of the table. So are runs made with other rules,
+prompts, questions, or data.
+
+An explanation is judged by the causes the application shows, never by wording:
+
+| Known answer       | Cases | Correct when                                     |
+| ------------------ | ----: | ------------------------------------------------ |
+| Pricing or support |     6 | That cause is shown                              |
+| Budget             |     3 | Support is not shown; budget itself cannot be    |
+| Unconfirmed        |     4 | Every cause shown comes with evidence against it |
+
+A citation supports a cause when its evidence holds a record or document that the
+[company story](../investigations/company-stories.md) lists as supporting it.
+
+## Contents
 
 | File                           | Contents                                                             |
 | ------------------------------ | -------------------------------------------------------------------- |
@@ -47,4 +71,7 @@ the asking user may see.
 ## Limits
 
 The author of the rules also wrote the questions, before running any of them. Real
-users will phrase things in ways neither file covers.
+users will phrase things in ways neither file covers. The
+explanations come from four stories and are not held out. An investigation shows no
+cause when the model fails, which counts as avoiding a wrong one, so read that figure
+beside the explanations completed.

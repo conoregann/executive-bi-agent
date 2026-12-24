@@ -1,6 +1,6 @@
 // Connects an evaluation to a live model, from command-line options. Sends
 // synthetic data only. Stops before a call that could pass the spending limit, or
-// when the provider refuses a call for exceeding its rate limit.
+// when the provider refuses a call that would be refused again.
 import { parseArgs } from 'node:util';
 
 import {
@@ -86,6 +86,10 @@ export function connect(command, { extra = {}, defaultRepeats = '3' } = {}) {
     if (response.status === 429) {
       meter.stopped = 'provider rate limit';
       meter.refusal = result.error?.message;
+    } else if ([400, 401, 403, 404].includes(response.status)) {
+      // A wrong key, name, or format fails every call the same way.
+      meter.stopped = `provider refused the request (HTTP ${response.status})`;
+      meter.refusal = result.error?.message;
     }
     const reported = result.usage ?? result.usageMetadata;
     if (reported) {
@@ -116,7 +120,11 @@ export function connect(command, { extra = {}, defaultRepeats = '3' } = {}) {
       try {
         return (call.proposal = await live.complete(phase, input, signal));
       } catch (error) {
-        call.error = error.code ?? error.message;
+        // An aborted call carries the number 20 as its code.
+        call.error =
+          error.name === 'AbortError'
+            ? 'timeout'
+            : (error.code ?? error.message);
         throw error;
       } finally {
         call.ms = performance.now() - startedAt;
