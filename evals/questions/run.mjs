@@ -20,9 +20,12 @@ async function readAll(questions) {
   const results = [];
   for (const question of questions) {
     const before = live?.meter.totals.calls;
-    results.push(await readQuestion(question, live?.model));
+    const result = await readQuestion(question, live?.model);
+    const asked = live && live.meter.totals.calls > before;
+    const call = asked ? live.meter.calls.at(-1) : undefined;
+    results.push({ ...result, modelReply: call?.error ?? call?.proposal });
     if (live?.meter.stopped) return { results, complete: false };
-    if (live && live.meter.totals.calls > before) await delay(pauseMs);
+    if (asked) await delay(pauseMs);
   }
   return { results, complete: true };
 }
@@ -111,7 +114,7 @@ console.log(
       },
       tuningFailures: tuning.results
         .filter(({ correct, offered }) => !correct || offered === false)
-        .map(({ id, question, correct, reading }) => ({
+        .map(({ id, question, correct, reading, modelReply }) => ({
           id,
           question,
           problem: correct ? 'best alternative not offered' : 'misjudged',
@@ -120,6 +123,8 @@ console.log(
             customerIds: reading.customerIds,
             followUp: reading.followUp?.question ?? reading.followUp?.kind,
           },
+          // Absent when the model was not asked.
+          modelReply,
         })),
     },
     null,

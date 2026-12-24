@@ -64,13 +64,16 @@ const PLAIN_WORDS = new Set(
     dropped drove due during each every explain explains fall fallen falling
     fell find for from gain gained gains get give go going grew grow growth
     had happen happened has have help how i impact in increase increased is it
-    largest lead led less like lose losing loss losses lost lower me month
-    monthly most move moved much my of on or our overall paid part pay paying
+    largest lead led less like lose losing loss losses lost lower matter me
+    month monthly most move moved much my of on or our overall paid part pay paying
     percent percentage play played please rate reason reasons reduce reduced
     rise risen rose share should show shrank shrink so tell than that the
     their there they this to total up us versus vs was we went were what whats
     when where which who whose why with would you`.split(/\s+/u),
 );
+
+const DIRECTION =
+  /\b(?:rise|rose|risen|increased?|fall|fell|fallen|drop(?:ped)?|decreased?|changed?|grew)\b/iu;
 
 /** Words that narrow, exclude, or state a figure. No model may set them aside. */
 const BINDING =
@@ -129,12 +132,19 @@ export function readQuestion(
       rest,
     );
   take(/\b(?:how many|proportion)\b/giu);
-  const leaving = has(
+  // “Did [customer] churn” is about leaving, unless it asks how churn moved.
+  // Losing a customer is leaving too, but losing something from one is not.
+  const customerLeft =
+    (!DIRECTION.test(question) &&
+      has(/\bdid\s+~(?:[\s,]+(?:and\s+)?~)*\s+churn\b(?! rate)/giu)) ||
+    has(/\b(?:lose|lost|losing)\s+~/giu);
+  const left = has(
     new RegExp(
       `\\b(?:leave|left|leaving|cancel(?:s|led|ed|ling|lations?)?|churned|quit|downgraded?|${CUSTOMERS} churn|(?:lose|lost|losing) (?:\\w+ )?${CUSTOMERS}|${CUSTOMERS} (?:did |have |has )?(?:we )?(?:lose|lost)|pa(?:y|id) less)\\b`,
       'giu',
     ),
   );
+  const leaving = customerLeft || left;
   const churn = has(/\b(?:customer )?churn(?: rate)?\b/giu);
   const mrr = has(/\b(?:mrr|(?:monthly )?recurring revenue)\b/giu);
   const revenue = has(/\brevenues?\b/giu);
@@ -164,10 +174,6 @@ export function readQuestion(
   const mayHoldName = unknown.some(
     (word) => /^\p{Lu}/u.test(word) && !question.startsWith(word),
   );
-  const forModel =
-    suggested || mayHoldName || BINDING.test(unknown.join(' '))
-      ? {}
-      : { forModel: masked };
   const unread = suggested ? [] : unknown;
 
   const available = months.filter((item) => item.available);
@@ -218,12 +224,26 @@ export function readQuestion(
   } else if ((churn || leaving) && count) {
     topics.push(CHURN);
   }
+  const asksWhyChurnChanged =
+    churn && !mrr && topics[0] === CHURN && (why || DIRECTION.test(question));
+  const forModel =
+    suggested ||
+    mayHoldName ||
+    asksWhyChurnChanged ||
+    BINDING.test(unknown.join(' '))
+      ? {}
+      : { forModel: masked };
   if (suggested) {
     const chosen = topicOf(suggested);
     topics.splice(0, topics.length, ...(chosen ? [chosen] : []));
   }
+  // A named customer's change can only be in MRR, which the reading then shows.
+  const customerChanged =
+    named.length > 0 &&
+    (DIRECTION.test(question) || /\b(?:gain|lose|lost)\b/iu.test(question));
   const known =
     suggested !== undefined ||
+    customerChanged ||
     topics.length > 0 ||
     [leaving, mrr, revenue, segment].includes(true) ||
     dimension !== undefined ||
@@ -297,23 +317,12 @@ export function readQuestion(
       'Which of these do you want to know first? One question covers one of them.',
       topics.flatMap((item) => ask(item)),
     );
-  const direction =
-    /\b(?:rise|rose|risen|increased?|fall|fell|fallen|drop(?:ped)?|decreased?|changed?|grew)\b/iu;
-  if (
-    !suggested &&
-    churn &&
-    !mrr &&
-    topic === CHURN &&
-    (why || direction.test(question))
-  )
-    return {
-      ...refuse(
-        'unsupported',
-        'Customer churn is available for a month, but not how or why it changed.',
-        [...ask(CHURN), ...ask(LOSSES)],
-      ),
-      ...forModel,
-    };
+  if (asksWhyChurnChanged)
+    return refuse(
+      'unsupported',
+      'Customer churn is available for a month, but not how or why it changed.',
+      [...ask(CHURN), ...ask(LOSSES)],
+    );
   if (revenue && !mrr && topic === undefined && !leaving)
     return refuse(
       'clarification_required',

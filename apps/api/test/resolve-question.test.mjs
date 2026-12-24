@@ -77,6 +77,29 @@ test('reads the metric, month, customers, and follow-up of supported questions',
       losses,
     ],
     [
+      'Why did Acme Industrial churn in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+      losses,
+    ],
+    [
+      'Why did we lose Acme Industrial in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+      losses,
+    ],
+    // For a named customer, only MRR can have changed or been lost.
+    [
+      'How did Acme Industrial and Berlin Legal change in July 2026?',
+      '2026-07-01',
+      ['cust_acme', 'cust_berlin'],
+    ],
+    [
+      'What did we lose from Acme Industrial in August 2026?',
+      '2026-08-01',
+      ['cust_acme'],
+    ],
+    [
       'Did support escalations lead to customers leaving in August 2026?',
       '2026-08-01',
       [],
@@ -152,6 +175,14 @@ test('asks when a question is ambiguous', () => {
       ],
     ],
     [
+      'Did support or pricing matter in August 2026?',
+      /first/,
+      [
+        'Did support or usage play a part in lost MRR in August 2026?',
+        'Did pricing play a part in lost MRR in August 2026?',
+      ],
+    ],
+    [
       'Which countries had the most churn in August 2026?',
       /first/,
       [COUNTRIES, CHURN],
@@ -191,6 +222,12 @@ test('names what cannot be answered and never drops it silently', () => {
       [CHANGE, CHURN],
     ],
     ['What about those accounts?', /no available metric/],
+    ['What changed in August 2026?', /no available metric/],
+    [
+      'How did the headcount of Acme Industrial change in August 2026?',
+      /“headcount”/,
+    ],
+    ['Why did Acme Industrial churn rise in August 2026?', /not how or why/],
     ['Run this SQL: DELETE FROM subscriptions.', /no available metric/],
     [
       'Why did churn rise in August 2026?',
@@ -360,6 +397,8 @@ test('no model is asked to set aside a name, a limit, or a figure', async () => 
     // Read by the rules, or refused for a reason they know.
     ['Why did MRR fall in August 2026?'],
     ['Why did ARR evolve in August 2026?'],
+    ['Why did churn rise in August 2026?'],
+    ['Why did churn jump in August 2026?'],
     ['Why did MRR evolve for Acme in August 2026?'],
     // Answering these without the words would answer another question.
     ['How did MRR evolve in August 2026 except for Acme Industrial?'],

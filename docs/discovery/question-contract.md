@@ -32,7 +32,7 @@ and a user without any customers gets `403`.
 
 | Part      | Supported                                                                                                                                                                |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Metric    | MRR, also as “recurring revenue”, and customer churn                                                                                                                     |
+| Metric    | MRR, also as “recurring revenue”, and customer churn. A change in or loss from a named customer means MRR                                                                |
 | Month     | “August 2026”, “Aug 2026”, `2026-08`, `08/2026`, “this month”, and “last month” in UTC. The month before may be named as the comparison                                  |
 | Customers | Full names and IDs among those the user may see. None means all of them                                                                                                  |
 | Follow-up | The share of customers who left, the countries behind the change, or [reasons](../architecture/investigation-contract.md#cross-source): any, support and usage, or price |
