@@ -22,6 +22,20 @@ for (const run of current) {
 }
 
 const seconds = (ms) => ms / 1000;
+/** Spread over every question and explanation, including those the rules answered. */
+function perAnswer({ heldOut, tuning, explanations, model }, read) {
+  if (!model || !heldOut.complete || !tuning.complete || !explanations.complete)
+    return undefined;
+  const questions = [heldOut, tuning].flatMap((set) => [
+    set.supportedReadCorrectly.of,
+    set.othersDeclinedOrClarified.of,
+  ]);
+  const answers = questions.reduce(
+    (sum, count) => sum + count,
+    explanations.cases.length,
+  );
+  return read(model.spend) / answers;
+}
 /** Each measure reads a value from one run, or nothing if it was cut short. */
 const measures = [
   ['Runs', (run) => run, (values) => String(values.length)],
@@ -84,9 +98,23 @@ const measures = [
         : undefined,
     ' s',
   ],
-  ['Cost of a run, USD', ({ model }) => model?.spend.costUsd, ''],
+  [
+    'Tokens per answer',
+    (run) =>
+      perAnswer(
+        run,
+        ({ inputTokens, outputTokens }) => inputTokens + outputTokens,
+      ),
+    '',
+  ],
+  [
+    'Cost per answer, USD',
+    (run) => perAnswer(run, ({ costUsd }) => costUsd),
+    '',
+  ],
 ];
-const round = (value) => Number(value.toFixed(value < 1 ? 3 : 1));
+const round = (value) =>
+  Number(value < 1 ? value.toPrecision(3) : value.toFixed(1));
 /** The mean, and the lowest and highest where runs differ. */
 function summarize(values, unit) {
   if (values.length === 0) return '—';
