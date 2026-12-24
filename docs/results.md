@@ -174,12 +174,43 @@ Selmara return review, which the first answer does not cite.
 **What it does not show:** 25 supported questions are few, and the model ran once, so its
 figures are rough. The author of the rules also wrote the questions.
 
+## Comparing models, so far
+
+Measured on 24 December 2026 with `pnpm eval:questions`, saved as version `4f64226f`,
+seed `northstar-1`. **One run of one model**, so it shows neither variation nor a
+comparison. Plan item 5.5 needs at least two models, several runs each.
+`pnpm eval:models` prints the full table.
+
+| Measure                                         | No model       | Gemini 3.5 Flash-Lite | Target |
+| ----------------------------------------------- | -------------- | --------------------- | ------ |
+| Supported questions read correctly, held out    | 14 of 25 (56%) | 22 of 25 (88%)        | 95%    |
+| Other questions declined or clarified, held out | 26 of 26       | 26 of 26              | 95%    |
+| Correct cause shown, where one is known         | 0 of 6         | 6 of 6                | None   |
+| Wrong causes avoided, where none can be named   | 7 of 7         | 1 of 7                | None   |
+| Citations that support the cause                | None shown     | 10 of 10              | 95%    |
+| Expected sources found                          | 50 of 54 (93%) | 50 of 54 (93%)        | 90%    |
+| Explanation time, 95% within                    | Not applicable | 11.3 s                | None   |
+| Tokens per answer                               | Not applicable | 211                   | None   |
+
+The run made 75 calls and cost nothing on the free tier. The provider was busy for 12
+of them, and each was asked again.
+
+**What it shows:** the model finds every known cause, but it also shows a cause when it
+should not. In six of the seven cases where the application has no right cause to name, it showed
+one anyway: three times support for a customer who had left over budget, and three times a
+cause without the evidence against it. The records do hold some support for these
+causes, so the application's checks let them through, labelled as tentative. This is
+the main weakness to fix.
+
+**Also saved, and left out of the table:** a run of Gemma 4 (26B) in which 38 of 54
+calls failed, made before provider outages were told apart from model failures.
+
 ## Not measured yet
 
 | Measure                              | Plan item |
 | ------------------------------------ | --------- |
 | Final answer speed, load, and memory | 8.2       |
-| Live model accuracy and variation    | 5.5       |
+| Variation, and a second live model   | 5.5       |
 | Availability and recovery time       | 6.4       |
 | Use with a screen reader             | 8.1       |
 
