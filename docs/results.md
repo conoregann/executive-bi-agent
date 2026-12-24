@@ -191,6 +191,10 @@ records: ten cases, by default three times each. It reports accepted plans and
 hypotheses, citations that match supplied evidence, response time, tokens, and
 cost.
 
+`pnpm eval:questions` measures reading and explanations on the company of 200
+customers, and [compares models](../evals/questions/question-set.md#comparing-models)
+over several runs.
+
 Results use Gemini's free tier, so they cost nothing to reproduce. Create a key in
 [Google AI Studio](https://aistudio.google.com/) in a project **without billing**,
 since the same key is charged once billing is on, and load it from `.env`:
