@@ -176,11 +176,12 @@ desktop and 390 px.
 - [ ] **5.5 Compare models.** Run at least two models, several times each. Report
       the measures in scope with their variation, plus cost and response time per
       answer. Record the model version, date, and dataset seed.
-- [ ] **5.6 Compare retrieval.** Test keyword search against embeddings on the
-      same questions. Keep keyword search unless embeddings measurably improve
-      source recall without weakening access rules.
-- [ ] **5.7 Guard quality.** Run the deterministic cases on every pull request.
-      Run live models on demand and before a release, within a spending limit.
+- [x] **5.6 Compare retrieval.** Keep keyword search unless embeddings could find
+      more sources without weakening access rules. They cannot today: keyword
+      search already finds [every document the rules allow](results.md#retrieval).
+- [x] **5.7 Guard quality.** Run the deterministic cases on every pull request,
+      and fail when a score falls. Run live models on demand and before a release,
+      within a spending limit.
 
 **Exit:** one command reproduces the results table, the default model meets every
 answer-quality target in scope on held-out questions, and known failures are

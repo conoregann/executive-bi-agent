@@ -37,4 +37,12 @@ set. Follow the [database guide](infra/postgres/README.md), and report any skips
 [CI](.github/workflows/ci.yml) runs these checks with PostgreSQL, database
 verification, and the cross-source benchmark.
 
+CI also fails if a question-reading or known-answer score falls below its floor in
+`apps/api/test/quality-floor.test.mjs`.
+
+Before a release, start the
+[Live model evaluation](.github/workflows/live-models.yml) workflow by hand. It needs
+a `GEMINI_API_KEY` or `OPENAI_API_KEY` repository secret, and stops at the spending
+limit you give. Download the run it saves and commit it to `evals/questions/runs`.
+
 For documentation-only changes, check formatting, links, and `git diff --check`.
