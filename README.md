@@ -60,7 +60,7 @@ Requires Docker with Compose 2.24 or later.
 docker compose up --build
 ```
 
-Open [127.0.0.1:3000](http://127.0.0.1:3000), sign in as `demo` with the password
+Open [127.0.0.1:3000](http://127.0.0.1:3000), sign in as `guest` with the password
 `synthetic_demo_local_only`, and investigate August 2026. This user and the data are
 synthetic, and only your computer can reach the app. `docker compose down` stops it and
 keeps your investigations.

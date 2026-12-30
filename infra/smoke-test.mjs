@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 const [
   origin = 'http://127.0.0.1:3000',
-  username = 'demo',
+  username = 'guest',
   password = 'synthetic_demo_local_only',
 ] = process.argv.slice(2);
 

@@ -6,7 +6,7 @@ const PUBLISHED_PASSWORDS = [
 ];
 /** The user that `docker compose up` creates on this computer. */
 export const LOCAL_DEMO_USER = {
-  username: 'demo',
+  username: 'guest',
   password: 'synthetic_demo_local_only',
 };
 
@@ -60,5 +60,8 @@ function passwordOf(name: string, value: string): string {
     // The error would quote the password.
     throw new Error(`${name} must be a PostgreSQL URL.`);
   }
-  return url.searchParams.get('password') ?? decodeURIComponent(url.password);
+  return (
+    url.searchParams.getAll('password').at(-1) ??
+    decodeURIComponent(url.password)
+  );
 }

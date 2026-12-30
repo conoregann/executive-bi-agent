@@ -34,6 +34,7 @@ test('a hosted app refuses published, missing, and hidden passwords', () => {
       url('synthetic_analytics_local_only'),
       url('synthetic%5Fapp%5Flocal%5Fonly'),
       url('synthetic-own', '?password=synthetic_app_local_only'),
+      url('synthetic-own', '?password=x&password=synthetic_app_local_only'),
       url(''),
     ])
       assert.throws(
