@@ -47,28 +47,33 @@ const RUNS = [
   '/v1/investigations/resolve-question',
   '/v1/investigations/:id/follow-ups',
 ];
-const EVERYONE = 'everyone';
 
-/** What one address, and all addresses together, may ask of a public server. */
+/** What one address may ask of a public server, signed in or not. */
 export class RequestLimits {
   private readonly requests = new AttemptLimit(300, MINUTE);
   private readonly signIns = new AttemptLimit(20, 15 * MINUTE);
   private readonly runs = new AttemptLimit(100, HOUR);
-  // These bound what a day of visitors can store, whatever their addresses.
-  private readonly allVisits = new AttemptLimit(500, 24 * HOUR);
-  private readonly allRuns = new AttemptLimit(3000, 24 * HOUR);
 
   /** The seconds to wait when the request must be refused. */
   begin(address: string, method: string, route: string): number | undefined {
     const wait = this.requests.begin(address);
     if (wait !== undefined || method !== 'POST') return wait;
-    if (route === '/v1/sessions') return this.signIns.begin(address);
-    if (route === '/v1/demo')
-      return this.signIns.begin(address) ?? this.allVisits.begin(EVERYONE);
-    if (RUNS.includes(route))
-      return this.runs.begin(address) ?? this.allRuns.begin(EVERYONE);
-    return undefined;
+    if (route === '/v1/sessions' || route === '/v1/demo')
+      return this.signIns.begin(address);
+    return RUNS.includes(route) ? this.runs.begin(address) : undefined;
   }
+}
+
+/**
+ * What all demo visitors together may do in a day, whatever their addresses. It
+ * bounds what they can store, and never holds back a user with an account.
+ */
+export class VisitorLimits {
+  private readonly visits = new AttemptLimit(500, 24 * HOUR);
+  private readonly runs = new AttemptLimit(3000, 24 * HOUR);
+
+  beginVisit = () => this.visits.begin('everyone');
+  beginRun = () => this.runs.begin('everyone');
 }
 
 /**

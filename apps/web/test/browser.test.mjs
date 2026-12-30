@@ -780,7 +780,9 @@ test('a failed model plan is explained beside the sources read instead', async (
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await notice.waitFor();
-  await section.getByText('The model gave no usable reply in time.').waitFor();
+  await section
+    .getByText('The model gave no usable reply in time, or its daily limit')
+    .waitFor();
   await section.getByText('The model was not asked for reasons').waitFor();
   assert.equal(
     await section.locator('summary', { hasText: 'CRM records' }).count(),

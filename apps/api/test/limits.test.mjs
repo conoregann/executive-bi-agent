@@ -10,10 +10,10 @@ const from = (remoteAddress, forwarded) => ({
   headers: forwarded === undefined ? {} : { 'x-forwarded-for': forwarded },
 });
 /** How many of these requests are allowed before the first refusal. */
-function allowed(limits, address, method, route, most = 5000) {
-  for (let count = 0; count < most; count += 1)
-    if (limits.begin(address(count), method, route) !== undefined) return count;
-  return most;
+function allowed(limits, method, route) {
+  let count = 0;
+  while (limits.begin('a', method, route) === undefined) count += 1;
+  return count;
 }
 
 test('an address is trusted only from the proxies of the host', () => {
@@ -47,24 +47,14 @@ test('each address has its own limits, which end', (t) => {
 });
 
 test('sign-ins, visits, runs, and all requests are limited', () => {
-  const one = () => 'a';
-  const each = (count) => `address ${count}`;
-  for (const [address, method, route, most] of [
-    [one, 'GET', 'unmatched', 300],
-    [one, 'POST', '/v1/sessions', 20],
-    [one, 'POST', '/v1/demo', 20],
-    [one, 'POST', '/v1/investigations/resolve-question', 100],
-    [one, 'POST', '/v1/investigations/:id/follow-ups', 100],
-    [each, 'POST', '/v1/demo', 500],
-    [each, 'POST', '/v1/investigations', 3000],
-    // Real users must still be able to sign in when a demo is flooded.
-    [each, 'POST', '/v1/sessions', 5000],
+  for (const [method, route, most] of [
+    ['GET', 'unmatched', 300],
+    ['POST', '/v1/sessions', 20],
+    ['POST', '/v1/demo', 20],
+    ['POST', '/v1/investigations/resolve-question', 100],
+    ['POST', '/v1/investigations/:id/follow-ups', 100],
   ])
-    assert.equal(
-      allowed(new RequestLimits(), address, method, route),
-      most,
-      route,
-    );
+    assert.equal(allowed(new RequestLimits(), method, route), most, route);
 });
 
 test('the server refuses with 429 before the API runs, but not health checks', async (t) => {

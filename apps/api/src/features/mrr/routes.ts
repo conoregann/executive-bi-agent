@@ -18,7 +18,7 @@ import {
   type QuestionResolution,
 } from '@executive-bi/schemas';
 import type { InvestigationModel } from '@executive-bi/ai';
-import { AttemptLimit } from '../../limits.js';
+import { AttemptLimit, VisitorLimits } from '../../limits.js';
 import { ModelBudgetError } from '../../model-budget.js';
 import { resolveQuestionWithModel } from './read-with-model.js';
 import { resolveQuestionRequestSchema } from '@executive-bi/schemas';
@@ -72,6 +72,7 @@ export function routeTemplate(pathname: string): string | undefined {
 export class MrrDeclineApi {
   /** Failed sign-ins per username. */
   private readonly signIns = new AttemptLimit(10, 15 * 60 * 1000);
+  private readonly visitors = new VisitorLimits();
 
   constructor(
     private readonly investigation: MrrDeclineInvestigationService,
@@ -93,6 +94,10 @@ export class MrrDeclineApi {
     if (pathname === DEMO_PATH) return this.visit(request);
     const user = await this.authenticate(request);
     if (!user) return unauthorized();
+    if (user.visitor && request.method === 'POST') {
+      const waitSeconds = this.visitors.beginRun();
+      if (waitSeconds !== undefined) return demoBusy(waitSeconds);
+    }
     if (pathname === SESSIONS_PATH && request.method === 'DELETE') {
       await this.access.deleteSession(
         tokenHash(request.headers.get('x-session-token')!),
@@ -253,6 +258,8 @@ export class MrrDeclineApi {
     // Another site cannot send this type, so it cannot start visits.
     if (!request.headers.get('content-type')?.includes('application/json'))
       return invalidResponse('Content-Type must be application/json.');
+    const waitSeconds = this.visitors.beginVisit();
+    if (waitSeconds !== undefined) return demoBusy(waitSeconds);
     const token = newToken();
     const expiresAt = new Date(Date.now() + SESSION_MS);
     const userId = await this.access.startVisit(tokenHash(token), expiresAt);
@@ -413,6 +420,16 @@ function tooManyAttempts(waitSeconds: number): Response {
     {
       status: 'too_many_attempts',
       error: 'Too many sign-in attempts. Try again later.',
+    },
+    { status: 429, headers: { 'retry-after': String(waitSeconds) } },
+  );
+}
+
+function demoBusy(waitSeconds: number): Response {
+  return Response.json(
+    {
+      status: 'too_many_requests',
+      error: 'The demo has reached its daily limit. Try again later.',
     },
     { status: 429, headers: { 'retry-after': String(waitSeconds) } },
   );

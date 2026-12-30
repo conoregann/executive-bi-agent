@@ -37,7 +37,7 @@ returns `404`.
 - A visitor sees every customer and document, like an `admin`. Never use this mode with
   data that is not synthetic.
 - An hourly task deletes visits that started more than 24 hours ago, with their
-  investigations and shared links.
+  investigations and shared links. Running `setup.sh` without `BI_DEMO` deletes them all.
 - The API's database role still cannot write users. It calls two database functions
   that do only this, and `setup.sh` grants them only when `BI_DEMO=true`.
 

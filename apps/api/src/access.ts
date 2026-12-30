@@ -13,6 +13,8 @@ export type UserAccess = {
   role: 'admin' | 'restricted';
   customerIds: string[];
   active: boolean;
+  /** Came in through the public demo, without an account. */
+  visitor?: boolean;
 };
 export interface AccessStore {
   credentials(
@@ -70,9 +72,10 @@ export class PostgresAccessStore implements AccessStore {
       user_id: string;
       role: UserAccess['role'];
       active: boolean;
+      visitor: boolean;
       customer_ids: string[];
     }>(
-      `SELECT u.user_id, u.role, u.active, COALESCE(array_agg(s.customer_id ORDER BY s.customer_id) FILTER (WHERE s.customer_id IS NOT NULL), '{}') AS customer_ids
+      `SELECT u.user_id, u.role, u.active, u.visit_started_at IS NOT NULL AS visitor, COALESCE(array_agg(s.customer_id ORDER BY s.customer_id) FILTER (WHERE s.customer_id IS NOT NULL), '{}') AS customer_ids
       FROM app.users u LEFT JOIN app.user_customer_scopes s ON s.user_id = u.user_id
       WHERE u.user_id = $1 GROUP BY u.user_id`,
       [userId],
@@ -83,6 +86,7 @@ export class PostgresAccessStore implements AccessStore {
           userId: String(row.user_id),
           role: row.role,
           active: Boolean(row.active),
+          visitor: row.visitor,
           customerIds: row.customer_ids,
         }
       : undefined;

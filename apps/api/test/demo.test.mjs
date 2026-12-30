@@ -13,7 +13,7 @@ import {
 } from '../dist/index.js';
 import { newToken, PostgresAccessStore, tokenHash } from '../dist/access.js';
 import { PostgresModelBudget, withBudget } from '../dist/model-budget.js';
-import { MemoryAccess } from './helpers/memory-access.mjs';
+import { ADMIN_SESSION, MemoryAccess } from './helpers/memory-access.mjs';
 
 const databaseUrl = process.env.DATABASE_URL;
 const skip = !databaseUrl;
@@ -89,6 +89,26 @@ test('visitors do not see each other’s investigations', async () => {
       ).status,
       404,
     );
+});
+
+test('all visitors share a daily limit that spares users with an account', async () => {
+  const api = demoApi();
+  const session = await visit(api);
+  const post = (from) =>
+    call(api, 'investigations', { session: from, body: {} });
+  assert.equal((await post('x'.repeat(43))).status, 401);
+  for (let count = 0; count < 3000; count += 1) {
+    const { status } = await post(session);
+    if (status !== 400) assert.fail(`${status} after ${count}`);
+  }
+  const refused = await post(session);
+  assert.equal(refused.status, 429);
+  assert.ok(Number(refused.headers.get('retry-after')) > 86_000);
+  assert.equal((await post(ADMIN_SESSION)).status, 400);
+  // The visitor can still read, and sign out.
+  assert.equal((await call(api, 'investigations', { session })).status, 200);
+  for (let count = 1; count < 500; count += 1) await visit(api);
+  assert.equal((await call(api, 'demo', { body: {} })).status, 429);
 });
 
 test('when the budget is spent, answers continue without the model and say so', async () => {
@@ -220,8 +240,9 @@ test(
       kept.rows.map((row) => row.investigation_id).sort(),
       ids.slice(1).sort(),
     );
+    assert.equal((await access.user(recent)).visitor, true);
+    assert.equal((await access.user(operator)).visitor, false);
     assert.equal(await access.user(old), undefined);
-    assert.ok(await access.user(recent));
   },
 );
 

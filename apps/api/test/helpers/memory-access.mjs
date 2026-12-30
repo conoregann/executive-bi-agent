@@ -1,6 +1,6 @@
 import { tokenHash } from '../../dist/access.js';
 
-const ADMIN_SESSION = 'synthetic_admin_session'.padEnd(43, '_');
+export const ADMIN_SESSION = 'synthetic_admin_session'.padEnd(43, '_');
 export const COLLEAGUE_SESSION = 'synthetic_colleague_session'.padEnd(43, '_');
 
 /** Sends each request with a session, by default the synthetic admin's. */
@@ -73,6 +73,7 @@ export class MemoryAccess {
       userId,
       role: 'admin',
       active: true,
+      visitor: true,
       customerIds: [],
     });
     this.sessions.set(hash, userId);

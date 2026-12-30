@@ -111,8 +111,9 @@ A hosted app or a demo refuses requests over these limits with `429` and `Retry-
 | Sign-ins and new visits together         | 20 in 15 minutes | 500 visits a day |
 | Investigations, follow-ups, questions    | 100 an hour      | 3,000 a day      |
 
-Counts live in the process, so a restart clears them. People behind one network address
-share its limits, and an IPv6 /64 network counts as one address.
+The limits for everyone cover demo visitors only, so a busy demo never holds back a user
+with an account. Counts live in the process, so a restart clears them. People behind one
+network address share its limits, and an IPv6 /64 network counts as one address.
 
 | Setting             | Meaning                                                                                                                                          |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |

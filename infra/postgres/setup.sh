@@ -22,6 +22,9 @@ if [ "${BI_DEMO:-}" = true ]; then
   sql -c 'GRANT EXECUTE ON FUNCTION app.start_visit(text, timestamptz), app.delete_old_visits() TO executive_bi_app'
 else
   sql -c 'REVOKE EXECUTE ON FUNCTION app.start_visit(text, timestamptz), app.delete_old_visits() FROM executive_bi_app'
+  # Visitors were promised that their questions go, and nothing else would delete them.
+  sql -c "UPDATE app.users SET visit_started_at = '-infinity' WHERE visit_started_at IS NOT NULL" \
+    -c 'SELECT app.delete_old_visits()' >/dev/null
 fi
 if [ "${BI_LOCAL_ONLY:-}" = true ]; then
   sql -f demo-user.sql
