@@ -354,7 +354,11 @@ add('mixed-synthesis-stale-usage', async () => {
     },
   });
   assert.equal(result.child.record.modelStatus, 'completed');
-  assert.deepEqual(result.child.record.hypotheses, valid);
+  // Each also cites the records that report another reason.
+  assert.deepEqual(result.child.record.hypotheses, [
+    { ...valid[0], contradictoryEvidenceIds: ['ops_crm', 'ops_support'] },
+    { ...valid[1], contradictoryEvidenceIds: ['ops_crm'] },
+  ]);
   assert.ok(
     result.child.warnings.includes(
       'Rejected usage hypothesis: cited evidence is stale, incomplete or invalid.',

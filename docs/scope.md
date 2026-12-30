@@ -35,7 +35,7 @@ Version 1 is the target of the [project plan](plan.md).
 | Access        | Admin and restricted users with customer grants                                                                        | Sign-in throttling, server-side sign-out, session cleanup                                |
 | Interface     | A redesigned answer with evidence trails, saved history, and links that can be shared with authorized users            | Complete                                                                                 |
 | Evaluation    | 152 questions with known answers, and 47 deterministic cases with a stand-in model                                     | At least 100 questions, two live models, and published accuracy, cost, and response time |
-| Retrieval     | Keyword search                                                                                                         | A measured comparison with embeddings; the better option is kept                         |
+| Retrieval     | Keyword search                                                                                                         | Complete                                                                                 |
 | Operation     | One command starts PostgreSQL and the app in containers, with health checks, structured logs, and versioned migrations | A hosted demo with limits                                                                |
 | Results       | Starting figures for tests, speed, and page weight                                                                     | Final acceptance tests and before-and-after efficiency results, each reproducible        |
 
@@ -52,7 +52,7 @@ These are excluded, not forgotten. Adding one requires a scope change here first
 | Forecasting, risk scores, causal claims      | Evidence supports correlation and hypotheses only.                                   |
 | Autonomous actions                           | The product recommends; people act.                                                  |
 | NestJS, Redis, BullMQ, dbt, worker service   | No measured need. Reconsider only when a version 1 target cannot be met without one. |
-| pgvector in the product                      | Added only if the phase 5 comparison shows that embeddings find better sources.      |
+| pgvector in the product                      | Embeddings cannot find more sources than keyword search does on today's documents.   |
 
 ## After version 1
 

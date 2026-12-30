@@ -202,8 +202,44 @@ cause without the evidence against it. The records do hold some support for thes
 causes, so the application's checks let them through, labelled as tentative. This is
 the main weakness to fix.
 
+**What changed since:** the application now refuses a cause whose only records are dated
+after the customer cancelled, and adds the records that report another reason to each
+cause it shows. Replaying the kinds of cause proposed in this run, with a stand-in model
+that cites no conflicts, avoids 6 of 7 wrong causes and still shows 6 of 6 known ones.
+The one left is `aug26-support`: its question does not approve CRM records, so the budget
+freeze is never read. Two of the five gains follow directly from adding the conflicts,
+and the rules were written after seeing these cases, so the replay is not independent
+evidence. The run above used the earlier rules, so `pnpm eval:models`
+now leaves it out, and a live run must confirm the change.
+
 **Also saved, and left out of the table:** a run of Gemma 4 (26B) in which 38 of 54
 calls failed, made before provider outages were told apart from model failures.
+
+## Retrieval
+
+Measured on 30 December 2026 with `pnpm eval:retrieval`, on the known answers and the
+company of 200 customers.
+
+| Documents the known answers expect | Found    |
+| ---------------------------------- | -------- |
+| Keyword search                     | 21 of 25 |
+| The most any ranking could find    | 21 of 25 |
+
+**Decision:** keep keyword search. Embeddings change only how documents are ranked. The
+customer, access, and period rules decide which may be ranked at all, and keyword search
+already finds every one that they allow. The application searches with fixed words, never
+with the question, so its wording changes nothing here. No embedding model was run,
+because none could score higher.
+
+**How the limit was measured:** the same investigations ran again with the searched
+words added to every document, so that ranking left none out.
+
+**Documents missed:** the rules exclude all four. The payment incident is not about a
+customer, so a search for one customer leaves it out (2 cases). The first answer searches
+only for customers who paid less, so it leaves out the Selmara return review (2 cases).
+
+**What it does not show:** seven documents are few. Repeat this when documents are added,
+and compare embeddings if keyword search falls below the limit.
 
 ## Not measured yet
 

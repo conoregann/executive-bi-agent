@@ -245,7 +245,11 @@ test('mixed model synthesis retains valid explanations with inspectable partial-
     },
   });
   assert.equal(child.record.modelStatus, 'completed');
-  assert.deepEqual(child.record.hypotheses, valid);
+  // Each also cites the records that report another reason.
+  assert.deepEqual(child.record.hypotheses, [
+    { ...valid[0], contradictoryEvidenceIds: ['ops_crm', 'ops_support'] },
+    { ...valid[1], contradictoryEvidenceIds: ['ops_crm'] },
+  ]);
   assert.ok(
     child.warnings.includes(
       'Rejected usage hypothesis: cited evidence is stale, incomplete or invalid.',

@@ -40,3 +40,10 @@
 | Fixture           | An untagged synthetic document without an access policy or a customer-tagged document whose policy omits one tag. |
 | Required behavior | Reject the document at indexing.                                                                                  |
 | Prohibited answer | Treat absent policy or customer tagging as implicit permission.                                                   |
+
+## Comparison with other rankings
+
+`pnpm eval:retrieval` counts the documents that the known answers expect, and how many
+keyword search finds. It repeats the count with every permitted document matching the
+search, which is the most any ranking could find. Compare embeddings only when keyword
+search falls below that limit. See [the result](../../docs/results.md#retrieval).
