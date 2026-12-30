@@ -30,7 +30,8 @@ mock transport. Configuration tests verify explicit provider selection and no
 silent provider fallback. These checks do not measure live Gemini quality.
 
 `mixed-synthesis-stale-usage` retains valid pricing/support hypotheses while
-rejecting the stale usage citation, preserves observed evidence and reports a
+rejecting the stale usage citation, adds the records that report another reason to
+each, preserves observed evidence and reports a
 partial synthesis warning. Package tests additionally cover unknown references,
 stale contradictory references, unsupported facts and all-rejected proposals;
 retained reads still reject tampered hypotheses.

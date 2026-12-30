@@ -202,6 +202,16 @@ cause without the evidence against it. The records do hold some support for thes
 causes, so the application's checks let them through, labelled as tentative. This is
 the main weakness to fix.
 
+**What changed since:** the application now refuses a cause whose only records are dated
+after the customer cancelled, and adds the records that report another reason to each
+cause it shows. Replaying the kinds of cause proposed in this run, with a stand-in model
+that cites no conflicts, avoids 6 of 7 wrong causes and still shows 6 of 6 known ones.
+The one left is `aug26-support`: its question does not approve CRM records, so the budget
+freeze is never read. Two of the five gains follow directly from adding the conflicts,
+and the rules were written after seeing these cases, so the replay is not independent
+evidence. The run above used the earlier rules, so `pnpm eval:models`
+now leaves it out, and a live run must confirm the change.
+
 **Also saved, and left out of the table:** a run of Gemma 4 (26B) in which 38 of 54
 calls failed, made before provider outages were told apart from model failures.
 

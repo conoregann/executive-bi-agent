@@ -184,13 +184,19 @@ approved source is read.
 - **Synthesis.** The model may propose up to three hypotheses, of type pricing,
   support, or usage, that cite evidence from this investigation.
 - **Validation.** The application drops a hypothesis that cites unknown, stale,
-  or incomplete evidence, or that no matching record supports. A warning names
+  or incomplete evidence, or that no matching record supports. A record dated after
+  the customer's last subscription was cancelled does not count. A warning names
   each one. `modelStatus` is `completed` if any survive or none were proposed,
   and `unavailable` if all fail.
+- **Conflicts.** To each hypothesis kept, the application adds as evidence against it
+  every valid source it read that reports another reason for any customer in the
+  follow-up: a pricing objection, a budget freeze, or an escalation. A source that the
+  question does not approve is not read, so a conflict there stays unseen. Cancellation
+  dates cover only the customers ranked in the first answer.
 - **Review.** `modelReview` stores the sources and hypotheses proposed, and a reason
   for each refusal. The page shows them all. A malformed reply is recorded as refused,
   but its content is not kept, because it could say anything. An answer whose review
-  and hypotheses disagree is not shown. Without a model there is no review.
+  and hypotheses disagree, once conflicts are added, is not shown. Without a model there is no review.
 - **Limits.** Planning, sources, and synthesis share a 30-second deadline and at
   most four source reads. Planning may use half of that time. If synthesis fails, the observed evidence is kept.
 

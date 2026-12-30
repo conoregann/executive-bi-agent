@@ -132,7 +132,8 @@
                 "cross_doc_0"
               ],
               "contradictoryEvidenceIds": [
-                "ops_crm"
+                "ops_crm",
+                "ops_support"
               ]
             },
             {
@@ -140,7 +141,9 @@
               "supportingEvidenceIds": [
                 "ops_support"
               ],
-              "contradictoryEvidenceIds": []
+              "contradictoryEvidenceIds": [
+                "ops_crm"
+              ]
             }
           ],
           "modelStatus": "completed",
@@ -251,7 +254,8 @@
                   "cross_doc_0"
                 ],
                 "contradictoryEvidenceIds": [
-                  "ops_crm"
+                  "ops_crm",
+                  "ops_support"
                 ]
               },
               {
@@ -259,7 +263,9 @@
                 "supportingEvidenceIds": [
                   "ops_support"
                 ],
-                "contradictoryEvidenceIds": []
+                "contradictoryEvidenceIds": [
+                  "ops_crm"
+                ]
               }
             ],
             "modelStatus": "completed",
