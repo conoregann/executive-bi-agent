@@ -109,7 +109,7 @@ When changing data:
 | An investigation is blocked with `422`                 | Required analytics were unavailable or did not reconcile. There is no fixture fallback.                                   |
 | The API returns `503`                                  | Open `/health/ready`, then find the response's `X-Request-Id` in the API output.                                          |
 | Only older country or customer follow-ups return `503` | They were saved with copies of their parent's evidence and cannot be read. Start a new investigation, or reseed as below. |
-| Only older model-assisted reasons are unavailable      | They were saved before conflicting records were added to each reason. Ask the follow-up again.                            |
+| Only older model-assisted reasons are unavailable      | They were saved under earlier rules for what supports a reason. Ask the follow-up again.                                  |
 
 To reseed from scratch, stop the service, remove the `postgres_data` volume, and run
 the three commands for a new volume.
