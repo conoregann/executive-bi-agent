@@ -58,6 +58,10 @@ the verbatim Markdown excerpt on the clipboard.
 A username and password sign-in obtains an eight-hour server session. The page supports sign-out; resolved customer scope is shown with each answer. The session token lives only in page memory. It never enters URLs or browser
 storage. Sign-out also ends the session on the server.
 
+On a [demo](access-contract.md#demo-visits), the sign-in page first offers “Try the demo”.
+It says that the data is synthetic, how long questions are kept, that a reload starts
+again, and that an AI provider may receive what is typed.
+
 Only the latest evidence request may update the trail. Reads use
 `no-store`; the API also marks responses `no-store`.
 

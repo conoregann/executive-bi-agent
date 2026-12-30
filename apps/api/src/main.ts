@@ -6,6 +6,7 @@ import { PostgresInvestigationStore } from './persistence/postgres-investigation
 import { PostgresAccessStore, verifyPassword } from './access.js';
 import { LOCAL_DEMO_USER, readConfig } from './config.js';
 import { describeError, writeLog } from './log.js';
+import { PostgresModelBudget } from './model-budget.js';
 import { loadWebFiles } from './web-files.js';
 
 const config = readConfig(process.env);
@@ -53,6 +54,22 @@ if (config.hosted) {
   )
     throw new Error('Remove the local demo user before hosting.');
 }
+if (config.demo) {
+  const { rows } = await pool.query<{ allowed: boolean }>(
+    "SELECT has_function_privilege('app.start_visit(text, timestamptz)', 'EXECUTE') AS allowed",
+  );
+  if (!rows[0]?.allowed)
+    throw new Error('Run the database setup with BI_DEMO=true first.');
+  const deleteOldVisits = () =>
+    accessStore.deleteOldVisits().catch((error: unknown) =>
+      writeLog({
+        event: 'demo_reset_failed',
+        error: describeError(error),
+      }),
+    );
+  await deleteOldVisits();
+  setInterval(() => void deleteOldVisits(), 60 * 60 * 1000).unref();
+}
 const identity = await analyticsPool.query<{ role: string }>(
   'SELECT current_user AS role',
 );
@@ -68,11 +85,20 @@ const server = createMrrDeclineServer(
     analyticsPool,
     new PostgresInvestigationStore(pool),
     accessStore,
+    {
+      demo: config.demo,
+      ...(config.modelDailyCalls === undefined
+        ? {}
+        : { budget: new PostgresModelBudget(pool, config.modelDailyCalls) }),
+    },
   ),
   {
     log: writeLog,
     httpsOnly: config.hosted,
     ...(webFiles ? { webFiles } : {}),
+    ...(config.limitBehindProxies === undefined
+      ? {}
+      : { limitBehindProxies: config.limitBehindProxies }),
     readiness: {
       application: () => pool.query('SELECT 1 FROM app.investigations LIMIT 1'),
       analytics: () => analyticsPool.query('SELECT 1'),

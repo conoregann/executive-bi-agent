@@ -34,6 +34,7 @@ services:
       APP_DB_PASSWORD: synthetic_app_local_only
       ANALYTICS_DB_PASSWORD: synthetic_analytics_local_only
       BI_LOCAL_ONLY: 'true'
+      BI_DEMO:
     depends_on:
       db:
         condition: service_healthy
@@ -55,6 +56,8 @@ services:
       OPENAI_API_KEY:
       OPENAI_INVESTIGATION_MODEL:
       INVESTIGATION_MODEL_PROVIDER:
+      MODEL_DAILY_CALLS:
+      BI_DEMO:
     ports:
       - '127.0.0.1:${APP_PORT:-3000}:3001'
     depends_on:

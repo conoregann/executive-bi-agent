@@ -29,7 +29,8 @@ recreate the container; its data is kept.
 | `pnpm db:down`    | Stop PostgreSQL and keep its data.                                                                |
 
 `docker compose up --build` runs `setup.sh`, which migrates, sets the role passwords,
-seeds, and adds the local demo user. To work without the app container, a new volume
+seeds, and adds the local demo user. With `BI_DEMO=true` it also lets the API start
+[demo visits](../../docs/architecture/access-contract.md#demo-visits). To work without the app container, a new volume
 needs `db:up`, `db:migrate`, then `db:seed`. After pulling an update,
 run `db:migrate`, and `db:seed` if the synthetic company changed.
 
@@ -48,12 +49,12 @@ place. Those without user accounts are too old and must be reseeded.
 
 ## Layers
 
-| Schema      | Holds                                                                 |
-| ----------- | --------------------------------------------------------------------- |
-| `raw`       | Source records, including each customer's dimensions for every month  |
-| `staging`   | Conformed customer dimensions and subscription snapshots              |
-| `analytics` | Views ready for metrics, and the only schema the analytics role reads |
-| `app`       | Users, sessions, customer grants, and investigations                  |
+| Schema      | Holds                                                                   |
+| ----------- | ----------------------------------------------------------------------- |
+| `raw`       | Source records, including each customer's dimensions for every month    |
+| `staging`   | Conformed customer dimensions and subscription snapshots                |
+| `analytics` | Views ready for metrics, and the only schema the analytics role reads   |
+| `app`       | Users, sessions, customer grants, investigations, and daily model calls |
 
 A subscription snapshot must have dimensions for the same customer and month.
 Those dimensions never come from the current customer record, so editing a

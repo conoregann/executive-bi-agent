@@ -1098,7 +1098,8 @@ select.pick {
   border-radius: 6px;
   font: inherit;
 }
-.ask button {
+.ask button,
+.signin-form button:not(.primary-button) {
   min-height: 40px;
   border: 1px solid var(--edge);
   border-radius: 6px;

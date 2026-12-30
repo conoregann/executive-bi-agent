@@ -75,8 +75,9 @@ export function Context({
           </p>
           {answer.record.plan.planner === 'unavailable' && (
             <p>
-              The AI model did not return a usable choice of sources, so every
-              source approved for this question was read instead.
+              The AI model did not return a usable choice of sources, or its
+              daily limit was used up, so every source approved for this
+              question was read instead.
             </p>
           )}
           <div className="cross-source">
@@ -117,7 +118,7 @@ export function Context({
               Approved plan: {answer.record.plan.steps.join(' → ')} · Plan
               source:{' '}
               {answer.record.plan.planner === 'unavailable'
-                ? 'fixed, because the model’s choice failed'
+                ? 'fixed, because the model gave no usable choice'
                 : answer.record.plan.planner}{' '}
               · Hypothesis review: {answer.record.modelStatus}
             </p>

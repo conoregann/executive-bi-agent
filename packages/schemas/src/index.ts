@@ -417,6 +417,9 @@ const questionFollowUpSchema = z.discriminatedUnion('kind', [
 ]);
 export type QuestionFollowUp = z.infer<typeof questionFollowUpSchema>;
 
+/** Present when a model would have been asked, but none of today's calls were left. */
+const modelBudgetSpent = z.literal(true).optional();
+
 const resolvedQuestionSchema = z
   .object({
     status: z.literal('resolved'),
@@ -433,6 +436,7 @@ const resolvedQuestionSchema = z
     readBy: z.enum(['rules', 'model']),
     /** Words the rules do not know, which the model's topic is meant to cover. */
     unknownWords: z.string().min(1).max(1000).optional(),
+    modelBudgetSpent,
   })
   .strict();
 export type ResolvedQuestion = z.infer<typeof resolvedQuestionSchema>;
@@ -445,6 +449,7 @@ export const resolveQuestionResponseSchema = z.discriminatedUnion('status', [
       message: z.string().min(1),
       /** Questions that can be asked instead. Each one resolves. */
       choices: z.array(z.string().min(1).max(1000)).max(5),
+      modelBudgetSpent,
     })
     .strict(),
 ]);

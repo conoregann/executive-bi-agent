@@ -53,3 +53,35 @@ test('a setting that cannot be read is refused without quoting it', () => {
     assert.throws(() => readConfig({ ...own, PORT }), /PORT must be/u);
   assert.throws(() => readConfig({}), /DATABASE_URL is required/u);
 });
+
+test('a hosted app or a demo always limits requests and model calls', () => {
+  const limits = (settings) => {
+    const { demo, modelDailyCalls, limitBehindProxies } = readConfig({
+      ...own,
+      ...settings,
+    });
+    return [demo, modelDailyCalls, limitBehindProxies];
+  };
+  assert.deepEqual(limits({}), [false, 200, 0]);
+  assert.deepEqual(limits({ BI_LOCAL_ONLY: 'true' }), [
+    false,
+    undefined,
+    undefined,
+  ]);
+  assert.deepEqual(limits({ BI_LOCAL_ONLY: 'true', BI_DEMO: 'true' }), [
+    true,
+    200,
+    0,
+  ]);
+  assert.deepEqual(limits({ MODEL_DAILY_CALLS: '0', PROXY_HOPS: '2' }), [
+    false,
+    0,
+    2,
+  ]);
+  for (const name of ['MODEL_DAILY_CALLS', 'PROXY_HOPS'])
+    for (const value of ['-1', '1.5', 'many'])
+      assert.throws(
+        () => limits({ [name]: value }),
+        new Error(`${name} must be a whole number.`),
+      );
+});

@@ -36,7 +36,7 @@ Version 1 is the target of the [project plan](plan.md).
 | Interface     | A redesigned answer with evidence trails, saved history, and links that can be shared with authorized users            | Complete                                                                            |
 | Evaluation    | 152 questions with known answers, 47 deterministic cases with a stand-in model, and one live run of one model          | Two live models over several runs, with published accuracy, cost, and response time |
 | Retrieval     | Keyword search                                                                                                         | Complete                                                                            |
-| Operation     | One command starts PostgreSQL and the app in containers, with health checks, structured logs, and versioned migrations | A hosted demo with limits                                                           |
+| Operation     | One command starts PostgreSQL and the app in containers, with health checks, structured logs, and versioned migrations | A public host for the demo, which already has limits and separate visitors          |
 | Results       | Figures for tests, speed, load, page weight, accessibility, and one live run                                           | Final acceptance tests and before-and-after efficiency results, each reproducible   |
 
 ## Outside version 1

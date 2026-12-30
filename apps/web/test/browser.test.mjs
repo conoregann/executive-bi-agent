@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { COLLEAGUE_SESSION } from '../../api/test/helpers/memory-access.mjs';
+import { ModelBudgetError } from '../../api/dist/model-budget.js';
 import { startApp } from './helpers/app.mjs';
 
 let app;
@@ -779,7 +780,9 @@ test('a failed model plan is explained beside the sources read instead', async (
   await page.getByLabel('Password').fill('synthetic_password');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await notice.waitFor();
-  await section.getByText('The model gave no usable reply in time.').waitFor();
+  await section
+    .getByText('The model gave no usable reply in time, or its daily limit')
+    .waitFor();
   await section.getByText('The model was not asked for reasons').waitFor();
   assert.equal(
     await section.locator('summary', { hasText: 'CRM records' }).count(),
@@ -1229,5 +1232,29 @@ test('an address that is not an investigation is explained', async (t) => {
     .getByRole('status')
     .filter({ hasText: 'does not exist, or you do not have access' })
     .waitFor();
+  await complete(page);
+});
+
+test('a demo lets a visitor in without an account, and says when the model limit is reached', async (t) => {
+  const demo = await startApp(
+    {},
+    {
+      complete: async () => {
+        throw new ModelBudgetError('No calls left.');
+      },
+    },
+    true,
+  );
+  t.after(() => demo.close());
+  const context = await demo.browser.newContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(10_000);
+  await page.goto(demo.url);
+  await page.getByRole('button', { name: 'Try the demo' }).click();
+  await page.getByRole('button', { name: 'Investigate' }).waitFor();
+  const box = page.getByLabel('Your question');
+  await box.fill('Why did MRR wobble in August 2026?');
+  await box.press('Enter');
+  await page.getByText('AI model limit is used up').waitFor();
   await complete(page);
 });

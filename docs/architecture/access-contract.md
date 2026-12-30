@@ -8,7 +8,7 @@ granted to them.
 
 `POST /v1/sessions` accepts `{ "username": "alice", "password": "..." }` and
 returns a random session token that expires after eight hours. Send it as
-`X-Session-Token` on every other route except the health routes.
+`X-Session-Token` on every other route except the health and demo routes.
 
 - Passwords are stored as salted scrypt hashes, and tokens as SHA-256 hashes.
 - `DELETE /v1/sessions` ends that session and returns `204`. The user's other
@@ -25,6 +25,21 @@ existing sessions are unaffected.
 Counts live in the API process: a restart clears them, and several instances
 would each keep their own. Anyone can delay another user's sign-in by failing it
 on purpose.
+
+### Demo visits
+
+With `BI_DEMO=true`, anyone may start a visit without an account. `GET /v1/demo` says
+whether they can, and `POST /v1/demo` answers as a sign-in does. Otherwise the `POST`
+returns `404`.
+
+- Each visit is a new user without a password, so visitors do not see each other's
+  investigations unless one is shared.
+- A visitor sees every customer and document, like an `admin`. Never use this mode with
+  data that is not synthetic.
+- An hourly task deletes visits that started more than 24 hours ago, with their
+  investigations and shared links. Running `setup.sh` without `BI_DEMO` deletes them all.
+- The API's database role still cannot write users. It calls two database functions
+  that do only this, and `setup.sh` grants them only when `BI_DEMO=true`.
 
 ## Ownership and sharing
 

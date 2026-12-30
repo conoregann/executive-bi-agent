@@ -1,6 +1,7 @@
 // Checks a running copy of the app from outside, as a visitor would use it: the page,
 // its headers, sign-in, one investigation, and a citation. Synthetic data only.
-// Usage: node infra/smoke-test.mjs [url] [username] [password]
+// Usage: node infra/smoke-test.mjs [url] [username] [password], or with the username
+// "visitor" and no password for a demo that lets visitors in.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
@@ -31,7 +32,10 @@ async function call(path, { method, body, status = 200 } = {}) {
   return status === 204 ? undefined : response.json();
 }
 await call('investigations', { status: 401 });
-({ sessionToken } = await call('sessions', { body: { username, password } }));
+({ sessionToken } =
+  username === 'visitor'
+    ? await call('demo', { body: {} })
+    : await call('sessions', { body: { username, password } }));
 
 const { month, customerIds } = await call('investigations/resolve-question', {
   body: { question: 'Why did MRR fall in August 2026?' },

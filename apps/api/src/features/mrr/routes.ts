@@ -15,8 +15,11 @@ import {
   mrrDeclineRequestSchema,
   storedInvestigationRecordSchema,
   type InvestigationOptions,
+  type QuestionResolution,
 } from '@executive-bi/schemas';
 import type { InvestigationModel } from '@executive-bi/ai';
+import { AttemptLimit, VisitorLimits } from '../../limits.js';
+import { ModelBudgetError } from '../../model-budget.js';
 import { resolveQuestionWithModel } from './read-with-model.js';
 import { resolveQuestionRequestSchema } from '@executive-bi/schemas';
 import { parseJson } from '../../http/json.js';
@@ -29,7 +32,6 @@ import {
   newToken,
   tokenHash,
   verifyPassword,
-  SignInThrottle,
   UNKNOWN_USER_HASH,
   resolveScope,
   permitsRecord,
@@ -40,6 +42,8 @@ const INVESTIGATIONS_PATH = '/v1/investigations';
 const QUESTION_PATH = '/v1/investigations/resolve-question';
 const OPTIONS_PATH = '/v1/investigation-options';
 const SESSIONS_PATH = '/v1/sessions';
+const DEMO_PATH = '/v1/demo';
+const SESSION_MS = 8 * 60 * 60 * 1000;
 /** The most saved investigations one history lists. */
 const HISTORY_LIMIT = 100;
 const STORED_PATH =
@@ -48,9 +52,13 @@ const STORED_PATH =
 /** Names a path without its IDs, which callers choose. */
 export function routeTemplate(pathname: string): string | undefined {
   if (
-    [SESSIONS_PATH, OPTIONS_PATH, INVESTIGATIONS_PATH, QUESTION_PATH].includes(
-      pathname,
-    )
+    [
+      SESSIONS_PATH,
+      DEMO_PATH,
+      OPTIONS_PATH,
+      INVESTIGATIONS_PATH,
+      QUESTION_PATH,
+    ].includes(pathname)
   )
     return pathname;
   const match = STORED_PATH.exec(pathname);
@@ -62,7 +70,9 @@ export function routeTemplate(pathname: string): string | undefined {
 }
 
 export class MrrDeclineApi {
-  private readonly signIns = new SignInThrottle();
+  /** Failed sign-ins per username. */
+  private readonly signIns = new AttemptLimit(10, 15 * 60 * 1000);
+  private readonly visitors = new VisitorLimits();
 
   constructor(
     private readonly investigation: MrrDeclineInvestigationService,
@@ -73,14 +83,21 @@ export class MrrDeclineApi {
     >,
     private readonly documentPolicies?: ReadonlyMap<string, DocumentAccess>,
     private readonly model?: InvestigationModel,
+    /** Whether anyone may start a visit without an account. */
+    private readonly demo = false,
   ) {}
 
   async fetch(request: Request): Promise<Response> {
     const pathname = new URL(request.url).pathname;
     if (pathname === SESSIONS_PATH && request.method === 'POST')
       return this.login(request);
+    if (pathname === DEMO_PATH) return this.visit(request);
     const user = await this.authenticate(request);
     if (!user) return unauthorized();
+    if (user.visitor && request.method === 'POST') {
+      const waitSeconds = this.visitors.beginRun();
+      if (waitSeconds !== undefined) return demoBusy(waitSeconds);
+    }
     if (pathname === SESSIONS_PATH && request.method === 'DELETE') {
       await this.access.deleteSession(
         tokenHash(request.headers.get('x-session-token')!),
@@ -101,11 +118,7 @@ export class MrrDeclineApi {
       const options = await this.options(user);
       if (!options) return forbidden();
       return Response.json(
-        await resolveQuestionWithModel(
-          parsed.data.question,
-          options,
-          this.model,
-        ),
+        await this.resolveQuestion(parsed.data.question, options),
       );
     }
     if (pathname === INVESTIGATIONS_PATH && request.method === 'GET')
@@ -138,6 +151,24 @@ export class MrrDeclineApi {
       user.userId,
     );
     return resultResponse(result);
+  }
+
+  /** Says when the rules had to read a question alone for lack of budget. */
+  private async resolveQuestion(
+    question: string,
+    options: InvestigationOptions,
+  ): Promise<QuestionResolution> {
+    const { model } = this;
+    if (!model) return resolveQuestionWithModel(question, options, undefined);
+    let budgetSpent = false;
+    const resolution = await resolveQuestionWithModel(question, options, {
+      complete: (...call) =>
+        model.complete(...call).catch((error: unknown) => {
+          budgetSpent = error instanceof ModelBudgetError;
+          throw error;
+        }),
+    });
+    return budgetSpent ? { ...resolution, modelBudgetSpent: true } : resolution;
   }
 
   /** The user's own investigations that their current customers still allow. */
@@ -212,17 +243,28 @@ export class MrrDeclineApi {
     if (!credentials || !matches) return unauthorized();
     const user = await this.access.user(credentials.userId);
     if (!user?.active) return unauthorized();
-    this.signIns.succeed(username);
+    this.signIns.reset(username);
     const token = newToken();
-    const expiresAt = new Date(Date.now() + 8 * 60 * 60 * 1000);
+    const expiresAt = new Date(Date.now() + SESSION_MS);
     await this.access.saveSession(tokenHash(token), user.userId, expiresAt);
-    return Response.json({
-      status: 'ok',
-      sessionToken: token,
-      expiresAt: expiresAt.toISOString(),
-      role: user.role,
-      customerIds: user.customerIds,
-    });
+    return sessionResponse(token, expiresAt, user);
+  }
+
+  /** Tells the page whether this is a demo, and signs a new visitor in. */
+  private async visit(request: Request): Promise<Response> {
+    if (request.method === 'GET')
+      return Response.json({ status: 'ok', available: this.demo });
+    if (!this.demo || request.method !== 'POST') return notFound();
+    // Another site cannot send this type, so it cannot start visits.
+    if (!request.headers.get('content-type')?.includes('application/json'))
+      return invalidResponse('Content-Type must be application/json.');
+    const waitSeconds = this.visitors.beginVisit();
+    if (waitSeconds !== undefined) return demoBusy(waitSeconds);
+    const token = newToken();
+    const expiresAt = new Date(Date.now() + SESSION_MS);
+    const userId = await this.access.startVisit(tokenHash(token), expiresAt);
+    const user = await this.access.user(userId);
+    return user ? sessionResponse(token, expiresAt, user) : unauthorized();
   }
 
   private async authenticate(
@@ -352,6 +394,20 @@ function permitsRetainedDocuments(
   });
 }
 
+function sessionResponse(
+  sessionToken: string,
+  expiresAt: Date,
+  { role, customerIds }: UserAccess,
+): Response {
+  return Response.json({
+    status: 'ok',
+    sessionToken,
+    expiresAt: expiresAt.toISOString(),
+    role,
+    customerIds,
+  });
+}
+
 function unauthorized(): Response {
   return Response.json(
     { status: 'unauthorized', error: 'Valid user session required.' },
@@ -364,6 +420,16 @@ function tooManyAttempts(waitSeconds: number): Response {
     {
       status: 'too_many_attempts',
       error: 'Too many sign-in attempts. Try again later.',
+    },
+    { status: 429, headers: { 'retry-after': String(waitSeconds) } },
+  );
+}
+
+function demoBusy(waitSeconds: number): Response {
+  return Response.json(
+    {
+      status: 'too_many_requests',
+      error: 'The demo has reached its daily limit. Try again later.',
     },
     { status: 429, headers: { 'retry-after': String(waitSeconds) } },
   );

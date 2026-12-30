@@ -25,6 +25,7 @@ import { createCompanyKnowledgeSearch } from '@executive-bi/retrieval';
 import { MrrDeclineApi } from './routes.js';
 import type { AccessStore } from '../../access.js';
 import { reportStepFailure } from '../../log.js';
+import { withBudget, type ModelBudget } from '../../model-budget.js';
 import {
   loadSyntheticMrrDeclineDependencies,
   type SyntheticMrrDeclineDependencies,
@@ -37,6 +38,7 @@ export function createMrrDeclineApi(
   store?: InvestigationStore,
   operations?: OperationalRepository,
   model?: InvestigationModel,
+  demo?: boolean,
 ): MrrDeclineApi {
   return composeMrrDeclineApi(
     createSubscriptionMonthRepository(dependencies.snapshot),
@@ -45,6 +47,7 @@ export function createMrrDeclineApi(
     store,
     operations,
     model,
+    demo,
   );
 }
 
@@ -55,6 +58,7 @@ function composeMrrDeclineApi(
   store?: InvestigationStore,
   operations?: OperationalRepository,
   model?: InvestigationModel,
+  demo?: boolean,
 ): MrrDeclineApi {
   const metrics = new TrustedMrrService(repository);
   const knowledge = createCompanyKnowledgeSearch(documents);
@@ -89,6 +93,7 @@ function composeMrrDeclineApi(
       documents.map((document) => [document.documentId, document.access]),
     ),
     model,
+    demo,
   );
 }
 
@@ -119,7 +124,9 @@ export async function createPostgresMrrDeclineApi(
   client: PostgresQueryClient,
   store: InvestigationStore,
   access: AccessStore,
+  { budget, demo }: { budget?: ModelBudget; demo?: boolean } = {},
 ): Promise<MrrDeclineApi> {
+  const model = configuredModel();
   return composeMrrDeclineApi(
     createPostgresSubscriptionMonthRepository(client),
     await loadSyntheticKnowledgeDocuments(),
@@ -128,7 +135,8 @@ export async function createPostgresMrrDeclineApi(
     createPostgresOperationalRepository(client, (error) =>
       reportStepFailure('operational_records', error),
     ),
-    configuredModel(),
+    model && budget ? withBudget(model, budget) : model,
+    demo,
   );
 }
 

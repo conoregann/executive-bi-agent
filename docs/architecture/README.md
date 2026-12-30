@@ -96,8 +96,34 @@ to its own computer alone, as in `docker-compose.yml`. Never set it on a host.
 
 The app speaks plain HTTP. The host must provide HTTPS and redirect to it; the app then
 tells browsers to use nothing else. Every response limits the page to its own files and
-forbids other sites from framing it. **There is no request limit yet**, so do not publish
-a link: see plan item [6.3](../plan.md#phase-6-put-it-in-front-of-people).
+forbids other sites from framing it.
+
+To run a public demo, set `BI_DEMO=true` for both images. The sign-in page then offers a
+[visit](access-contract.md#demo-visits) without an account.
+
+### Limits
+
+A hosted app or a demo refuses requests over these limits with `429` and `Retry-After`:
+
+| Requests                                 | From one address | From everyone    |
+| ---------------------------------------- | ---------------- | ---------------- |
+| All, except health checks and page files | 300 a minute     | None             |
+| Sign-ins and new visits together         | 20 in 15 minutes | 500 visits a day |
+| Investigations, follow-ups, questions    | 100 an hour      | 3,000 a day      |
+
+The limits for everyone cover demo visitors only, so a busy demo never holds back a user
+with an account. Counts live in the process, so a restart clears them. People behind one
+network address share its limits, and an IPv6 /64 network counts as one address.
+
+| Setting             | Meaning                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PROXY_HOPS`        | How many of the host's proxies add to `X-Forwarded-For`. The default, 0, ignores that header, so everyone behind a proxy shares one address      |
+| `MODEL_DAILY_CALLS` | Model calls allowed per UTC day, counted in the database. 200 by default when hosted or on a demo; otherwise unlimited unless set. 0 allows none |
+
+Set `PROXY_HOPS` too high and a visitor can choose their own address. When the model calls
+run out, questions are read by the rules alone and follow-ups read every approved source,
+and the page says so. The limit counts calls, not money, so also set a spending limit with
+the provider.
 
 ## Health and logs
 
@@ -118,9 +144,10 @@ ignored. The API writes one JSON object per line to standard output:
 | `request_failed`         | An unexpected error became a `503`.                                                                                                             |
 | `step_failed`            | A metric, source, search, or model error became a warning or a blocked record. Includes the step.                                               |
 | `dependency_unavailable` | A readiness check failed. Includes the database.                                                                                                |
+| `demo_reset_failed`      | Old demo visits could not be deleted. It is tried again within the hour. It has no request ID.                                                  |
 | `connection_lost`        | An idle database connection dropped. It belongs to no request, so it has no request ID.                                                         |
 
-All other events include the request ID. Routes are logged as templates such as
+Every other event includes the request ID. Routes are logged as templates such as
 `/v1/investigations/:id/answer`. Errors keep their name, code, and stack locations;
 the message is dropped because it can quote questions, evidence, or credentials.
 Bodies, headers, query strings, and record IDs are never logged.

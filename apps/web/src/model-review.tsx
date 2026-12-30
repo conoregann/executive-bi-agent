@@ -14,7 +14,8 @@ const REASONS: Record<Hypothesis['kind'], string> = {
   usage: 'Falling usage played a part',
 };
 const REJECTIONS = {
-  no_reply: 'The model gave no usable reply in time.',
+  no_reply:
+    'The model gave no usable reply in time, or its daily limit was used up.',
   malformed: 'The reply did not follow the required format, so it is not kept.',
   not_approved: 'It included a source not approved for this question.',
   evidence_unavailable:

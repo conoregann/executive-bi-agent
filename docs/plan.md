@@ -38,7 +38,7 @@ Reviewed on 30 December 2026. Phases 1 to 4 are complete, and so is phase 5 apar
 | Weakness                           | What is known                                                                                                                                                                                          | Fixed in |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
 | **Live model quality is unproven** | One run of one model read 88% of the supported held-out questions, against a target of 95%. It showed a cause in 6 of 7 cases where none could be named; the fix is tested only with a stand-in model. | 5.5      |
-| **Nobody else can open it**        | It has no host, request limits, daily model budget, or separate visitors.                                                                                                                              | 6.2, 6.3 |
+| **Nobody else can open it**        | It has no host.                                                                                                                                                                                        | 6.2      |
 | **Nobody would notice a failure**  | Health checks and logs exist, but no alerts, backups, or rehearsed restore.                                                                                                                            | 6.4      |
 
 ## Phase 1: Prepare for change
@@ -187,7 +187,7 @@ published beside the results.
       Refuse default passwords, and connect with a database role limited to `app`
       instead of the owner. The container, headers, checks, and role are built;
       deploying waits for a host.
-- [ ] **6.3 Protect a public demo.** Use synthetic data and an isolated demo
+- [x] **6.3 Protect a public demo.** Use synthetic data and an isolated demo
       account that keeps visitors' questions apart. Limit requests and
       daily model spend; when the budget runs out, continue without the model and
       say so. Reset demo data on a schedule.
