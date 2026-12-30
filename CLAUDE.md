@@ -20,6 +20,7 @@ pnpm db:test                              # after changing migrations
 pnpm eval:cross-source                    # deterministic cross-source benchmark
 pnpm eval:questions                       # how questions are read, on the question set
 pnpm eval:models                          # saved live-model runs in one table; makes no model calls
+pnpm eval:retrieval                       # keyword search against the best any ranking could do
 pnpm eval:performance                     # first-answer speed on in-memory fixtures
 pnpm eval:postgres                        # speed, load, and memory; needs both database URLs
 ```

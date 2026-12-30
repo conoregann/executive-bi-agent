@@ -205,6 +205,32 @@ the main weakness to fix.
 **Also saved, and left out of the table:** a run of Gemma 4 (26B) in which 38 of 54
 calls failed, made before provider outages were told apart from model failures.
 
+## Retrieval
+
+Measured on 30 December 2026 with `pnpm eval:retrieval`, on the known answers and the
+company of 200 customers.
+
+| Documents the known answers expect | Found    |
+| ---------------------------------- | -------- |
+| Keyword search                     | 21 of 25 |
+| The most any ranking could find    | 21 of 25 |
+
+**Decision:** keep keyword search. Embeddings change only how documents are ranked. The
+customer, access, and period rules decide which may be ranked at all, and keyword search
+already finds every one that they allow. The application searches with fixed words, never
+with the question, so its wording changes nothing here. No embedding model was run,
+because none could score higher.
+
+**How the limit was measured:** the same investigations ran again with the searched
+words added to every document, so that ranking left none out.
+
+**Documents missed:** the rules exclude all four. The payment incident is not about a
+customer, so a search for one customer leaves it out (2 cases). The first answer searches
+only for customers who paid less, so it leaves out the Selmara return review (2 cases).
+
+**What it does not show:** seven documents are few. Repeat this when documents are added,
+and compare embeddings if keyword search falls below the limit.
+
 ## Not measured yet
 
 | Measure                              | Plan item |
