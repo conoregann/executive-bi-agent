@@ -6,11 +6,10 @@ Northstar Workspace is the fictional company used in all seeds, documents, dashb
 
 ## Implementation status
 
-This context defines the intended synthetic company. The current data covers
-January 2025 through August 2026. Broader
-source domains, target tracking, and some executive questions below are not
-implemented. The [scope](../scope.md) separates current and version 1
-capabilities.
+This page defines the intended company, which is wider than today's data. The data
+covers January 2025 through August 2026: subscriptions, CRM and support records, product
+usage, and documents. Invoices, payments, marketing, and MRR targets do not exist. The
+[scope](../scope.md) separates current and version 1 capabilities.
 
 ## Business model
 
@@ -65,17 +64,18 @@ An entity ID from a source system is never assumed to equal an ID from another s
 | Knowledge document | One row per source document                 | `document_id`              |
 | Knowledge chunk    | One row per retrievable document segment    | `chunk_id`                 |
 
-## Initial executive questions
+## Executive questions
 
-The first capabilities should answer these questions from evidence, not a fabricated story:
+These shaped the product. It answers the first four from evidence, comparing countries for
+the second. The fifth needs targets, which do not exist yet:
 
 1. What happened to MRR in a stated month versus the previous month?
-2. Which plan, region, or customer segment drove the change?
+2. Which part of the business drove the change?
 3. Which customers account for the largest churned MRR?
 4. What support, CRM, or incident evidence is relevant to those customers or dates?
 5. Is the company on track against a stated MRR target?
 
-## Non-goals for the semantic foundation
+## Non-goals
 
 - Real customer data, credentials, or external integrations.
 - Multi-currency accounting and revenue-recognition schedules.

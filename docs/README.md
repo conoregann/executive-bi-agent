@@ -5,7 +5,7 @@ Start with scope and plan. Read the others when your change touches them.
 | Document                                            | Answers                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------- |
 | [Scope](scope.md)                                   | What are we building, for whom, and what is excluded?         |
-| [Plan](plan.md)                                     | What is wrong today, and what comes next?                     |
+| [Plan](plan.md)                                     | What is still missing, and what comes next?                   |
 | [Results](results.md)                               | What has been measured, and how?                              |
 | [Threat model](threat-model.md)                     | What could go wrong, and what prevents it?                    |
 | [Architecture](architecture/README.md)              | How does the current system work, and which contract applies? |
