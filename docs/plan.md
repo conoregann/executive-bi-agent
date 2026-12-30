@@ -188,12 +188,13 @@ published beside the results.
 
 ## Phase 6: Put it in front of people
 
-- [ ] **6.1 Start with one command,** including the database, API, web app, and a
+- [x] **6.1 Start with one command,** including the database, API, web app, and a
       documented synthetic demo user. Setup takes three commands or fewer.
 - [ ] **6.2 Deploy as one container** serving the API and web app from one origin,
       over HTTPS, with security headers and configuration checked at startup.
       Refuse default passwords, and connect with a database role limited to `app`
-      instead of the owner.
+      instead of the owner. The container, headers, checks, and role are built;
+      deploying waits for a host.
 - [ ] **6.3 Protect a public demo.** Use synthetic data and an isolated demo
       account that keeps visitors' questions apart. Limit requests and
       daily model spend; when the budget runs out, continue without the model and

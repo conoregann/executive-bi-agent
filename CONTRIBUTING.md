@@ -35,6 +35,6 @@ pnpm --filter @executive-bi/web exec playwright install chromium
 Live database tests run only when `DATABASE_URL` and `ANALYTICS_DATABASE_URL` are
 set. Follow the [database guide](infra/postgres/README.md), and report any skips.
 [CI](.github/workflows/ci.yml) runs these checks with PostgreSQL, database
-verification, and the cross-source benchmark.
+verification, the cross-source benchmark, and a check of the app as one container.
 
 For documentation-only changes, check formatting, links, and `git diff --check`.

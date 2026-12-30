@@ -1,0 +1,9 @@
+.git
+.github
+.env*
+**/node_modules
+**/dist
+**/.turbo
+**/coverage
+data/synthetic/company.json
+docs

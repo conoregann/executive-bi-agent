@@ -17,7 +17,7 @@ Node.js API (apps/api) ──── optional ────► OpenAI or Gemini (p
    └─ packages/retrieval        company documents
    │
    ├─ read-only role ─► analytics.*          PostgreSQL 16
-   └─ writable role ──► app.*                users, sessions, investigations
+   └─ app role ───────► app.*                users, sessions, investigations
 ```
 
 ## Request flow
@@ -65,7 +65,7 @@ the interface.
 
 ## Running the API
 
-The API listens on `127.0.0.1` only. It needs two
+The API listens on `127.0.0.1` unless `HOST` names another address. It needs two
 [database connections](../../infra/postgres/README.md#connections): one that writes
 users, sessions, and investigations, and one that can only read approved analytics
 views. If analytics fail, the investigation is stored as `blocked`; there is no
@@ -77,6 +77,27 @@ before routing or sign-in. Losing an idle database connection does not stop the
 API; the next query opens a new one. On `SIGINT` or `SIGTERM` the API stops
 accepting connections and closes unfinished ones after five seconds. Responses
 from the API's data routes are marked `no-store`.
+
+## Hosting
+
+The [Dockerfile](../../Dockerfile) builds two images. `app` is one process that serves
+the API and the web page from one address, as a user without root rights. `setup`
+prepares its database: run it before each new version of the app.
+
+| Image   | Needs                                                                                                                                                                  |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `setup` | The owner's `PGHOST`, `PGPASSWORD`, `POSTGRES_USER`, and `POSTGRES_DB`, plus an `APP_DB_PASSWORD` and `ANALYTICS_DB_PASSWORD` of your own for the two roles it creates |
+| `app`   | `DATABASE_URL` for `executive_bi_app` and `ANALYTICS_DATABASE_URL` for `executive_bi_analytics`, with those passwords, and optionally a model key                      |
+
+An app that other computers may reach counts as hosted. It then refuses to start with a
+password published in this repository, as the database owner, or beside the local demo
+user. `BI_LOCAL_ONLY=true` turns these checks off, for a container whose port is published
+to its own computer alone, as in `docker-compose.yml`. Never set it on a host.
+
+The app speaks plain HTTP. The host must provide HTTPS and redirect to it; the app then
+tells browsers to use nothing else. Every response limits the page to its own files and
+forbids other sites from framing it. **There is no request limit yet**, so do not publish
+a link: see plan item [6.3](../plan.md#phase-6-put-it-in-front-of-people).
 
 ## Health and logs
 
@@ -90,14 +111,14 @@ Health routes need no credentials and reveal no detail:
 Every response carries a server-generated `X-Request-Id`; a client-supplied one is
 ignored. The API writes one JSON object per line to standard output:
 
-| Event                    | Written when                                                                                             |
-| ------------------------ | -------------------------------------------------------------------------------------------------------- |
-| `request`                | A response finished. Includes method, route, status, and duration. Successful health checks are omitted. |
-| `request_aborted`        | The client left before the response finished.                                                            |
-| `request_failed`         | An unexpected error became a `503`.                                                                      |
-| `step_failed`            | A metric, source, search, or model error became a warning or a blocked record. Includes the step.        |
-| `dependency_unavailable` | A readiness check failed. Includes the database.                                                         |
-| `connection_lost`        | An idle database connection dropped. It belongs to no request, so it has no request ID.                  |
+| Event                    | Written when                                                                                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `request`                | A response finished. A file of the page is logged as `web`. Includes method, route, status, and duration. Successful health checks are omitted. |
+| `request_aborted`        | The client left before the response finished.                                                                                                   |
+| `request_failed`         | An unexpected error became a `503`.                                                                                                             |
+| `step_failed`            | A metric, source, search, or model error became a warning or a blocked record. Includes the step.                                               |
+| `dependency_unavailable` | A readiness check failed. Includes the database.                                                                                                |
+| `connection_lost`        | An idle database connection dropped. It belongs to no request, so it has no request ID.                                                         |
 
 All other events include the request ID. Routes are logged as templates such as
 `/v1/investigations/:id/answer`. Errors keep their name, code, and stack locations;
