@@ -12,9 +12,9 @@ roughly one reviewable pull request.
 | --------------- | ------ | ------------------------------------------------------------------------------------------ |
 | **Sound core**  | 1–2    | Behavior is protected, model quality has a baseline, and every workflow shares one engine. |
 | **Public demo** | 3–6    | A stranger can ask a question, check the answer, and see measured results.                 |
-| **Version 1**   | 7–8    | New metrics fit the design, and final tests prove every quality target.                    |
+| **Version 1**   | 7      | Final tests prove every quality target.                                                    |
 
-If time runs short, cut metrics or interface extras first. Keep tests,
+If time runs short, cut interface extras first. Keep tests,
 evaluation, access control, and the hosted demo.
 
 ## The idea to make obvious
@@ -35,12 +35,11 @@ and proven by a test. Work that strengthens none of them waits.
 Reviewed on 30 December 2026. Phases 1 to 4 are complete, and so is phase 5 apart from
 5.5. The app starts with one command. These weaknesses remain:
 
-| Weakness                            | What is known                                                                                                                                                                                          | Fixed in |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| **Live model quality is unproven**  | One run of one model read 88% of the supported held-out questions, against a target of 95%. It showed a cause in 6 of 7 cases where none could be named; the fix is tested only with a stand-in model. | 5.5      |
-| **Nobody else can open it**         | It has no host, request limits, daily model budget, or separate visitors.                                                                                                                              | 6.2, 6.3 |
-| **Nobody would notice a failure**   | Health checks and logs exist, but no alerts, backups, or rehearsed restore.                                                                                                                            | 6.4      |
-| **Only MRR and churn can be asked** | ARR, active customers, and retention are not calculated.                                                                                                                                               | 7        |
+| Weakness                           | What is known                                                                                                                                                                                          | Fixed in |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| **Live model quality is unproven** | One run of one model read 88% of the supported held-out questions, against a target of 95%. It showed a cause in 6 of 7 cases where none could be named; the fix is tested only with a stand-in model. | 5.5      |
+| **Nobody else can open it**        | It has no host, request limits, daily model budget, or separate visitors.                                                                                                                              | 6.2, 6.3 |
+| **Nobody would notice a failure**  | Health checks and logs exist, but no alerts, backups, or rehearsed restore.                                                                                                                            | 6.4      |
 
 ## Phase 1: Prepare for change
 
@@ -204,13 +203,31 @@ published beside the results.
 a new contributor has it running within 10 minutes; a restore keeps working
 citations; and the demo has met its availability target for 30 days.
 
-## Phase 7: Prove it extends
+## Phase 7: Prove the result
 
-- [ ] **7.1 Add ARR and active customers.**
-- [ ] **7.2 Add MRR churn and gross and net revenue retention.**
+Test the finished product as a whole and publish what it achieved.
 
-Each metric starts with a catalog definition, reconciliation tests, and
-evaluation cases. These are the agreed starting points:
+- [ ] **7.1 Run the final acceptance tests.** On one release candidate, run every
+      test, the access and accessibility audits, the restore rehearsal, and the
+      held-out evaluation. Record a result for every target in scope.
+- [ ] **7.2 Measure efficiency.** At version 1 data size, record answer speed,
+      database time, throughput, memory, page weight, and cost per answer. Raise
+      the load until something fails, and name what failed first.
+- [ ] **7.3 Compare before and after.** Set the phase 1 starting point beside the
+      final figures. Explain the largest gain, and keep results that got worse.
+- [ ] **7.4 Publish the evidence.** Complete [results](results.md) with methods,
+      environment, commit, and raw output. Add a short write-up of the hardest
+      problems, the options rejected, and what the measurements changed.
+
+**Exit:** every target in scope has a published result; one documented command
+reproduces each figure; and the README shows the main results with their method.
+
+## After version 1
+
+Decided on 30 December 2026: ARR, active customers, MRR churn, and gross and net revenue
+retention wait until version 1 is finished. Each then starts with a catalog definition,
+reconciliation tests, and evaluation cases, and should need no change to routing,
+storage, or access. These are the agreed starting points:
 
 | Metric                  | Monthly formula                                             |
 | ----------------------- | ----------------------------------------------------------- |
@@ -220,28 +237,6 @@ evaluation cases. These are the agreed starting points:
 
 Both retention rates are `null` when starting MRR is zero. Net retention can
 exceed 100%.
-
-**Exit:** each metric reaches the interface and the evaluation set through the
-phase 2 engine, without changes to routing, storage, or access.
-
-## Phase 8: Prove the result
-
-Test the finished product as a whole and publish what it achieved.
-
-- [ ] **8.1 Run the final acceptance tests.** On one release candidate, run every
-      test, the access and accessibility audits, the restore rehearsal, and the
-      held-out evaluation. Record a result for every target in scope.
-- [ ] **8.2 Measure efficiency.** At version 1 data size, record answer speed,
-      database time, throughput, memory, page weight, and cost per answer. Raise
-      the load until something fails, and name what failed first.
-- [ ] **8.3 Compare before and after.** Set the phase 1 starting point beside the
-      final figures. Explain the largest gain, and keep results that got worse.
-- [ ] **8.4 Publish the evidence.** Complete [results](results.md) with methods,
-      environment, commit, and raw output. Add a short write-up of the hardest
-      problems, the options rejected, and what the measurements changed.
-
-**Exit:** every target in scope has a published result; one documented command
-reproduces each figure; and the README shows the main results with their method.
 
 ## Risks
 

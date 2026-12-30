@@ -91,7 +91,7 @@ Dependencies are locked, but nothing scans them for known vulnerabilities.
 
 Update the affected row in the same pull request as a change to access, input,
 model use, or hosting. Review the whole page before any public link and in plan
-item [8.1](plan.md#phase-8-prove-the-result).
+item [7.1](plan.md#phase-7-prove-the-result).
 
 [A]: ../apps/api/test/access-control.test.mjs
 [B]: ../evals/investigations/cross-source-benchmark.mjs

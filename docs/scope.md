@@ -28,8 +28,8 @@ Version 1 is the target of the [project plan](plan.md).
 
 | Area          | Available now                                                                                                          | Added for version 1                                                                 |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Metrics       | MRR, MRR movement and breakdowns, customer churn rate                                                                  | ARR, active customers, MRR churn rate, gross and net revenue retention              |
-| Questions     | Typed questions about MRR and customer churn, with the interpretation shown first                                      | The same for every version 1 metric                                                 |
+| Metrics       | MRR, MRR movement and breakdowns, customer churn rate                                                                  | Complete                                                                            |
+| Questions     | Typed questions about MRR and customer churn, with the interpretation shown first                                      | Complete                                                                            |
 | Investigation | Country, customer, churn, and cross-source follow-ups                                                                  | The same paths, with suggested follow-ups ranked by relevance                       |
 | Data          | 200 customers, January 2025–August 2026, 6 known stories, 7 documents, customer names in evidence                      | Complete                                                                            |
 | Access        | Admin and restricted users with customer grants, sign-in throttling, server-side sign-out, and session cleanup         | Complete                                                                            |
@@ -61,6 +61,7 @@ enters scope.
 
 | Candidate                             | Enter scope when                                                                                                                  |
 | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| ARR, active customers, and retention  | Version 1 is live and its results are published. The plan holds [their definitions](plan.md#after-version-1).                     |
 | Progress against a revenue target     | Targets exist as a versioned synthetic source.                                                                                    |
 | Scheduled monthly briefing            | On-demand answers meet every quality target, so unattended ones can be trusted.                                                   |
 | Acquisition cost and trial conversion | The synthetic company has reconciled spend and trial data.                                                                        |

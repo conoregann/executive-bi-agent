@@ -1,7 +1,7 @@
 # Results
 
 Measured figures only. Targets are in the [scope](scope.md#quality-targets), and
-the final measurements are phase 8 of the [plan](plan.md).
+the final measurements are phase 7 of the [plan](plan.md).
 
 ## Starting point
 
@@ -248,10 +248,10 @@ warning, which we treat as a security limit. Saved work opens again after signin
 
 | Measure                              | Plan item |
 | ------------------------------------ | --------- |
-| Final answer speed, load, and memory | 8.2       |
+| Final answer speed, load, and memory | 7.2       |
 | Variation, and a second live model   | 5.5       |
 | Availability and recovery time       | 6.4       |
-| Use with a screen reader             | 8.1       |
+| Use with a screen reader             | 7.1       |
 
 ## Measuring a live model
 
