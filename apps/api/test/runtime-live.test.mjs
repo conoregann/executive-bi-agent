@@ -122,3 +122,46 @@ test(
     assert.ok(!stdout.includes('synthetic_nobody'));
   },
 );
+
+test(
+  'a hosted app refuses to start as the database owner',
+  { skip: !databaseUrl || !analyticsUrl, timeout: 30_000 },
+  async (t) => {
+    const admin = new Pool({ connectionString: databaseUrl });
+    const owner = `synthetic_owner_${process.pid}`;
+    await admin.query(
+      `CREATE ROLE ${owner} SUPERUSER LOGIN PASSWORD 'synthetic-private'`,
+    );
+    t.after(async () => {
+      await admin.query(`DROP ROLE ${owner}`);
+      await admin.end();
+    });
+    const as = (value) => {
+      const url = new URL(value);
+      url.username = owner;
+      url.password = 'synthetic-private';
+      return url.href;
+    };
+    const api = spawn(
+      process.execPath,
+      [fileURLToPath(new URL('../dist/main.js', import.meta.url))],
+      {
+        env: {
+          ...process.env,
+          HOST: '0.0.0.0',
+          PORT: '0',
+          BI_LOCAL_ONLY: '',
+          DATABASE_URL: as(databaseUrl),
+          ANALYTICS_DATABASE_URL: as(analyticsUrl),
+        },
+        stdio: ['ignore', 'ignore', 'pipe'],
+      },
+    );
+    let stderr = '';
+    api.stderr.on('data', (chunk) => (stderr += chunk));
+    const [code] = await once(api, 'exit');
+    assert.equal(code, 1);
+    assert.match(stderr, /must use the executive_bi_app role/u);
+    assert.ok(!stderr.includes('synthetic-private'));
+  },
+);

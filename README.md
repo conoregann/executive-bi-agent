@@ -54,6 +54,20 @@ says why. See the [architecture](docs/architecture/README.md).
 
 ## Quick start
 
+Requires Docker with Compose 2.24 or later.
+
+```bash
+docker compose up --build
+```
+
+Open [127.0.0.1:3000](http://127.0.0.1:3000), sign in as `guest` with the password
+`synthetic_demo_local_only`, and investigate August 2026. This user and the data are
+synthetic, and only your computer can reach the app. `docker compose down` stops it and
+keeps your investigations.
+
+<details>
+<summary><strong>Run it for development</strong></summary>
+
 Requires Node.js 22.14 or later in the 22 series ([.nvmrc](.nvmrc) pins the tested
 version), pnpm 10, and Docker.
 
@@ -69,26 +83,28 @@ docker compose up --detach --wait db && pnpm db:migrate && pnpm db:seed
 
 ```bash
 set -a; source .env; set +a
-BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add demo admin
+BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add analyst admin
 pnpm --filter @executive-bi/api start
 ```
 
-**3. Start the web app in a second terminal.**
+**3. Start the web app in a second terminal**, then open
+[127.0.0.1:5173](http://127.0.0.1:5173).
 
 ```bash
 pnpm --filter @executive-bi/web dev
 ```
 
-Open [127.0.0.1:5173](http://127.0.0.1:5173), sign in, and investigate August 2026.
 If something fails, see [troubleshooting](infra/postgres/README.md#troubleshooting).
+
+</details>
 
 <details>
 <summary><strong>Add a restricted user</strong></summary>
 
-List the customers the user may see:
+In the development setup, list the customers the user may see:
 
 ```bash
-BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add analyst restricted cust_acme
+BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add acme_only restricted cust_acme
 ```
 
 </details>
@@ -96,7 +112,7 @@ BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add 
 <details>
 <summary><strong>Connect a model</strong></summary>
 
-Add one provider to `.env`, then reload it and restart the API. Without a model,
+Add one provider to `.env`, then start the app again. In development, reload `.env` first. Without a model,
 follow-ups use a fixed set of sources, and questions are read by fixed rules alone.
 With one, questions the rules cannot read are sent to the provider, without the names
 of your customers. Google may use free-tier content to improve its products.

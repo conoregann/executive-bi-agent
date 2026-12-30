@@ -3,26 +3,20 @@ import { Pool } from 'pg';
 import { createPostgresMrrDeclineApi } from './index.js';
 import { createMrrDeclineServer } from './http-server.js';
 import { PostgresInvestigationStore } from './persistence/postgres-investigation-store.js';
-import { PostgresAccessStore } from './access.js';
+import { PostgresAccessStore, verifyPassword } from './access.js';
+import { LOCAL_DEMO_USER, readConfig } from './config.js';
 import { describeError, writeLog } from './log.js';
+import { loadWebFiles } from './web-files.js';
 
-const port = Number.parseInt(process.env.PORT ?? '3001', 10);
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString)
-  throw new Error('DATABASE_URL is required for persistent investigations.');
+const config = readConfig(process.env);
 const pool = new Pool({
-  connectionString,
+  connectionString: config.databaseUrl,
   max: 5,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
 });
-const analyticsConnectionString = process.env.ANALYTICS_DATABASE_URL;
-if (!analyticsConnectionString)
-  throw new Error(
-    'ANALYTICS_DATABASE_URL is required for read-only analytics.',
-  );
 const analyticsPool = new Pool({
-  connectionString: analyticsConnectionString,
+  connectionString: config.analyticsUrl,
   max: 5,
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
@@ -43,6 +37,22 @@ for (const [name, target] of [
   );
 }
 await pool.query('SELECT 1 FROM app.investigations LIMIT 1');
+const accessStore = new PostgresAccessStore(pool);
+if (config.hosted) {
+  const { rows } = await pool.query<{ role: string }>(
+    'SELECT current_user AS role',
+  );
+  if (rows[0]?.role !== 'executive_bi_app')
+    throw new Error(
+      'DATABASE_URL must use the executive_bi_app role when hosted.',
+    );
+  const demo = await accessStore.credentials(LOCAL_DEMO_USER.username);
+  if (
+    demo &&
+    (await verifyPassword(LOCAL_DEMO_USER.password, demo.passwordHash))
+  )
+    throw new Error('Remove the local demo user before hosting.');
+}
 const identity = await analyticsPool.query<{ role: string }>(
   'SELECT current_user AS role',
 );
@@ -50,22 +60,27 @@ if (identity.rows[0]?.role !== 'executive_bi_analytics')
   throw new Error(
     'Analytics connection must use the dedicated executive_bi_analytics role.',
   );
+const webFiles = config.webDirectory
+  ? await loadWebFiles(config.webDirectory)
+  : undefined;
 const server = createMrrDeclineServer(
   await createPostgresMrrDeclineApi(
     analyticsPool,
     new PostgresInvestigationStore(pool),
-    new PostgresAccessStore(pool),
+    accessStore,
   ),
   {
     log: writeLog,
+    httpsOnly: config.hosted,
+    ...(webFiles ? { webFiles } : {}),
     readiness: {
       application: () => pool.query('SELECT 1 FROM app.investigations LIMIT 1'),
       analytics: () => analyticsPool.query('SELECT 1'),
     },
   },
 );
-// Only this computer may connect until hosting adds HTTPS and request limits.
-server.listen(port, '127.0.0.1');
+// Only this computer may connect unless HOST says otherwise.
+server.listen(config.port, config.host);
 let stopping = false;
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

@@ -4,13 +4,14 @@ The local app uses PostgreSQL 16 in Docker. All data is synthetic.
 
 ## Connections
 
-| Variable                 | Role                     | Access                                                                      |
-| ------------------------ | ------------------------ | --------------------------------------------------------------------------- |
-| `DATABASE_URL`           | Database owner           | Writes users, sessions, and investigations in `app`                         |
-| `ANALYTICS_DATABASE_URL` | `executive_bi_analytics` | Reads approved `analytics` views; read-only by default, five-second timeout |
+| Variable                 | Role                                            | Access                                                                                     |
+| ------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`           | `executive_bi_app`, or the owner in development | Saves sessions and investigations in `app`, and reads its users. Only the owner adds users |
+| `ANALYTICS_DATABASE_URL` | `executive_bi_analytics`                        | Reads approved `analytics` views; read-only by default, five-second timeout                |
 
 The API requires both and refuses to start if the analytics connection uses
-another role. `POSTGRES_PORT` configures Docker only, so a changed port must also
+another role. When [hosted](../../docs/architecture/README.md#hosting), it also refuses
+the owner and every password published in this repository. `POSTGRES_PORT` configures Docker only, so a changed port must also
 be changed in both URLs. PostgreSQL accepts connections only from this computer.
 After changing its port settings or pulling an update to them, run `pnpm db:up` to
 recreate the container; its data is kept.
@@ -27,7 +28,9 @@ recreate the container; its data is kept.
 | `pnpm db:logs`    | Follow the database log.                                                                          |
 | `pnpm db:down`    | Stop PostgreSQL and keep its data.                                                                |
 
-A new volume needs `db:up`, `db:migrate`, then `db:seed`. After pulling an update,
+`docker compose up --build` runs `setup.sh`, which migrates, sets the role passwords,
+seeds, and adds the local demo user. To work without the app container, a new volume
+needs `db:up`, `db:migrate`, then `db:seed`. After pulling an update,
 run `db:migrate`, and `db:seed` if the synthetic company changed.
 
 ## Migrations

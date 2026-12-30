@@ -12,10 +12,54 @@ services:
       - ./infra/postgres:/workspace:ro
       - ./data/synthetic:/fixtures:ro
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB',
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Runs once, before the app: migrations, synthetic data, and the demo user.
+  setup:
+    build:
+      context: .
+      target: setup
+    environment:
+      PGHOST: db
+      POSTGRES_DB: ${POSTGRES_DB:-executive_bi}
+      POSTGRES_USER: ${POSTGRES_USER:-executive_bi}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-executive_bi_local_only}
+      APP_DB_PASSWORD: synthetic_app_local_only
+      ANALYTICS_DB_PASSWORD: synthetic_analytics_local_only
+      BI_LOCAL_ONLY: 'true'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build:
+      context: .
+      target: app
+    environment:
+      HOST: 0.0.0.0
+      PORT: '3001'
+      # The port below is published to this computer alone.
+      BI_LOCAL_ONLY: 'true'
+      DATABASE_URL: postgres://executive_bi_app:synthetic_app_local_only@db:5432/${POSTGRES_DB:-executive_bi}
+      ANALYTICS_DATABASE_URL: postgres://executive_bi_analytics:synthetic_analytics_local_only@db:5432/${POSTGRES_DB:-executive_bi}
+      # Optional, from the shell or .env. Nothing else there reaches the app.
+      GEMINI_API_KEY:
+      GEMINI_INVESTIGATION_MODEL:
+      OPENAI_API_KEY:
+      OPENAI_INVESTIGATION_MODEL:
+      INVESTIGATION_MODEL_PROVIDER:
+    ports:
+      - '127.0.0.1:${APP_PORT:-3000}:3001'
+    depends_on:
+      setup:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

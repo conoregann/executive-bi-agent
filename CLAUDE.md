@@ -10,6 +10,8 @@ These rules apply everywhere. A nested `CLAUDE.md` adds local requirements.
 ## Commands
 
 ```bash
+docker compose up --build                 # the whole app on port 3000, with a demo user
+node infra/smoke-test.mjs                 # checks that running app from outside
 pnpm check                                # type checks
 pnpm lint                                 # type-aware ESLint; warnings fail
 pnpm test                                 # all tests; database tests skip without both database URLs
