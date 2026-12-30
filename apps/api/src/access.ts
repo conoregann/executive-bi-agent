@@ -22,6 +22,8 @@ export interface AccessStore {
   saveSession(hash: string, userId: string, expiresAt: Date): Promise<void>;
   sessionUser(hash: string): Promise<string | undefined>;
   deleteSession(hash: string): Promise<void>;
+  /** Adds a demo visitor, already signed in. */
+  startVisit(hash: string, expiresAt: Date): Promise<string>;
 }
 export const tokenHash = (token: string) =>
   createHash('sha256').update(token).digest('hex');
@@ -49,43 +51,6 @@ export async function verifyPassword(
 /** Checked for unknown usernames, so they take as long to refuse as known ones. */
 export const UNKNOWN_USER_HASH = `${'0'.repeat(32)}:${'0'.repeat(128)}`;
 
-const MAX_SIGN_IN_ATTEMPTS = 10;
-const SIGN_IN_WINDOW_MS = 15 * 60 * 1000;
-
-/** Limits failed sign-ins per username, in this process only. */
-export class SignInThrottle {
-  // Windows are equally long, so insertion order is also expiry order.
-  private readonly attempts = new Map<
-    string,
-    { count: number; endsAt: number }
-  >();
-
-  /**
-   * Counts an attempt before its password is checked, so parallel guesses
-   * cannot slip past. Returns the seconds to wait when it must be refused.
-   */
-  begin(username: string): number | undefined {
-    const now = Date.now();
-    for (const [name, { endsAt }] of this.attempts) {
-      if (endsAt > now) break;
-      this.attempts.delete(name);
-    }
-    const current = this.attempts.get(username);
-    if (!current)
-      this.attempts.set(username, {
-        count: 1,
-        endsAt: now + SIGN_IN_WINDOW_MS,
-      });
-    else if (current.count >= MAX_SIGN_IN_ATTEMPTS)
-      return Math.ceil((current.endsAt - now) / 1000);
-    else current.count += 1;
-    return undefined;
-  }
-
-  succeed(username: string): void {
-    this.attempts.delete(username);
-  }
-}
 export class PostgresAccessStore implements AccessStore {
   constructor(private readonly pool: Pick<Pool, 'query'>) {}
   async credentials(username: string) {
@@ -141,6 +106,17 @@ export class PostgresAccessStore implements AccessStore {
     await this.pool.query('DELETE FROM app.sessions WHERE token_hash = $1', [
       hash,
     ]);
+  }
+  async startVisit(hash: string, expiresAt: Date): Promise<string> {
+    const result = await this.pool.query<{ user_id: string }>(
+      'SELECT app.start_visit($1, $2) AS user_id',
+      [hash, expiresAt],
+    );
+    return result.rows[0]!.user_id;
+  }
+  /** Removes visitors of more than a day ago, with everything they saved. */
+  async deleteOldVisits(): Promise<void> {
+    await this.pool.query('SELECT app.delete_old_visits()');
   }
 }
 export function resolveScope(

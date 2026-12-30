@@ -37,3 +37,7 @@ jobs:
       - name: Build and start the app as one container
         run: docker compose up --detach --build --wait app
       - run: node infra/smoke-test.mjs
+      - name: Start it again as a public demo
+        run: docker compose up --detach --wait app && node infra/smoke-test.mjs http://127.0.0.1:3000 visitor
+        env:
+          BI_DEMO: 'true'

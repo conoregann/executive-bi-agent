@@ -66,11 +66,14 @@ export function QuestionBar({
     let read: QuestionResolution | undefined;
     const latest = await reading.run('Reading the question…', async () => {
       read = await resolveQuestion(question);
+      const budget = read.modelBudgetSpent
+        ? ' Today’s AI model limit is used up, so only the app’s own rules read this question.'
+        : '';
       return {
         answer: read,
         message:
           read.status !== 'resolved'
-            ? read.message
+            ? read.message + budget
             : read.readBy === 'model'
               ? `An AI model matched your question to the one below${read.unknownWords ? `, because the app does not know “${read.unknownWords}”` : ''}. Check it, then select Investigate.`
               : 'Read as the question below. Check it, then select Investigate.',

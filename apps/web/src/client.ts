@@ -21,6 +21,24 @@ import {
 } from '@executive-bi/schemas';
 
 let sessionToken: string | undefined;
+/** Whether this server lets visitors in without an account. */
+export async function readDemo(): Promise<boolean> {
+  const response = await fetch('/v1/demo', { cache: 'no-store' });
+  const body = (await response.json()) as { available?: unknown };
+  return body.available === true;
+}
+export async function startVisit() {
+  const response = await fetch('/v1/demo', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+    cache: 'no-store',
+  });
+  if (response.status === 429)
+    throw new Error('The demo is busy. Please try again later.');
+  if (!response.ok) throw new Error('The demo is unavailable.');
+  await keepSession(response);
+}
 export async function login(username: string, password: string) {
   const response = await fetch('/v1/sessions', {
     method: 'POST',
@@ -31,6 +49,9 @@ export async function login(username: string, password: string) {
   if (response.status === 429)
     throw new Error('Too many sign-in attempts. Try again in 15 minutes.');
   if (!response.ok) throw new Error('Sign in failed. Check your credentials.');
+  await keepSession(response);
+}
+async function keepSession(response: Response) {
   const body: unknown = await response.json();
   if (
     !body ||
@@ -40,7 +61,6 @@ export async function login(username: string, password: string) {
   )
     throw new Error('Sign in failed.');
   sessionToken = body.sessionToken;
-  return body as { sessionToken: string; role: string; customerIds: string[] };
 }
 /** Forgets the session here at once, then ends it on the server. */
 export async function signOut() {
@@ -68,6 +88,8 @@ async function sessionFetch(input: RequestInfo | URL, init: RequestInit = {}) {
 }
 
 export async function readJson(response: Response): Promise<unknown> {
+  if (response.status === 429)
+    throw new Error('Too many requests. Wait a while, then try again.');
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok && response.status !== 422)
     throw new Error(

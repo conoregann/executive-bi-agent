@@ -67,4 +67,15 @@ export class MemoryAccess {
   async deleteSession(hash) {
     this.sessions.delete(hash);
   }
+  async startVisit(hash) {
+    const userId = `visitor_${this.users.size}`;
+    this.users.set(userId, {
+      userId,
+      role: 'admin',
+      active: true,
+      customerIds: [],
+    });
+    this.sessions.set(hash, userId);
+    return userId;
+  }
 }

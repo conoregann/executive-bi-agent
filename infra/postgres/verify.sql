@@ -201,6 +201,10 @@ BEGIN
  OR has_table_privilege('executive_bi_analytics', 'app.sessions', 'SELECT') THEN
   RAISE EXCEPTION 'User access tables are exposed to PUBLIC';
  END IF;
+ IF has_function_privilege('executive_bi_analytics', 'app.start_visit(text, timestamptz)', 'EXECUTE')
+ OR has_function_privilege('executive_bi_analytics', 'app.delete_old_visits()', 'EXECUTE') THEN
+  RAISE EXCEPTION 'Demo functions are exposed to PUBLIC';
+ END IF;
 END $$;
 
 -- The API's own role reaches app only, and cannot change users or grants.

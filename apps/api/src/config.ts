@@ -41,6 +41,8 @@ export function readConfig(environment: Record<string, string | undefined>) {
       if (!password || PUBLISHED_PASSWORDS.includes(password))
         throw new Error(`${name} needs its own password when hosted.`);
     }
+  const demo = environment.BI_DEMO === 'true';
+  const calls = wholeNumber(environment, 'MODEL_DAILY_CALLS');
   return {
     databaseUrl,
     analyticsUrl,
@@ -48,7 +50,26 @@ export function readConfig(environment: Record<string, string | undefined>) {
     port,
     hosted,
     webDirectory: environment.WEB_DIRECTORY || undefined,
+    demo,
+    /** A public model budget always has a limit. */
+    modelDailyCalls: calls ?? (hosted || demo ? 200 : undefined),
+    /** Undefined when no one but the operator can send requests. */
+    limitBehindProxies:
+      hosted || demo
+        ? (wholeNumber(environment, 'PROXY_HOPS') ?? 0)
+        : undefined,
   };
+}
+
+function wholeNumber(
+  environment: Record<string, string | undefined>,
+  name: string,
+): number | undefined {
+  const value = environment[name];
+  if (!value) return undefined;
+  if (!/^\d{1,6}$/u.test(value))
+    throw new Error(`${name} must be a whole number.`);
+  return Number(value);
 }
 
 /** The driver also takes a password from the query, which wins over the other. */

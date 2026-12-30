@@ -9,6 +9,7 @@ import { Readable } from 'node:stream';
 
 import type { MrrDeclineApi } from './index.js';
 import { routeTemplate } from './features/mrr/routes.js';
+import { clientAddress, RequestLimits } from './limits.js';
 import { describeError, withRequestLog, type Log } from './log.js';
 import type { WebFile } from './web-files.js';
 
@@ -30,6 +31,8 @@ export interface ServerOptions {
   webFiles?: ReadonlyMap<string, WebFile>;
   /** Tells browsers to use only HTTPS from now on. The host must provide it. */
   httpsOnly?: boolean;
+  /** Limits requests per address, found behind this many proxies of the host. */
+  limitBehindProxies?: number;
 }
 
 export function createMrrDeclineServer(
@@ -39,8 +42,11 @@ export function createMrrDeclineServer(
     readiness = {},
     webFiles,
     httpsOnly = false,
+    limitBehindProxies,
   }: ServerOptions = {},
 ): Server {
+  const limits =
+    limitBehindProxies === undefined ? undefined : new RequestLimits();
   return createServer((request, response) => {
     const requestId = randomUUID();
     const requestLog: Log = (entry) => log({ ...entry, requestId });
@@ -95,6 +101,18 @@ export function createMrrDeclineServer(
         return sendFile(request, response, file);
       }
       route = routeTemplate(pathname) ?? route;
+      const waitSeconds = limits?.begin(
+        clientAddress(request, limitBehindProxies ?? 0),
+        apiRequest.method,
+        route,
+      );
+      if (waitSeconds !== undefined) {
+        response.setHeader('retry-after', String(waitSeconds));
+        return sendJson(response, 429, {
+          status: 'too_many_requests',
+          error: 'Too many requests. Try again later.',
+        });
+      }
       try {
         const apiResponse = await api.fetch(apiRequest);
         // Read the body first: a failure here must still be able to send 503.

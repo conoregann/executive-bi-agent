@@ -215,3 +215,16 @@ test('colors keep the contrast that automated rules do not measure', async (t) =
   ])
     assert.ok(ratios[name] >= minimum, `${name}: ${ratios[name]}`);
 });
+
+test('the demo sign-in screen meets the same rules', async (t) => {
+  const demo = await startApp({}, undefined, true);
+  t.after(() => demo.close());
+  const context = await demo.browser.newContext();
+  const page = await context.newPage();
+  await page.goto(demo.url);
+  await page.getByRole('button', { name: 'Try the demo' }).waitFor();
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await audit(page, `demo sign-in at ${width} px`);
+  }
+});
