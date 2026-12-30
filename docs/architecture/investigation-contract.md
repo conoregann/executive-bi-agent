@@ -28,7 +28,8 @@ finished can be neither read nor reused.
 
 ## Routes
 
-Every route requires a [session](access-contract.md#sessions).
+Every route requires a [session](access-contract.md#sessions). A hosted app may answer any
+of them with `429`: see [limits](README.md#limits).
 
 | Route                                             | Result                                                                               |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------ |

@@ -73,6 +73,8 @@ words they do not know, or find no metric in it.
   the model fails.
 - **Shown.** The reply lists the unknown words, and the page says that a model matched
   the question because of them.
+- **Out of budget.** When today's [model calls](../architecture/README.md#limits) are used
+  up, the rules answer alone. The reply has `modelBudgetSpent`, and the page says so.
 
 A customer the user may not see gets the same reply as one that does not exist.
 
