@@ -11,12 +11,12 @@ _month_ for _customers_?”
 
 - **Reading.** The API [reads](../discovery/question-contract.md#new-questions) a typed
   question, and the sentence then shows the month, customers, and follow-up it was read
-  as. It says when a model chose the topic, and over which words. Nothing runs until the user selects Investigate, and each part can be changed first.
+  as. It says when a model chose the topic, and over which words. Nothing runs until the
+  user selects Investigate, and each part can be changed first.
 - **Clarifying.** A question that is unclear or cannot be fully answered gets the
   reason and questions to ask instead. The sentence stays as it was.
 - **Follow-up.** One that the question asked for runs after the answer, as the first step
   of the path. Reasons are skipped when no customer lost MRR.
-
 - **Months.** The latest month that can be investigated is chosen first. A month
   without complete data, or without a complete month before it, is listed but cannot
   be chosen. The API still decides, and a blocked month is explained.
@@ -157,9 +157,9 @@ Each figure opens its trail, including the parent evidence it relies on.
 ## Deployment and failures
 
 Local Vite development proxies `/v1` to the fixed separate Node API
-at `http://127.0.0.1:3001`. Production hosting must serve the built assets and
-proxy that prefix to the API; Vite's development server is not a production
-backend. No upstream destination is accepted from browser input.
+at `http://127.0.0.1:3001`. Elsewhere the API
+[serves the built page](README.md#hosting) from its own address; Vite's development
+server is not a production backend. No upstream destination is accepted from browser input.
 
 Submission and evidence loading states are announced. Invalid form scope,
 blocked evidence, unavailable services, and failed evidence reads have visible
