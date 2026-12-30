@@ -10,19 +10,36 @@ import { Readable } from 'node:stream';
 import type { MrrDeclineApi } from './index.js';
 import { routeTemplate } from './features/mrr/routes.js';
 import { describeError, withRequestLog, type Log } from './log.js';
+import type { WebFile } from './web-files.js';
 
 const READINESS_TIMEOUT_MS = 3_000;
+/** The page loads only its own files, and no site may frame it. */
+const SECURITY_HEADERS = {
+  'content-security-policy':
+    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+  'referrer-policy': 'no-referrer',
+  'x-content-type-options': 'nosniff',
+};
 
 export interface ServerOptions {
   /** Receives one entry per request, plus one per failure inside it. */
   log?: Log;
   /** Named checks that must all succeed before the server reports ready. */
   readiness?: Record<string, () => Promise<unknown>>;
+  /** The built web app by URL path, when this server also serves the page. */
+  webFiles?: ReadonlyMap<string, WebFile>;
+  /** Tells browsers to use only HTTPS from now on. The host must provide it. */
+  httpsOnly?: boolean;
 }
 
 export function createMrrDeclineServer(
   api: Pick<MrrDeclineApi, 'fetch'>,
-  { log = () => {}, readiness = {} }: ServerOptions = {},
+  {
+    log = () => {},
+    readiness = {},
+    webFiles,
+    httpsOnly = false,
+  }: ServerOptions = {},
 ): Server {
   return createServer((request, response) => {
     const requestId = randomUUID();
@@ -30,6 +47,10 @@ export function createMrrDeclineServer(
     const started = performance.now();
     let route = 'unmatched';
     response.setHeader('x-request-id', requestId);
+    for (const [name, value] of Object.entries(SECURITY_HEADERS))
+      response.setHeader(name, value);
+    if (httpsOnly)
+      response.setHeader('strict-transport-security', 'max-age=31536000');
     response.on('close', () => {
       const completed = response.writableFinished;
       if (
@@ -68,6 +89,11 @@ export function createMrrDeclineServer(
           status: ready ? 'ok' : 'unavailable',
         });
       }
+      const file = webFiles?.get(pathname);
+      if (file && (request.method === 'GET' || request.method === 'HEAD')) {
+        route = 'web';
+        return sendFile(request, response, file);
+      }
       route = routeTemplate(pathname) ?? route;
       try {
         const apiResponse = await api.fetch(apiRequest);
@@ -87,6 +113,24 @@ export function createMrrDeclineServer(
       }
     });
   });
+}
+
+function sendFile(
+  request: IncomingMessage,
+  response: ServerResponse,
+  { headers, body, gzipped }: WebFile,
+): void {
+  const zip =
+    gzipped !== undefined &&
+    /\bgzip\b/u.test(String(request.headers['accept-encoding'] ?? ''));
+  const content = zip ? gzipped : body;
+  response.writeHead(200, {
+    ...headers,
+    vary: 'accept-encoding',
+    ...(zip ? { 'content-encoding': 'gzip' } : {}),
+    'content-length': content.length,
+  });
+  response.end(request.method === 'HEAD' ? undefined : content);
 }
 
 function sendJson(
