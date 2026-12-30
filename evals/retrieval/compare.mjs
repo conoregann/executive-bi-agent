@@ -70,6 +70,11 @@ async function cited(corpus) {
   return found;
 }
 
+// A search returns five excerpts at most. With more to choose from, padding would no
+// longer show the limit, so measure it another way then.
+const tagged = documents.filter(({ customerIds }) => customerIds?.length);
+if (tagged.length > 5 || tagged.some(({ content }) => content.length > 1_000))
+  throw new Error('Too many documents to measure the limit by padding them.');
 /** Every word the application searches for, so that no document is ranked out. */
 const SEARCHED = 'cancelled pricing payment support budget cancellation';
 const keyword = await cited(documents);

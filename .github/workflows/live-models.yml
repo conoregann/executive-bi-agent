@@ -24,7 +24,6 @@ on:
         description: USD per million output tokens, for a paid model
       max_usd:
         description: Spending limit in USD, for a paid model
-        default: '1'
 
 permissions:
   contents: read
@@ -35,7 +34,8 @@ concurrency: live-models
 jobs:
   evaluate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # A run takes about ten minutes, and far longer when the provider is busy.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -58,6 +58,11 @@ jobs:
           MAX_USD: ${{ inputs.max_usd }}
         run: |
           if [ "$FREE" = true ]; then
+            # A free run has no spending limit, so it must not hide a paid one.
+            if [ "$PROVIDER" != gemini ] || [ -n "$INPUT_PRICE$OUTPUT_PRICE$MAX_USD" ]; then
+              echo 'Untick "free" to use OpenAI, prices, or a spending limit.' >&2
+              exit 1
+            fi
             limits=(--free)
           else
             limits=(--input-price "$INPUT_PRICE" --output-price "$OUTPUT_PRICE" --max-usd "$MAX_USD")
