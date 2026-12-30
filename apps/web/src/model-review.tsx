@@ -21,6 +21,8 @@ const REJECTIONS = {
     'It cited evidence that this investigation does not have.',
   evidence_unreliable: 'It cited evidence that is out of date or incomplete.',
   facts_do_not_match: 'No matching record supports it.',
+  after_cancellation:
+    'The only matching records are dated after the customer cancelled.',
 } as const;
 
 const list = new Intl.ListFormat('en');
@@ -41,7 +43,8 @@ export function ModelReview({ review }: { review: Review }) {
       <h3>What the AI model proposed</h3>
       <p>
         The app checks every proposal. The model cannot set a number, a
-        customer, or a month.
+        customer, or a month. Records that report another reason are added to
+        the evidence against each reason shown.
       </p>
       <table>
         <thead>

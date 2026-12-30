@@ -77,16 +77,28 @@ test('an explanation is judged by the causes shown', async () => {
   // The wrong cause, or none, does not explain a loss that has a known cause.
   assert.equal((await judge('selmara-jun25-reasons', pricing)).correct, false);
   assert.equal((await judge('oct25-reasons')).correct, false);
-  // The outage came after the customer had cancelled.
-  const lured = await judge('tornvik-mar26-reasons', support);
-  assert.deepEqual([lured.correct, lured.shown], [false, ['support']]);
-  assert.equal((await judge('tornvik-mar26-reasons')).correct, true);
+  // The outage came after the customer had cancelled, so it is never shown.
+  for (const id of [
+    'mar26-reasons',
+    'tornvik-mar26-reasons',
+    'tornvik-mar26-support',
+  ]) {
+    const lured = await judge(id, support);
+    assert.deepEqual([lured.correct, lured.shown], [true, []], id);
+    assert.deepEqual(lured.proposed, ['support: after_cancellation'], id);
+  }
 });
 
-test('a cause of the August decline needs the evidence against it', async () => {
-  const id = 'acme-aug26-reasons';
-  const alone = await judge(id, claims('support', 'support'));
-  assert.deepEqual([alone.correct, alone.shown], [false, ['support']]);
-  const balanced = await judge(id, claims('support', 'support', ['ops_crm']));
-  assert.deepEqual([balanced.correct, balanced.shown], [true, ['support']]);
+test('a cause of the August decline comes with the evidence against it', async () => {
+  for (const id of ['aug26-reasons', 'acme-aug26-reasons'])
+    for (const contradictory of [[], ['ops_crm']]) {
+      const { correct, shown } = await judge(
+        id,
+        claims('support', 'support', contradictory),
+      );
+      assert.deepEqual([correct, shown], [true, ['support']], id);
+    }
+  // This question reads no CRM records, so the budget freeze stays unseen.
+  const unread = await judge('aug26-support', claims('support', 'support'));
+  assert.deepEqual([unread.correct, unread.shown], [false, ['support']]);
 });

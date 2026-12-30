@@ -34,6 +34,8 @@ const REJECTIONS: Record<Rejection, string> = {
   evidence_unavailable: 'cited evidence is unavailable or disallowed',
   evidence_unreliable: 'cited evidence is stale, incomplete or invalid',
   facts_do_not_match: 'matching operational facts do not support it',
+  after_cancellation:
+    'the only matching records are dated after the customer cancelled',
 };
 
 type CrossSourceRequest = {
@@ -235,9 +237,14 @@ export function crossSourceFollowUp(
                 const proposal = modelSynthesisSchema.parse(reply);
                 // Kept even when no hypothesis survives and the step fails.
                 review.synthesis = { hypotheses: [] };
+                const left = cancellations(parent);
                 const supported: CrossSourceRecord['hypotheses'] = [];
                 for (const hypothesis of proposal.hypotheses) {
-                  const rejection = hypothesisRejection(hypothesis, evidence);
+                  const rejection = hypothesisRejection(
+                    hypothesis,
+                    evidence,
+                    left,
+                  );
                   review.synthesis.hypotheses.push({
                     ...hypothesis,
                     ...(rejection ? { rejection } : {}),
@@ -246,7 +253,8 @@ export function crossSourceFollowUp(
                     warnings.push(
                       `Rejected ${hypothesis.kind} hypothesis: ${REJECTIONS[rejection]}.`,
                     );
-                  else supported.push(hypothesis);
+                  else
+                    supported.push(withConflicts(hypothesis, evidence, left));
                 }
                 if (proposal.hypotheses.length > 0 && supported.length === 0)
                   throw new Error('No supported hypotheses');
@@ -416,20 +424,98 @@ async function readDocuments(
   };
 }
 
-function validHypotheses(
-  hypotheses: CrossSourceRecord['hypotheses'],
-  evidence: readonly InvestigationEvidence[],
-): boolean {
-  return hypotheses.every(
-    (hypothesis) => hypothesisRejection(hypothesis, evidence) === undefined,
-  );
+/** When each customer that left did so, from the metric evidence of the path. */
+function cancellations(
+  source: InvestigationSource | undefined,
+): ReadonlyMap<string, string> {
+  const left = new Map<string, string>();
+  for (let item = source; item; item = item.parent)
+    for (const { scope, content } of item.evidence) {
+      if (
+        scope.metric !== 'customer_mrr_movement' ||
+        !Array.isArray(content.records)
+      )
+        continue;
+      const rows = (content.records as Record<string, unknown>[]).filter(
+        ({ month }) => month === item.record.month,
+      );
+      const staying = new Set(
+        rows.flatMap((row) => (row.cancelledAt ? [] : [row.customerId])),
+      );
+      for (const { customerId, cancelledAt } of rows) {
+        const id = String(customerId);
+        const date = String(cancelledAt);
+        // The customer left when its last subscription ended.
+        if (!staying.has(customerId) && date > (left.get(id) ?? ''))
+          left.set(id, date);
+      }
+    }
+  return left;
 }
-/** Whether the hypotheses shown are the ones the review says were accepted. */
-function matchesReview({ hypotheses, modelReview }: CrossSourceRecord) {
-  if (!modelReview) return true;
-  const accepted = (modelReview.synthesis?.hypotheses ?? []).filter(
-    ({ rejection }) => rejection === undefined,
+
+const operationalRows = (item: InvestigationEvidence) => {
+  const parsed = operationalSnapshotSchema.safeParse({
+    label: 'synthetic',
+    coverage: [],
+    rows: item.content.rows,
+  });
+  return parsed.success ? parsed.data.rows : [];
+};
+
+/** The reason for a loss that a CRM or support record reports, if any. */
+const REPORTED_REASONS: Record<string, string> = {
+  pricing_objection: 'pricing',
+  budget_frozen: 'budget',
+  escalation: 'support',
+};
+
+/** Adds the records that report another reason, which the model may leave out. */
+function withConflicts(
+  hypothesis: CrossSourceRecord['hypotheses'][number],
+  evidence: readonly InvestigationEvidence[],
+  left: ReadonlyMap<string, string>,
+): CrossSourceRecord['hypotheses'][number] {
+  const conflicts = evidence.filter(
+    (item) =>
+      item.integrity === 'valid' &&
+      operationalRows(item).some((row) => {
+        const reason = REPORTED_REASONS[row.category];
+        return (
+          reason !== undefined &&
+          reason !== hypothesis.kind &&
+          !isAfterCancellation(row, left)
+        );
+      }),
   );
+  return {
+    ...hypothesis,
+    contradictoryEvidenceIds: [
+      ...new Set([
+        ...hypothesis.contradictoryEvidenceIds,
+        ...conflicts.map((item) => item.evidenceId),
+      ]),
+    ],
+  };
+}
+
+const isAfterCancellation = (
+  row: { customerId: string; observedAt: string },
+  left: ReadonlyMap<string, string>,
+) => {
+  const date = left.get(row.customerId);
+  return date !== undefined && Date.parse(row.observedAt) > Date.parse(date);
+};
+
+/** Whether the hypotheses shown are the ones the review says were accepted. */
+function matchesReview(
+  { hypotheses, modelReview }: CrossSourceRecord,
+  evidence: readonly InvestigationEvidence[],
+  left: ReadonlyMap<string, string>,
+) {
+  if (!modelReview) return true;
+  const accepted = (modelReview.synthesis?.hypotheses ?? [])
+    .filter(({ rejection }) => rejection === undefined)
+    .map((hypothesis) => withConflicts(hypothesis, evidence, left));
   const identify = (items: CrossSourceRecord['hypotheses']) =>
     JSON.stringify(
       items.map((item) => [
@@ -443,6 +529,7 @@ function matchesReview({ hypotheses, modelReview }: CrossSourceRecord) {
 function hypothesisRejection(
   h: CrossSourceRecord['hypotheses'][number],
   evidence: readonly InvestigationEvidence[],
+  left: ReadonlyMap<string, string>,
 ): Rejection | undefined {
   const byId = new Map(evidence.map((item) => [item.evidenceId, item]));
   const references = [
@@ -453,24 +540,16 @@ function hypothesisRejection(
   if (references.some((id) => byId.get(id)!.integrity !== 'valid'))
     return 'evidence_unreliable';
   const required = h.kind === 'pricing' ? 'crm' : h.kind;
-  const supported = h.supportingEvidenceIds.some((id) => {
+  const matching = h.supportingEvidenceIds.flatMap((id) => {
     const item = byId.get(id)!;
-    if (item.scope.source !== required || !Array.isArray(item.content.rows))
-      return false;
-    const rows = operationalSnapshotSchema.safeParse({
-      label: 'synthetic',
-      coverage: [],
-      rows: item.content.rows,
-    });
-    if (!rows.success) return false;
-    if (h.kind === 'pricing')
-      return rows.data.rows.some((row) => row.category === 'pricing_objection');
-    if (h.kind === 'support')
-      return rows.data.rows.some((row) => row.category === 'escalation');
-    return rows.data.rows.some(
+    if (item.scope.source !== required) return [];
+    const rows = operationalRows(item);
+    if (h.kind !== 'usage')
+      return rows.filter((row) => REPORTED_REASONS[row.category] === h.kind);
+    return rows.filter(
       (row) =>
         row.month === item.scope.month &&
-        rows.data.rows.some(
+        rows.some(
           (prior) =>
             prior.customerId === row.customerId &&
             prior.month === item.scope.previousMonth &&
@@ -480,7 +559,10 @@ function hypothesisRejection(
         ),
     );
   });
-  return supported ? undefined : 'facts_do_not_match';
+  if (matching.length === 0) return 'facts_do_not_match';
+  return matching.every((row) => isAfterCancellation(row, left))
+    ? 'after_cancellation'
+    : undefined;
 }
 
 export function readCrossSourceAnswer(
@@ -510,11 +592,14 @@ export function readCrossSourceAnswer(
   )
     return unavailable;
   const losses = retainedLosses(parent);
+  const left = cancellations(parent);
   if (
     !losses ||
     JSON.stringify(losses) !== JSON.stringify(record.customerIds) ||
-    !validHypotheses(record.hypotheses, evidence) ||
-    !matchesReview(record)
+    record.hypotheses.some((item) =>
+      hypothesisRejection(item, evidence, left),
+    ) ||
+    !matchesReview(record, evidence, left)
   )
     return unavailable;
   const operational = evidence.filter(

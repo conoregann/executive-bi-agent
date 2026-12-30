@@ -938,6 +938,7 @@ export const modelReviewSchema = z
                   'evidence_unavailable',
                   'evidence_unreliable',
                   'facts_do_not_match',
+                  'after_cancellation',
                 ])
                 .optional(),
             }),
