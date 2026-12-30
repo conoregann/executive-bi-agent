@@ -202,3 +202,18 @@ BEGIN
   RAISE EXCEPTION 'User access tables are exposed to PUBLIC';
  END IF;
 END $$;
+
+-- The API's own role reaches app only, and cannot change users or grants.
+DO $$ BEGIN
+ IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'executive_bi_app'
+   AND (rolsuper OR rolcreaterole OR rolcreatedb OR rolbypassrls))
+ OR has_schema_privilege('executive_bi_app', 'raw', 'USAGE')
+ OR has_schema_privilege('executive_bi_app', 'staging', 'USAGE')
+ OR has_schema_privilege('executive_bi_app', 'analytics', 'USAGE')
+ OR has_schema_privilege('executive_bi_app', 'app', 'CREATE')
+ OR has_table_privilege('executive_bi_app', 'app.users', 'INSERT, UPDATE, DELETE')
+ OR has_table_privilege('executive_bi_app', 'app.user_customer_scopes', 'INSERT, UPDATE, DELETE')
+ OR has_table_privilege('executive_bi_app', 'app.investigations', 'DELETE') THEN
+  RAISE EXCEPTION 'Application role permission boundary failed';
+ END IF;
+END $$;

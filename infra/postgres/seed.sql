@@ -10,8 +10,10 @@ DELETE FROM raw.customers;
 DELETE FROM raw.subscription_month_coverage;
 DELETE FROM raw.source_snapshots;
 
+-- Read by psql, because a hosted database server cannot open this file.
+\set company `cat /fixtures/company.json`
 CREATE TEMPORARY TABLE company ON COMMIT DROP AS
-SELECT pg_read_file('/fixtures/company.json')::jsonb AS data;
+SELECT :'company'::jsonb AS data;
 
 INSERT INTO raw.source_snapshots (source, freshness)
 SELECT data->>'source', (data->>'freshness')::timestamptz FROM company;
