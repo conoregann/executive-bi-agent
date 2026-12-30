@@ -13,44 +13,8 @@ its source.
 
 ![An answer for August 2026: MRR fell €1,670 (1.1%). A chart shows losses in red and gains in blue from one zero line, and a panel follows the figure to its calculation, queries, and source records](docs/images/answer.png)
 
-> **Status:** working local prototype. The company and all of its data are
-> synthetic. Model evaluation and a public demo are [planned](docs/plan.md).
-
-## Principles
-
-| Principle                           | What it means                                                      |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| **Code calculates; models propose** | A model can suggest sources and explanations, never a number.      |
-| **Every claim opens its evidence**  | Each figure leads to its calculation, query, or document.          |
-| **It says what it does not know**   | Missing or conflicting evidence is shown, not filled in.           |
-| **Access follows the data**         | Removing a user's access also closes the answers they already had. |
-
-## How it works
-
-```mermaid
-flowchart LR
-  Q[Month and customers] --> A[Check access]
-  A --> C[Calculate and reconcile]
-  C --> S[Search related records]
-  S --> E[Store evidence]
-  E --> R[Cited answer]
-  M[Optional model] -. follow-up proposals .-> V[Validate]
-  V -.-> E
-```
-
-If required figures are missing or do not add up, the investigation stops and
-says why. See the [architecture](docs/architecture/README.md).
-
-## Results
-
-| Measure                         | Today                                       |
-| ------------------------------- | ------------------------------------------- |
-| Automated tests                 | 145 passed                                  |
-| Evidence and model-safety cases | 47 of 47 passed                             |
-| First answer                    | 95% within 1.4 ms, in memory on 5 customers |
-| Live model accuracy and cost    | Not measured yet                            |
-
-[Results](docs/results.md) explains each figure, its limits, and how to reproduce it.
+> **Status:** runs on your computer. The company and all of its data are synthetic.
+> Comparing live models and a public demo come [next](docs/plan.md).
 
 ## Quick start
 
@@ -112,10 +76,13 @@ BI_USER_PASSWORD='<choose a password>' pnpm --filter @executive-bi/api user:add 
 <details>
 <summary><strong>Connect a model</strong></summary>
 
-Add one provider to `.env`, then start the app again. In development, reload `.env` first. Without a model,
-follow-ups use a fixed set of sources, and questions are read by fixed rules alone.
-With one, questions the rules cannot read are sent to the provider, without the names
-of your customers. Google may use free-tier content to improve its products.
+Add one provider to `.env`, then start the app again. In development, reload `.env`
+first.
+
+- **Without a model,** follow-ups use a fixed set of sources, and questions are read by
+  fixed rules alone.
+- **With one,** questions the rules cannot read are sent to the provider, without the
+  names of your customers. Google may use free-tier content to improve its products.
 
 | Provider | Variables                                                 |
 | -------- | --------------------------------------------------------- |
@@ -126,15 +93,59 @@ If both are set, Gemini is used unless `INVESTIGATION_MODEL_PROVIDER=openai`.
 
 </details>
 
+## Principles
+
+| Principle                           | What it means                                                      |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| **Code calculates; models propose** | A model can suggest sources and explanations, never a number.      |
+| **Every claim opens its evidence**  | Each figure leads to its calculation, query, or document.          |
+| **It says what it does not know**   | Missing or conflicting evidence is shown, not filled in.           |
+| **Access follows the data**         | Removing a user's access also closes the answers they already had. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  Q[Question, or month and customers] --> A[Check access]
+  A --> C[Calculate and reconcile]
+  C --> S[Search related records]
+  S --> E[Store evidence]
+  E --> R[Cited answer]
+  M[Optional model] -. follow-up proposals .-> V[Validate]
+  V -.-> E
+```
+
+If required figures are missing or do not add up, the investigation stops and
+says why. See the [architecture](docs/architecture/README.md).
+
+## Results
+
+| Measure                                       | Result                                   | Target           |
+| --------------------------------------------- | ---------------------------------------- | ---------------- |
+| Automated tests                               | 279 passed                               | All              |
+| Evidence and model-safety cases               | 47 of 47 passed                          | All              |
+| First answer, 200 customers, one user         | 95% within 21.6 ms                       | Within 1 second  |
+| First answer, 200 customers, 50 users at once | 95% within 336 ms, no failures           | Within 1 second  |
+| Held-out questions read, fixed rules only     | 14 of 25 (56%)                           | 95%, **not met** |
+| Held-out questions read, with a live model    | 22 of 25 (88%), one run on the free tier | 95%, **not met** |
+
+In that one live run, the model also showed a cause in 6 of 7 cases where none could be
+named. The application now avoids 6 of the 7 when the run is replayed with a stand-in
+model, but no live run has confirmed it.
+
+[Results](docs/results.md) explains each figure, its limits, and how to reproduce it.
+
 ## Documentation
 
-| Read                                             | To learn                             |
-| ------------------------------------------------ | ------------------------------------ |
-| [Scope](docs/scope.md)                           | What is being built, and what is not |
-| [Plan](docs/plan.md)                             | Known weaknesses and next steps      |
-| [Architecture](docs/architecture/README.md)      | How the system works today           |
-| [Metric catalog](docs/metrics/metric-catalog.md) | How each metric is defined           |
-| [Contributing](CONTRIBUTING.md)                  | How to make and check a change       |
-| [Security](SECURITY.md)                          | How to report a vulnerability        |
+| Read                                             | To learn                                  |
+| ------------------------------------------------ | ----------------------------------------- |
+| [Scope](docs/scope.md)                           | What is being built, and what is not      |
+| [Plan](docs/plan.md)                             | Known weaknesses and next steps           |
+| [Results](docs/results.md)                       | What has been measured, and how           |
+| [Architecture](docs/architecture/README.md)      | How the system works today                |
+| [Metric catalog](docs/metrics/metric-catalog.md) | How each metric is defined                |
+| [Threat model](docs/threat-model.md)             | What could go wrong, and what prevents it |
+| [Contributing](CONTRIBUTING.md)                  | How to make and check a change            |
+| [Security](SECURITY.md)                          | How to report a vulnerability             |
 
 Released under the [MIT licence](LICENSE).

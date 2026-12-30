@@ -1,7 +1,7 @@
 # Results
 
 Measured figures only. Targets are in the [scope](scope.md#quality-targets), and
-the final measurements are phase 8 of the [plan](plan.md).
+the final measurements are phase 7 of the [plan](plan.md).
 
 ## Starting point
 
@@ -23,6 +23,9 @@ shown.
 **What it does not show:** this is code speed on five customers held in memory.
 It excludes PostgreSQL, sign-in, network distance, and model calls, so it is not
 the speed a hosted user would see.
+
+**Since then:** on 30 December 2026, 279 tests passed with 0 skipped, all 47 cases
+passed, and the page sent 104 kB of compressed JavaScript, at commit `455a449`.
 
 ## Starting point with PostgreSQL
 
@@ -76,27 +79,6 @@ changed between the two measurements, so the difference is not only data size.
 
 The limits of the starting point apply here too: network distance is excluded, and
 only first answers for August 2026 were measured.
-
-## Accessibility
-
-Audited on 23 December 2026 against WCAG 2.2 AA with axe-core 4.14 and the checks
-below, on synthetic data. Reproduce with `pnpm test --filter=@executive-bi/web`.
-
-| Check                                                                   | Result                 |
-| ----------------------------------------------------------------------- | ---------------------- |
-| Automated rules on 8 screens at 1440, 390, and 320 px                   | 0 failures             |
-| Sideways scrolling at 320 px, the same as 400% zoom, and with wide text | None                   |
-| Controls reached by keyboard, in view, with a visible focus ring        | All, 1440 and 320 px   |
-| Contrast of text and control borders                                    | At least 4.5:1 and 3:1 |
-
-The audit found and fixed evidence buttons that referred to a closed panel, input
-borders at 1.6:1, placeholder text at 4.48:1, a label on an element that cannot carry
-one, an unsuitable role on the evidence sheet, and a table that overflowed at 320 px
-with wide text spacing.
-
-**What it does not show:** nobody has used the page with a screen reader yet, and
-automated rules find only some problems. Sessions end after eight hours without a
-warning, which we treat as a security limit. Saved work opens again after signing in.
 
 ## Starting point with a live model
 
@@ -241,14 +223,35 @@ only for customers who paid less, so it leaves out the Selmara return review (2 
 **What it does not show:** seven documents are few. Repeat this when documents are added,
 and compare embeddings if keyword search falls below the limit.
 
+## Accessibility
+
+Audited on 23 December 2026 against WCAG 2.2 AA with axe-core 4.14 and the checks
+below, on synthetic data. Reproduce with `pnpm test --filter=@executive-bi/web`.
+
+| Check                                                                   | Result                 |
+| ----------------------------------------------------------------------- | ---------------------- |
+| Automated rules on 8 screens at 1440, 390, and 320 px                   | 0 failures             |
+| Sideways scrolling at 320 px, the same as 400% zoom, and with wide text | None                   |
+| Controls reached by keyboard, in view, with a visible focus ring        | All, 1440 and 320 px   |
+| Contrast of text and control borders                                    | At least 4.5:1 and 3:1 |
+
+The audit found and fixed evidence buttons that referred to a closed panel, input
+borders at 1.6:1, placeholder text at 4.48:1, a label on an element that cannot carry
+one, an unsuitable role on the evidence sheet, and a table that overflowed at 320 px
+with wide text spacing.
+
+**What it does not show:** nobody has used the page with a screen reader yet, and
+automated rules find only some problems. Sessions end after eight hours without a
+warning, which we treat as a security limit. Saved work opens again after signing in.
+
 ## Not measured yet
 
 | Measure                              | Plan item |
 | ------------------------------------ | --------- |
-| Final answer speed, load, and memory | 8.2       |
+| Final answer speed, load, and memory | 7.2       |
 | Variation, and a second live model   | 5.5       |
 | Availability and recovery time       | 6.4       |
-| Use with a screen reader             | 8.1       |
+| Use with a screen reader             | 7.1       |
 
 ## Measuring a live model
 

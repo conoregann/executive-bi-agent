@@ -12,9 +12,9 @@ roughly one reviewable pull request.
 | --------------- | ------ | ------------------------------------------------------------------------------------------ |
 | **Sound core**  | 1–2    | Behavior is protected, model quality has a baseline, and every workflow shares one engine. |
 | **Public demo** | 3–6    | A stranger can ask a question, check the answer, and see measured results.                 |
-| **Version 1**   | 7–8    | New metrics fit the design, and final tests prove every quality target.                    |
+| **Version 1**   | 7      | Final tests prove every quality target.                                                    |
 
-If time runs short, cut metrics or interface extras first. Keep tests,
+If time runs short, cut interface extras first. Keep tests,
 evaluation, access control, and the hosted demo.
 
 ## The idea to make obvious
@@ -32,24 +32,14 @@ and proven by a test. Work that strengthens none of them waits.
 
 ## Where the project stands
 
-Reviewed on 20 December 2026. Type checks, formatting, and the cross-source
-benchmark passed, as did every test that ran. Live-database tests were skipped
-locally because PostgreSQL was not running; CI provides a database for them.
-Malformed requests and lost database connections no longer stop the API.
+Reviewed on 30 December 2026. Phases 1 to 4 are complete, and so is phase 5 apart from
+5.5. The app starts with one command. These weaknesses remain:
 
-The principles are real in the metric, evidence, and access logic. They do not
-come across because each feature was added beside the last one:
-
-| Problem                                 | What the review found                                                                                                                                                                                              | Fixed in |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| **Five workflows, no shared engine**    | The MRR, country, customer, churn, and cross-source paths each define their own request, plan, record, answer, and route branch. The three metric follow-ups repeat the same method in `investigations`.           | 2        |
-| **Evidence has no single definition**   | `metrics`, `investigations`, `retrieval`, and `schemas` each declare its shape. Answers find their evidence by searching for matching fields. Follow-ups copy their parent's evidence and rename its IDs.          | 2        |
-| **Two keys for one door**               | Reads need a session, ownership, and a separate token per investigation. That token blocks saved history and shareable links. Ownership is also saved separately, so a failure can leave a record nobody can open. | 2        |
-| **The example is too small**            | Five customers, three months, and two documents cannot show a trend, test speed, or make an investigation interesting.                                                                                             | 3        |
-| **The interface hides the point**       | The headline reads “MRR for 2026-08 changed from EUR 4200.00 to EUR 2500.00; change EUR -1700.00”. Customers are raw IDs, gains and losses are both grey, mobile cuts off the waterfall, and follow-ups come last. | 4        |
-| **The agent is barely visible**         | The question resolver is not in the interface. Adding a model can make results worse: if its plan fails, the investigation is blocked, while running without a model succeeds. Live quality is unmeasured.         | 1, 5     |
-| **Documents outweigh the product**      | Contracts and evaluations run to about 16,000 words and mix current with intended behavior. Only one evaluation is executable.                                                                                     | 2, 5, 6  |
-| **Weak foundations for a large change** | `pnpm lint` runs nothing, packages rebuild each other, unexpected errors are discarded, and the web app is one 1,746-line file.                                                                                    | 1, 4     |
+| Weakness                           | What is known                                                                                                                                                                                          | Fixed in |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| **Live model quality is unproven** | One run of one model read 88% of the supported held-out questions, against a target of 95%. It showed a cause in 6 of 7 cases where none could be named; the fix is tested only with a stand-in model. | 5.5      |
+| **Nobody else can open it**        | It has no host, request limits, daily model budget, or separate visitors.                                                                                                                              | 6.2, 6.3 |
+| **Nobody would notice a failure**  | Health checks and logs exist, but no alerts, backups, or rehearsed restore.                                                                                                                            | 6.4      |
 
 ## Phase 1: Prepare for change
 
@@ -173,9 +163,10 @@ desktop and 390 px.
 - [x] **5.4b Let a model help read questions.** The rules alone read half of the
       supported held-out questions. Ask a model for the topic of words they do not
       know, and keep every other decision in the rules. Measure it live in 5.5.
-- [ ] **5.5 Compare models.** Run at least two models, several times each. Report
-      the measures in scope with their variation, plus cost and response time per
-      answer. Record the model version, date, and dataset seed.
+- [ ] **5.5 Compare models.** Run Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite on
+      the free tier, at least three times each. Report the measures in scope with their
+      variation, plus cost and response time per answer. Record the model version,
+      date, and dataset seed.
 - [x] **5.6 Compare retrieval.** Keep keyword search unless embeddings could find
       more sources without weakening access rules. They cannot today: keyword
       search already finds [every document the rules allow](results.md#retrieval).
@@ -212,13 +203,31 @@ published beside the results.
 a new contributor has it running within 10 minutes; a restore keeps working
 citations; and the demo has met its availability target for 30 days.
 
-## Phase 7: Prove it extends
+## Phase 7: Prove the result
 
-- [ ] **7.1 Add ARR and active customers.**
-- [ ] **7.2 Add MRR churn and gross and net revenue retention.**
+Test the finished product as a whole and publish what it achieved.
 
-Each metric starts with a catalog definition, reconciliation tests, and
-evaluation cases. These are the agreed starting points:
+- [ ] **7.1 Run the final acceptance tests.** On one release candidate, run every
+      test, the access and accessibility audits, the restore rehearsal, and the
+      held-out evaluation. Record a result for every target in scope.
+- [ ] **7.2 Measure efficiency.** At version 1 data size, record answer speed,
+      database time, throughput, memory, page weight, and cost per answer. Raise
+      the load until something fails, and name what failed first.
+- [ ] **7.3 Compare before and after.** Set the phase 1 starting point beside the
+      final figures. Explain the largest gain, and keep results that got worse.
+- [ ] **7.4 Publish the evidence.** Complete [results](results.md) with methods,
+      environment, commit, and raw output. Add a short write-up of the hardest
+      problems, the options rejected, and what the measurements changed.
+
+**Exit:** every target in scope has a published result; one documented command
+reproduces each figure; and the README shows the main results with their method.
+
+## After version 1
+
+Decided on 30 December 2026: ARR, active customers, MRR churn, and gross and net revenue
+retention wait until version 1 is finished. Each then starts with a catalog definition,
+reconciliation tests, and evaluation cases, and should need no change to routing,
+storage, or access. These are the agreed starting points:
 
 | Metric                  | Monthly formula                                             |
 | ----------------------- | ----------------------------------------------------------- |
@@ -228,28 +237,6 @@ evaluation cases. These are the agreed starting points:
 
 Both retention rates are `null` when starting MRR is zero. Net retention can
 exceed 100%.
-
-**Exit:** each metric reaches the interface and the evaluation set through the
-phase 2 engine, without changes to routing, storage, or access.
-
-## Phase 8: Prove the result
-
-Test the finished product as a whole and publish what it achieved.
-
-- [ ] **8.1 Run the final acceptance tests.** On one release candidate, run every
-      test, the access and accessibility audits, the restore rehearsal, and the
-      held-out evaluation. Record a result for every target in scope.
-- [ ] **8.2 Measure efficiency.** At version 1 data size, record answer speed,
-      database time, throughput, memory, page weight, and cost per answer. Raise
-      the load until something fails, and name what failed first.
-- [ ] **8.3 Compare before and after.** Set the phase 1 starting point beside the
-      final figures. Explain the largest gain, and keep results that got worse.
-- [ ] **8.4 Publish the evidence.** Complete [results](results.md) with methods,
-      environment, commit, and raw output. Add a short write-up of the hardest
-      problems, the options rejected, and what the measurements changed.
-
-**Exit:** every target in scope has a published result; one documented command
-reproduces each figure; and the README shows the main results with their method.
 
 ## Risks
 
@@ -261,18 +248,13 @@ reproduces each figure; and the README shows the main results with their method.
 | A public demo is abused or becomes expensive        | Complete 6.3 before publishing a link. Enforce limits on the server.                             |
 | The plan outlasts the time available                | Stop at a milestone. Each one leaves a complete, explainable product.                            |
 
-## Decisions to confirm
+## Decisions
 
-Each is needed before the item it affects.
-
-| Decision                                         | Recommendation                                                                                      | Before |
-| ------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------ |
-| Remove the separate token for each investigation | Yes. Session, ownership, and current grants already identify the user and limit access.             | 2.4    |
-| Keep investigations saved under the old format   | No. They are local and synthetic; reset them once instead of supporting two formats.                | 2.2    |
-| Replace the grey, unbranded interface direction  | Yes. Keep it restrained, with a clear identity and color reserved for gains, losses, and citations. | 4.1    |
-| ~~Choose a model and an evaluation budget~~      | Decided: Gemini 3.5 Flash-Lite on the free tier, so nothing is spent. Choose a second model in 5.5. | 1.4    |
-| Choose a demo host and monthly limit             | Pick one that does not sleep between visits and supports a hard spending limit.                     | 6.2    |
-| ~~Choose a licence~~                             | Decided: MIT. See [LICENSE](../LICENSE).                                                            | 6.5    |
+| Decision                             | Outcome                                                                                   | Affects |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- | ------- |
+| Choose a demo host and monthly limit | **Open.** Pick one that does not sleep between visits and supports a hard spending limit. | 6.2     |
+| Choose models and a budget           | Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite on the free tier, so nothing is spent.    | 5.5     |
+| Choose a licence                     | MIT. See [LICENSE](../LICENSE).                                                           | 6.5     |
 
 ## Working agreement
 
